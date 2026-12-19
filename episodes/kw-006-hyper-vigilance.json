@@ -1,0 +1,135 @@
+{
+  "id": "kw-006-hyper-vigilance",
+  "keywordId": "kw-006",
+  "topic": "گوش‌به‌زنگی عاطفی",
+  "fps": 30,
+  "totalSec": 38,
+  "hookText": "چرا حتی وقتی آرامی، بدنت آماده دعواست؟",
+  "ctaTitle": "اگه این حالت برات آشناست، فالو کن",
+  "ctaHandle": "@hamidhmk.ir",
+  "trialParams": {
+    "graduation_strategy": "MANUAL"
+  },
+  "caption": "چرا حتی وقتی همه چیز آرامی و خطری نیست، باز هم شانه‌هات بالا می‌ره و بدنت آماده دفاعه؟\n\nاین حساسیت یا بی‌حوصلگی نیست؛ اسم علمی‌اش گوش‌به‌زنگی عاطفیه. وقتی مغزت مدت‌ها با ابهام، تنش یا انتقاد ناگهانی زندگی کرده باشه، حتی لحن ساده یک نفر یا یک مکث کوتاه رو به عنوان تهدید ثبت می‌کنه.\n\nدفعه بعد که این حالت اومد سراغت، قبل از واکنش سریع یک لحظه توقف کن و از خودت بپرس: «الان واقعاً خطری هست، یا مغزم داره یک خاطره‌ی قدیمی رو تکرار می‌کنه؟»\n\nبرای دیدن نکته‌های کوتاه و کاربردی روان‌شناسی روابط، فالو کن.\n\nhamidhmk.ir\n\n#گوش_به_زنگی #روانشناسی_رابطه #اضطراب #مرزبندی #آرامش #حمید_کتابفروش",
+  "shots": [
+    {
+      "id": "h01",
+      "startSec": 0,
+      "endSec": 3.5,
+      "camera": "closeup",
+      "heroPose": "hook_lean",
+      "heroHeightPct": 68,
+      "prop": "clock_pulse",
+      "propLabel": "هشدار بی‌دلیل",
+      "accent": "coral",
+      "subtitle": "وقتی آرامی ولی بدنت آماده‌ست"
+    },
+    {
+      "id": "h02",
+      "startSec": 3.5,
+      "endSec": 7.0,
+      "camera": "closeup",
+      "heroPose": "heavy_chest",
+      "heroHeightPct": 66,
+      "prop": "heavy_weight",
+      "propLabel": "فشار پشت قفسه سینه",
+      "accent": "coral",
+      "subtitle": "شانه‌هات بی‌اختیار بالا می‌ره"
+    },
+    {
+      "id": "h03",
+      "startSec": 7.0,
+      "endSec": 10.5,
+      "camera": "wide",
+      "heroPose": "surprised_wait",
+      "heroHeightPct": 52,
+      "prop": "distance_ruler",
+      "propLabel": "لحن ساده یا تهدید؟",
+      "accent": "gold",
+      "subtitle": "مغزت هر مکثی رو تهدید می‌خونه"
+    },
+    {
+      "id": "h04",
+      "startSec": 10.5,
+      "endSec": 14.5,
+      "camera": "over_shoulder",
+      "heroPose": "self_doubt_slump",
+      "heroHeightPct": 58,
+      "prop": "clock_pulse",
+      "propLabel": "آلارم قدیمی",
+      "accent": "coral",
+      "subtitle": "این بی‌حوصلگی یا ضعف نیست"
+    },
+    {
+      "id": "h05",
+      "startSec": 14.5,
+      "endSec": 18.5,
+      "camera": "closeup",
+      "heroPose": "glass_wall_reach",
+      "heroHeightPct": 64,
+      "prop": "glass_wall",
+      "propLabel": "گوش‌به‌زنگی عاطفی",
+      "accent": "coral",
+      "subtitle": "اسمش گوش‌به‌زنگی عاطفیه"
+    },
+    {
+      "id": "h06",
+      "startSec": 18.5,
+      "endSec": 22.5,
+      "camera": "two_shot",
+      "heroPose": "surprised_wait",
+      "partnerPose": "calm_boundary",
+      "heroHeightPct": 52,
+      "prop": "none",
+      "accent": "gold",
+      "subtitle": "وقتی گذشته پر از ابهام بوده"
+    },
+    {
+      "id": "h07",
+      "startSec": 22.5,
+      "endSec": 26.5,
+      "camera": "side_split",
+      "heroPose": "heavy_chest",
+      "partnerPose": "calm_boundary",
+      "heroHeightPct": 52,
+      "prop": "distance_ruler",
+      "propLabel": "واقعیت vs پیش‌بینی خطر",
+      "accent": "gold",
+      "subtitle": "مغزت فقط دنبال پیش‌دستی کردنه"
+    },
+    {
+      "id": "h08",
+      "startSec": 26.5,
+      "endSec": 30.5,
+      "camera": "closeup",
+      "heroPose": "questioning_pause",
+      "heroHeightPct": 64,
+      "prop": "boundary_circle",
+      "propLabel": "یه مکث کوتاه",
+      "accent": "teal",
+      "subtitle": "الان واقعاً خطری هست؟"
+    },
+    {
+      "id": "h09",
+      "startSec": 30.5,
+      "endSec": 34.5,
+      "camera": "wide",
+      "heroPose": "calm_boundary",
+      "heroHeightPct": 56,
+      "prop": "none",
+      "accent": "teal",
+      "subtitle": "یا خاطره‌ی قدیمی تکرار می‌شه؟"
+    },
+    {
+      "id": "h10",
+      "startSec": 34.5,
+      "endSec": 38.0,
+      "camera": "closeup",
+      "heroPose": "warm_payoff",
+      "heroHeightPct": 62,
+      "prop": "none",
+      "accent": "gold",
+      "subtitle": "فالو کن • hamidhmk.ir"
+    }
+  ]
+}
