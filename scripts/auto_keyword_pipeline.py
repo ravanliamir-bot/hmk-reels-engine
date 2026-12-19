@@ -9,6 +9,8 @@ import urllib.request
 from pathlib import Path
 
 FORBIDDEN = ["راوی", "لگو", "لوگو", "قسمت ۱", "قسمت ۲", "قسمت 1", "قسمت 2"]
+TTS_PROVIDER_LOCK = "gemini-iapetus-fa-IR"
+TTS_VOICE_NAME = "Iapetus"
 DIACRITICS_RE = re.compile(r"[\u064B-\u0652]")
 QUEUE_PATH = Path("queue/keywords.json")
 SPEC_PATH = Path("out/episode_spec.json")
@@ -55,12 +57,16 @@ def cmd_prepare() -> None:
     kw = selected["keyword"]
 
     prompt = (
-        f"برای کلیدواژه «{kw}» یک سناریوی ۳۲ ثانیه‌ایِ بی‌مقدمه، ضدِاسکیپ و تصویری "
-        "برای پیج hamidhmk.ir (حمید کتابفروش) بنویس و فقط JSON خالص برگردان "
-        "با کلیدهای: episode_id, keyword, hook, excuse_bubbles (آرایه ۵ تایی), calm_block, "
+        f"برای کلیدواژه «{kw}» یک سناریوی ۳۰ ثانیه‌ایِ با الگوی pat-003-micro-story-moment "
+        "(شروع با یک لحظه‌ی کاملاً ملموس و روزمره‌ی ایرانی، بدون تعریف کتابی و صفر بوی ترجمه) "
+        "برای پیج hamidhmk.ir (حمید کتابفروش) بنویس و فقط JSON خالص برگردان با کلیدهای: "
+        "episode_id, keyword, pattern_id (ثابت pat-003-micro-story-moment), "
+        "cta_mode (پیش‌فرض open_question برای کامنت واقعی و تگ کردن دوست؛ فقط در فروش مستقیم ab_choice), "
+        "open_cta_prompt, hook, excuse_bubbles (آرایه ۵ تایی), calm_block, "
+        "scene_assets (آرایه ۳ تا ۴ المان بصری اختصاصی داستان با id, label, startSec, endSec, accent), "
         "caption_beats (۶ تا ۷ مورد با startSec, endSec, text, accent از بین coral/gold/teal), "
         "rescuer_question, cta_question, cta_opt1, cta_opt2, voiceover_script, ig_caption. "
-        "قوانین سخت: فارسی محاوره‌ای تهرانی بدون هیچ اعراب، خط آخر ig_caption فقط «حمید کتابفروش»، "
+        "قوانین سخت: فارسی ۱۰۰٪ محاوره‌ای تهرانی کوچه و خانه بدون هیچ اعراب، خط آخر ig_caption فقط «حمید کتابفروش»، "
         "کلمات ممنوعه: راوی، لگو، لوگو، قسمت ۱، قسمت ۲."
     )
 
@@ -74,6 +80,15 @@ def cmd_prepare() -> None:
     spec = json.loads(resp["candidates"][0]["content"]["parts"][0]["text"])
     spec["episode_id"] = ep_id
     spec["keyword"] = kw
+    spec.setdefault("pattern_id", "pat-003-micro-story-moment")
+    specnsetdefault = None
+    spec.setdefault("cta_mode", "open_question")
+    spec["voiceover_provider"] = TTS_PROVIDER_LOCK
+    requested_provider = os.environ.get("TTS_PROVIDER", TTS_PROVIDER_LOCK).strip()
+    if requested_provider.lower() != TTS_PROVIDER_LOCK.lower():
+        raise RuntimeError(
+            f"Voiceover provider locked to {TTS_PROVIDER_LOCK}; refusing '{requested_provider}' (Fish Audio banned)."
+        )
     raw_dump = json.dumps(spec, ensure_ascii=False)
     hits = [w for w in FORBIDDEN if w in raw_dump]
     if hits:
@@ -89,7 +104,7 @@ def cmd_prepare() -> None:
             "contents": [{"parts": [{"text": spec["voiceover_script"]}]}],
             "generationConfig": {
                 "responseModalities": ["AUDIO"],
-                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Iapetus"}}},
+                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": TTS_VOICE_NAME}}},
             },
         },
     )
@@ -116,6 +131,7 @@ def cmd_publish(video_url: str) -> None:
             "video_url": video_url,
             "caption": spec["ig_caption"],
             "share_to_feed": "false",
+            "trial_params": json.dumps({"graduation_strategy": "MANUAL"}),
             "access_token": token,
         },
     )

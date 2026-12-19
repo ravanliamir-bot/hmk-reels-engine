@@ -3,6 +3,7 @@ import { loadFont } from "@remotion/google-fonts/Vazirmatn";
 import {
   AbsoluteFill,
   Easing,
+  Img,
   interpolate,
   spring,
   useCurrentFrame,
@@ -20,12 +21,38 @@ export const HMK_V4_PILOT_DURATION_SEC = 32;
 export const HMK_V4_PILOT_TOTAL_FRAMES =
   HMK_V4_PILOT_FPS * HMK_V4_PILOT_DURATION_SEC;
 
-interface CaptionBeat {
+export interface CaptionBeat {
   startSec: number;
   endSec: number;
   text: string;
   accent?: "gold" | "coral" | "teal";
 }
+
+export interface SceneAsset {
+  id: string;
+  label: string;
+  src?: string;
+  startSec: number;
+  endSec: number;
+  xPct?: number;
+  yPct?: number;
+  scale?: number;
+  accent?: "gold" | "coral" | "teal";
+}
+
+export type VisualMetaphorReelProps = {
+  patternId?: "pat-001-wordless-balance-metaphor" | "pat-002-story-first-closeup-samurai" | "pat-003-micro-story-moment";
+  captionBeats?: CaptionBeat[];
+  excuseBubbles?: { label: string; dropSec: number; w: number; h: number; color: string }[];
+  calmBlock?: string;
+  rescuerQuestion?: string;
+  ctaMode?: "open_question" | "ab_choice";
+  openCtaPrompt?: string;
+  ctaQuestion?: string;
+  ctaOpt1?: string;
+  ctaOpt2?: string;
+  sceneAssets?: SceneAsset[];
+};
 
 const CAPTION_BEATS: CaptionBeat[] = [
   { startSec: 0.0, endSec: 2.2, text: "فقط گفتی «نه»...", accent: "coral" },
@@ -112,7 +139,18 @@ const EditorialFigure: React.FC<{
   );
 };
 
-export const VisualMetaphorReel: React.FC = () => {
+export const VisualMetaphorReel: React.FC<VisualMetaphorReelProps> = ({
+  captionBeats = CAPTION_BEATS,
+  excuseBubbles = EXCUSE_BUBBLES,
+  calmBlock = "الان نمی‌رسم",
+  rescuerQuestion = "توضیح اضافه می‌دی تا بفهمن، یا فقط تا ناراحت نشن؟",
+  ctaMode = "open_question",
+  openCtaPrompt = "برای تو آخرین بار کجا این اتفاق افتاد؟ برام بنویس 👇",
+  ctaQuestion = "توی رابطه‌هات کدومشی؟",
+  ctaOpt1 = "۱) توضیح می‌دم",
+  ctaOpt2 = "۲) کوتاه می‌گم نه",
+  sceneAssets = [],
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const sec = frame / fps;
@@ -128,7 +166,7 @@ export const VisualMetaphorReel: React.FC = () => {
     extrapolateRight: "clamp",
   });
 
-  const droppedWeight = EXCUSE_BUBBLES.reduce((acc, b) => {
+  const droppedWeight = excuseBubbles.reduce((acc, b) => {
     const t = spring({
       frame: Math.max(0, Math.round((sec - b.dropSec) * fps)),
       fps,
@@ -137,7 +175,7 @@ export const VisualMetaphorReel: React.FC = () => {
     return acc + t;
   }, 0);
 
-  const normalizedStress = Math.min(1, droppedWeight / EXCUSE_BUBBLES.length);
+  const normalizedStress = Math.min(1, droppedWeight / Math.max(1, excuseBubbles.length));
   const targetTiltDeg = interpolate(normalizedStress, [0, 1], [-4, -19.5]);
   const currentTiltDeg =
     targetTiltDeg * (1 - release) + Math.sin(sec * 1.4) * (1 - normalizedStress * 0.6) * 0.6;
@@ -154,7 +192,7 @@ export const VisualMetaphorReel: React.FC = () => {
   const rX = pivotX + beamHalf * Math.cos(tiltRad);
   const rY = pivotY - sign * beamHalf * Math.sin(tiltRad);
 
-  const activeCaption = CAPTION_BEATS.find(
+  const activeCaption = captionBeats.find(
     (c) => sec >= c.startSec && sec <= c.endSec
   );
 
@@ -260,6 +298,69 @@ export const VisualMetaphorReel: React.FC = () => {
         </span>
       </div>
 
+      {/* Dynamic per-episode scene assets (replaces relying solely on static props) */}
+      {sceneAssets.map((asset) => {
+        if (sec < asset.startSec - 0.15 || sec > asset.endSec + 0.35) return null;
+        const enter = spring({
+          frame: Math.max(0, Math.round((sec - asset.startSec) * fps)),
+          fps,
+          config: { damping: 14, stiffness: 130, mass: 0.85 },
+        });
+        const exit = interpolate(sec, [asset.endSec - 0.25, asset.endSec + 0.2], [1, 0], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        });
+        const assetOpacity = Math.min(enter, exit);
+        const driftY = Math.sin(sec * 1.9 + asset.startSec) * 8;
+        const accentHex =
+          asset.accent === "teal" ? P.teal : asset.accent === "gold" ? P.gold : P.coral;
+        return (
+          <div
+            key={asset.id}
+            style={{
+              position: "absolute",
+              left: `${asset.xPct ?? 50}%`,
+              top: `${asset.yPct ?? 36}%`,
+              transform: `translate(-50%, -50%) translateY(${(1 - enter) * 28 + driftY}px) scale(${(asset.scale ?? 1) * (0.9 + enter * 0.1)})`,
+              opacity: assetOpacity,
+              zIndex: 5,
+              pointerEvents: "none",
+            }}
+          >
+            {asset.src ? (
+              <Img
+                src={asset.src}
+                style={{
+                  maxWidth: 420,
+                  maxHeight: 420,
+                  borderRadius: 28,
+                  boxShadow: "0 20px 50px rgba(24, 30, 42, 0.16)",
+                  border: `2px solid ${accentHex}`,
+                }}
+              />
+            ) : (
+              <div
+                dir="rtl"
+                style={{
+                  background: P.cardBg,
+                  backdropFilter: "blur(14px)",
+                  border: `2px solid ${accentHex}`,
+                  borderRadius: 24,
+                  padding: "16px 28px",
+                  boxShadow: P.cardShadow,
+                  fontSize: 30,
+                  fontWeight: 800,
+                  color: P.ink,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {asset.label}
+              </div>
+            )}
+          </div>
+        );
+      })}
+
       <svg
         width={1080}
         height={1920}
@@ -297,11 +398,11 @@ export const VisualMetaphorReel: React.FC = () => {
         <g transform={`translate(${rX}, ${rY + 46})`}>
           <rect x={-92} y={-32} width={184} height={64} rx={18} fill={P.teal} stroke="#FFFFFF" strokeWidth={3} />
           <text x={0} y={9} textAnchor="middle" fill="#FFFFFF" fontFamily={VAZIR} fontSize={28} fontWeight={800}>
-            الان نمی‌رسم
+            {calmBlock}
           </text>
         </g>
 
-        {EXCUSE_BUBBLES.map((bubble, i) => {
+        {excuseBubbles.map((bubble, i) => {
           const drop = spring({
             frame: Math.max(0, Math.round((sec - bubble.dropSec) * fps)),
             fps,
@@ -374,9 +475,7 @@ export const VisualMetaphorReel: React.FC = () => {
             یک سوال ساده
           </div>
           <div style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.45, color: P.ink }}>
-            توضیح اضافه می‌دی تا بفهمن،
-            <br />
-            یا فقط تا ناراحت نشن؟
+            {rescuerQuestion}
           </div>
         </div>
       )}
@@ -433,44 +532,65 @@ export const VisualMetaphorReel: React.FC = () => {
             alignItems: "center",
           }}
         >
-          <div style={{ fontSize: 38, fontWeight: 900, color: P.ink, textAlign: "center" }}>
-            توی رابطه‌هات کدومشی؟
-          </div>
-          <div style={{ display: "flex", gap: 16, width: "100%", justifyContent: "center" }}>
+          {ctaMode === "open_question" ? (
             <div
               style={{
-                flex: 1,
-                background: P.coralSoft,
-                border: `2px solid ${P.coral}`,
-                borderRadius: 20,
-                padding: "18px 20px",
+                width: "100%",
+                background: P.cardBg,
+                backdropFilter: "blur(14px)",
+                border: `2px solid ${P.gold}`,
+                borderRadius: 26,
+                padding: "24px 30px",
+                boxShadow: P.cardShadow,
                 textAlign: "center",
-                fontSize: 28,
-                fontWeight: 800,
-                color: P.coralDeep,
               }}
             >
-              ۱) توضیح می‌دم
+              <div style={{ fontSize: 36, fontWeight: 900, lineHeight: 1.42, color: P.ink }}>
+                {openCtaPrompt}
+              </div>
             </div>
-            <div
-              style={{
-                flex: 1,
-                background: P.tealSoft,
-                border: `2px solid ${P.teal}`,
-                borderRadius: 20,
-                padding: "18px 20px",
-                textAlign: "center",
-                fontSize: 28,
-                fontWeight: 800,
-                color: P.tealDeep,
-              }}
-            >
-              ۲) کوتاه می‌گم نه
-            </div>
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: P.inkMuted }}>
-            عددش رو کامنت کن 👇
-          </div>
+          ) : (
+            <>
+              <div style={{ fontSize: 38, fontWeight: 900, color: P.ink, textAlign: "center" }}>
+                {ctaQuestion}
+              </div>
+              <div style={{ display: "flex", gap: 16, width: "100%", justifyContent: "center" }}>
+                <div
+                  style={{
+                    flex: 1,
+                    background: P.coralSoft,
+                    border: `2px solid ${P.coral}`,
+                    borderRadius: 20,
+                    padding: "18px 20px",
+                    textAlign: "center",
+                    fontSize: 28,
+                    fontWeight: 800,
+                    color: P.coralDeep,
+                  }}
+                >
+                  {ctaOpt1}
+                </div>
+                <div
+                  style={{
+                    flex: 1,
+                    background: P.tealSoft,
+                    border: `2px solid ${P.teal}`,
+                    borderRadius: 20,
+                    padding: "18px 20px",
+                    textAlign: "center",
+                    fontSize: 28,
+                    fontWeight: 800,
+                    color: P.tealDeep,
+                  }}
+                >
+                  {ctaOpt2}
+                </div>
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 700, color: P.inkMuted }}>
+                عددش رو کامنت کن 👇
+              </div>
+            </>
+          )}
         </div>
       )}
 

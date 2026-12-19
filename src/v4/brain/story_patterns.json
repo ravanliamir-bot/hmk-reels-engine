@@ -15,7 +15,10 @@
       "sound_off_readable": true,
       "pattern_interrupt_every_sec": 3.5,
       "max_words_per_caption": 6,
-      "target_vo_words_30s": [70, 85]
+      "target_vo_words_30s": [
+        70,
+        85
+      ]
     }
   },
   {
@@ -44,10 +47,48 @@
     "hard_gates": {
       "hero_character_min_height_pct": 45,
       "hook_closeup_min_height_pct": 65,
-      "avg_shot_change_sec": [2.0, 3.0],
+      "avg_shot_change_sec": [
+        2.0,
+        3.0
+      ],
       "max_words_per_bottom_subtitle": 4,
       "story_first_no_raw_science": true,
       "cta_only_at_end": true
+    }
+  },
+  {
+    "pattern_id": "pat-003-micro-story-moment",
+    "alias": "micro_story_moment",
+    "source_ref": "https://www.instagram.com/reel/DhGMTATRq9o/",
+    "creator": "zaboone.koodak",
+    "verified_metrics": {
+      "plays": 564000,
+      "likes": 17600,
+      "comments": 383,
+      "duration_sec": 30.0
+    },
+    "why_it_works": "Opens with a hyper-specific, instantly picturable everyday Iranian moment in 100% natural Tehrani Persian (zero textbook/translation-ese), uses warm animated visual scenes per episode instead of a recycled static diagram, and ends with an open memory-triggering question that sparks real stories and tags.",
+    "beats": {
+      "hook_0_to_2s": "Drop straight into one vivid, relatable everyday action/moment ('یه نه ساده گفتی، ولی تا شب سه بار توضیح دادی...').",
+      "escalation_2_to_16s": "Show the tiny looping thoughts or behaviors through custom episode scene_assets with lively spring motion.",
+      "turn_16_to_24s": "One warm, human emotional shift that breaks the tension without lecturing.",
+      "cta_open_24_to_30s": "One open, warm memory-triggering question (e.g. 'برای تو آخرین بار کجا این اتفاق افتاد؟') to invite real comments and friend tags; reserve 1/2 polls for direct-offer posts."
+    },
+    "hard_gates": {
+      "zero_translationese": true,
+      "everyday_concrete_hook": true,
+      "requires_episode_scene_assets": true,
+      "default_cta_mode": "open_question",
+      "voiceover_provider_locked": "gemini-iapetus-fa-IR",
+      "no_diacritics": true,
+      "target_duration_sec": [
+        26,
+        32
+      ],
+      "target_vo_words_30s": [
+        65,
+        82
+      ]
     }
   }
 ]
