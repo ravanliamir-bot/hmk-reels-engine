@@ -2,7 +2,8 @@
 
 - **Repo:** `ketabforooshhamid-ux/hmk-reels-engine`
 - **Branch:** `main`
-- **Verified Baseline HEAD:** `24197d1ff1b48cf622c3e3b101a62d4b60e3e2fc` ([commit](https://github.com/ketabforooshhamid-ux/hmk-reels-engine/commit/24197d1ff1b48cf622c3e3b101a62d4b60e3e2fc))
+- **Verified Baseline HEAD:** `3306b6ba46d85461a611c9509834ad1266e6303e` (`origin/main`, pulled into local `main`)
+- **Local Sync Merge:** `a78528ae3960c9ebaee8d01b3d3f139ed65e7a1f` (no GitHub Actions triggered)
 - **Package:** `hmk-reels-engine` v`4.1.0` (`main`: `src/v4/index.ts`, build: `tsc -p tsconfig.v4.json --noEmit`)
 - **Snapshot Date:** `2026-12-19`
 
@@ -36,11 +37,19 @@
 
 | Track | Owner | Owned Paths / Scope | Boundaries (DO NOT Touch) | Status | Last Commit SHA |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Track A** | Command / Integration (This Chat) | `docs/V4_PARALLEL_CHECKPOINT.md`, episode JSON configs, art-direction upgrade (`RiggedHeroV4.tsx`, `StoryTemplateV4.tsx`), final PR/merge review | Do not edit `src/v4/components/` or local render scripts | DONE (Art-Dir) | `181f45f1ea85221dc7bc8747127f60150a1efbf6` |
-| **Track B** | Parallel Gemini Agent (Motion Graphics UI) | Exclusively `src/v4/components/` (kinetic stat/chart popups, spring easing tokens, glass/linen depth cards, subtitle pacing rhythm) | Zero hardcoded strings, strict RTL Persian typography, NO touching render scripts, workflows, or audio pipelines | DONE | `2c74bdfc818f6cf60f771216876c84932b4b7596` |
-| **Track C** | Copilot Desktop (Local Windows Render & QA) | Exclusively local execution (`scripts/`, `qa_gate_v4.py`, `publish_trial_reel.py`), Remotion `1080x1920` MP4 rendering (`LOW` priority, `concurrency=1`, zero GitHub Actions), audio mux verification (`Iapetus` -> `RVC HMK_v3`, unvocalized Tehrani Persian) | Do not edit `src/v4/components/` or episode JSON configs | PENDING | — |
+| **Track A** | Command / Integration (This Chat) | Editorial character rig, story stage, loop transition, episode text and checkpoint | No workflow or publishing changes | DONE | `a68ef26ea52e2dfb9c1e843c417283449d665ca3` |
+| **Track B** | Motion Graphics UI | `src/v4/components/` (spring tokens, depth card, stat ring, RTL subtitle rhythm) | No hardcoded episode text; strict RTL Persian typography | DONE | `a68ef26ea52e2dfb9c1e843c417283449d665ca3` |
+| **Track C** | Local Windows Render & QA | Remotion `1080x1920` MP4, `BelowNormal` priority, `concurrency=1`; local QA only | Zero GitHub Actions; no publishing | BLOCKED (sandbox denied Remotion localhost WebSocket) | `a68ef26ea52e2dfb9c1e843c417283449d665ca3` |
 
-## 3. World-Class Motion Standards Bar
+## 3. Local Verification
+
+- **TypeScript:** PASS (`npm.cmd run build`).
+- **Episode guardrails:** PASS (`حمید کتابفروش`, `trial_params: MANUAL`, no forbidden labels or Persian vocalization marks; pacing and framing thresholds pass).
+- **MP4 / rendered QA:** BLOCKED; Remotion failed to connect to its local Chrome DevTools WebSocket (`EACCES 127.0.0.1:60055`). No MP4 was produced.
+- **Audio mux:** Not run; the selected episode has no audio asset. The documented `Iapetus` -> `RVC HMK_v3` chain remains unchanged.
+- **Python QA script:** Not run; no Python runtime is installed in this environment.
+
+## 4. World-Class Motion Standards Bar
 
 - **Spring Physics:** Natural spring physics only (no linear robotic fades).
 - **Anticipation & Overshoot:** Subtle micro-anticipation and controlled overshoot on entrances/exits.
@@ -50,7 +59,7 @@
 - **Brand Lock:** Brand strictly `حمید کتابفروش`.
 - **Publishing Lock:** Trial-only (`trial_params: MANUAL`).
 
-## 4. Checkpoint Sync Rule
+## 5. Checkpoint Sync Rule
 
 1. Run `git pull origin main` **before** starting any work.
 2. Edit **only** your track's owned path(s) listed in the table above.
