@@ -439,6 +439,9 @@ export const RiggedHeroV4: React.FC<RiggedHeroV4Props> = ({
 
   // Base vector rig height is 420 units
   const scale = heightPx / 420;
+  const headScale = 0.54;
+  const headOverlap = 8 / scale;
+  const headOffset = -24 + headOverlap - 56 * headScale;
   const hipX = 0;
   const hipY = 185 + base.hipY + breath * 0.6;
 
@@ -527,6 +530,21 @@ export const RiggedHeroV4: React.FC<RiggedHeroV4Props> = ({
 
           {/* === SPINE / TORSO (FK Child of Pelvis) === */}
           <g transform={`translate(${base.chestShiftX * 0.4}, ${-8 - breath * 0.7}) rotate(${base.torsoLean + chestDelay})`}>
+            {!isHero && (
+              <g
+                transform={`translate(0, ${-134 + base.shoulderLift * 0.5}) rotate(${base.headTilt + headMicro + base.headNod * 0.15}) translate(0, ${headOffset}) scale(${headScale})`}
+              >
+                <path
+                  d="M-43 -38 C-59 -28 -62 10 -56 46 C-53 78 -73 118 -68 174 C-66 213 -52 240 -41 226 C-34 216 -43 190 -42 162 C-41 126 -29 94 -34 62 C-38 28 -28 -6 -43 -38 Z"
+                  fill={hairColor}
+                />
+                <path
+                  d="M43 -38 C59 -28 62 10 56 46 C53 78 73 118 68 174 C66 213 52 240 41 226 C34 216 43 190 42 162 C41 126 29 94 34 62 C38 28 28 -6 43 -38 Z"
+                  fill={hairColor}
+                />
+              </g>
+            )}
+
             {/* Back Arm (Left) — smooth overlapping shoulder/elbow/wrist joints */}
             <g transform={`translate(-45, ${-108 + base.shoulderLift * 0.35}) rotate(${base.leftShoulder + armSway})`}>
               <circle cx={0} cy={0} r={15.5} fill={coatColor} />
@@ -534,6 +552,7 @@ export const RiggedHeroV4: React.FC<RiggedHeroV4Props> = ({
               <g transform={`translate(0, 52) rotate(${base.leftElbow + armSway * 0.6})`}>
                 <circle cx={0} cy={0} r={13} fill={coatLight} />
                 <path d="M-12 -2 L12 -2 L10.5 50 Q0 56 -10.5 50 Z" fill={coatLight} />
+                <circle cx={0} cy={49} r={10} fill={coatLight} />
                 <rect x={-10} y={44} width={20} height={6} rx={3} fill="#E7DED2" opacity={0.85} />
                 <circle cx={0} cy={57} r={11.5} fill={skinShadow} />
               </g>
@@ -541,7 +560,7 @@ export const RiggedHeroV4: React.FC<RiggedHeroV4Props> = ({
 
             {/* Scarf / Collar Follow-through */}
             <path
-              d={`M-28 -124 Q-45 ${-108 + scarfFollow * 0.4} ${-58 - scarfFollow * 0.8} ${-76 + scarfFollow * 0.7} Q-44 -72 -24 -102 Z`}
+              d={`M-24 -126 Q-38 ${-119 + scarfFollow * 0.1} -32 -105 L-12 -90 Q-22 -110 -20 -121 Z`}
               fill={isHero ? accentColor : "#94A3B8"}
               opacity={0.95}
             />
@@ -605,16 +624,7 @@ export const RiggedHeroV4: React.FC<RiggedHeroV4Props> = ({
               {/* Neck */}
               <rect x={-14} y={-24} width={28} height={34} rx={10} fill={skinShadow} />
               {/* Head Base */}
-              <g transform={`translate(0, ${-68 + base.headNod * 0.6}) scale(0.54)`}>
-                {/* Partner (Woman) back flowing hair with subtle follow-through sway */}
-                {!isHero && (
-                  <g transform={`rotate(${scarfFollow * 0.25}, 0, -28)`}>
-                    <path
-                      d="M-56 -22 C-66 12, -62 66, -42 92 C-28 106, -12 96, -12 72 L12 72 C12 96, 28 106, 42 92 C62 66, 66 12, 56 -22 Z"
-                      fill={hairColor}
-                    />
-                  </g>
-                )}
+              <g transform={`translate(0, ${headOffset}) scale(${headScale})`}>
                 {/* Back Ear */}
                 <circle cx={-48} cy={6} r={11} fill={skinShadow} />
                 <circle cx={48} cy={6} r={11} fill={skinColor} />
@@ -751,6 +761,7 @@ export const RiggedHeroV4: React.FC<RiggedHeroV4Props> = ({
               <g transform={`translate(0, 52) rotate(${base.rightElbow - armSway * 0.5})`}>
                 <circle cx={0} cy={0} r={13} fill={coatLight} />
                 <path d="M-12 -2 L12 -2 L10.5 50 Q0 56 -10.5 50 Z" fill={coatLight} />
+                <circle cx={0} cy={49} r={10} fill={coatLight} />
                 <rect x={-10} y={44} width={20} height={6} rx={3} fill="#FFF5E6" opacity={0.92} />
                 <circle cx={0} cy={57} r={12} fill={skinColor} />
                 <circle cx={9.5} cy={53} r={4.8} fill={skinColor} />

@@ -185,7 +185,7 @@ const ScenePropOverlay: React.FC<{
           position: "absolute",
           left: 110,
           right: 110,
-          top: 210,
+          top: 540,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -701,11 +701,12 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
                 zIndex: 2,
                 width: "100%",
                 height: "100%",
-                display: "flex",
-                justifyContent: "center",
-                gap: 64,
+                display: "grid",
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                justifyItems: "center",
                 alignItems: "flex-end",
-                padding: "0 36px 110px 36px",
+                boxSizing: "border-box",
+                padding: "0 32px 150px",
               }}
             >
               <RiggedHeroV4
@@ -715,7 +716,7 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
                 globalFrame={frame}
                 fps={fps}
                 variant="hero"
-                heightPx={Math.round(heroHeightPx * 0.72)}
+                heightPx={Math.round(heroHeightPx * 0.76)}
                 accentColor={accentColor}
               />
               <RiggedHeroV4
@@ -725,7 +726,7 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
                 globalFrame={frame}
                 fps={fps}
                 variant="partner"
-                heightPx={Math.round(heroHeightPx * 0.68)}
+                heightPx={Math.round(heroHeightPx * 0.72)}
                 accentColor="#94A3B8"
               />
             </div>
