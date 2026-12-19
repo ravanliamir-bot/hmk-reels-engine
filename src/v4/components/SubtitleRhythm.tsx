@@ -68,10 +68,7 @@ export const SubtitleRhythm: React.FC<SubtitleRhythmProps> = ({
     interpolate(enterSpring, [0, 1], [18, 0]) +
     interpolate(exitProgress, [0, 1], [0, -10]);
 
-  const activeWordSpan = Math.max(
-    1,
-    (durationFrames - MOTION_TIMING.exitFrames * 0.5) / words.length,
-  );
+  const activeWordSpan = fps / MOTION_TIMING.subtitleWordsPerSecond;
   const activeIndex = Math.min(
     words.length - 1,
     Math.max(0, Math.floor(localFrame / activeWordSpan)),

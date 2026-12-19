@@ -11,7 +11,14 @@ import {
 import { EpisodeV4, ShotV4 } from "./schema";
 import { RiggedHeroV4 } from "./RiggedHeroV4";
 import { HMK_V4_PALETTE } from "./palette";
-import { KineticStatPopup, type KineticStatPopupProps } from "./components";
+import {
+  KineticStatPopup,
+  MOTION_SPRINGS,
+  toPersianDigits,
+  type KineticStatPopupProps,
+} from "./components";
+
+const CIRCLE_MORPH_FRAMES = 30;
 
 const ACCENT_MAP = {
   gold: HMK_V4_PALETTE.gold,
@@ -337,23 +344,53 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const currentSec = frame / fps;
+  const totalFrames = Math.round(episode.totalSec * fps);
+  const loopBridgeStart = Math.max(0, totalFrames - CIRCLE_MORPH_FRAMES);
+  const isLoopBridge = frame >= loopBridgeStart;
+  const visualFrame = isLoopBridge ? 0 : frame;
+  const visualSec = visualFrame / fps;
 
   // Locate active shot + previous shot for smooth pose/transition blending
-  const shotIndex = Math.max(
-    0,
-    episode.shots.findIndex((s) => currentSec >= s.startSec && currentSec < s.endSec)
-  );
+  const foundShotIndex = isLoopBridge
+    ? 0
+    : episode.shots.findIndex((s) => currentSec >= s.startSec && currentSec < s.endSec);
+  const shotIndex =
+    foundShotIndex < 0 ? Math.max(0, episode.shots.length - 1) : foundShotIndex;
   const activeShot =
     shotIndex >= 0 ? episode.shots[shotIndex] : episode.shots[episode.shots.length - 1];
   const prevShot = shotIndex > 0 ? episode.shots[shotIndex - 1] : undefined;
 
   const shotStartFrame = Math.round(activeShot.startSec * fps);
   const shotEndFrame = Math.round(activeShot.endSec * fps);
-  const localFrame = Math.max(0, frame - shotStartFrame);
+  const localFrame = isLoopBridge ? 0 : Math.max(0, frame - shotStartFrame);
   const shotLen = Math.max(1, shotEndFrame - shotStartFrame);
 
-  const isCtaPhase = currentSec >= episode.totalSec - 3.2;
+  const isCtaPhase = !isLoopBridge && currentSec >= episode.totalSec - 3.2;
   const accentColor = ACCENT_MAP[activeShot.accent];
+  const morphFrame = isLoopBridge ? frame - loopBridgeStart : localFrame;
+  const shouldMorph = isLoopBridge || shotIndex > 0;
+  const morphAnchor = spring({
+    frame: Math.min(morphFrame, 4),
+    fps,
+    config: MOTION_SPRINGS.snappy,
+  });
+  const morphBeats = spring({
+    frame: Math.max(0, morphFrame - 4),
+    fps,
+    config: MOTION_SPRINGS.editorial,
+  });
+  const morphWipe = spring({
+    frame: Math.max(0, morphFrame - 12),
+    fps,
+    config: MOTION_SPRINGS.gentle,
+  });
+  const morphRadius =
+    morphFrame < 4
+      ? 14 + morphAnchor * 24
+      : morphFrame < 12
+        ? 38 + morphBeats * 118
+        : 156 + morphWipe * 1450;
+  const morphActive = shouldMorph && morphFrame < CIRCLE_MORPH_FRAMES;
 
   // Enforce Samurai Benchmark character scale rules (>= 45%, hook >= 65%)
   const enforcedPct = Math.max(45, activeShot.heroHeightPct);
@@ -376,26 +413,51 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
   });
 
   // Progress bar across top
-  const progressPct = Math.min(100, (currentSec / episode.totalSec) * 100);
+  const progressPct = Math.min(100, (visualSec / episode.totalSec) * 100);
 
   return (
     <AbsoluteFill
       dir="rtl"
       style={{
-        background: `linear-gradient(180deg, ${HMK_V4_PALETTE.bgTop} 0%, ${HMK_V4_PALETTE.bgBottom} 100%)`,
+        background: "linear-gradient(180deg, #171C25 0%, #232B36 100%)",
         fontFamily: "Vazirmatn, Tahoma, sans-serif",
         overflow: "hidden",
+        color: "#F1F4F8",
       }}
     >
       {/* Optional audio track when muxed inside Remotion */}
       {episode.audioFile && <Audio src={staticFile(episode.audioFile)} />}
 
-      {/* Subtle Warm Editorial Dot Grid */}
+      {/* Micro-grid and vignette stay below six percent opacity */}
       <AbsoluteFill
         style={{
-          backgroundImage: `radial-gradient(${HMK_V4_PALETTE.gridDot} 2px, transparent 2px)`,
-          backgroundSize: "42px 42px",
-          opacity: 0.9,
+          backgroundImage:
+            "linear-gradient(rgba(185, 202, 220, 0.75) 1px, transparent 1px), linear-gradient(90deg, rgba(185, 202, 220, 0.75) 1px, transparent 1px)",
+          backgroundSize: "52px 52px",
+          opacity: 0.05,
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background:
+            "radial-gradient(ellipse at 50% 44%, transparent 28%, rgba(3, 7, 13, 0.72) 100%)",
+          opacity: 0.06,
+          pointerEvents: "none",
+        }}
+      />
+
+      {/* Single shot-accent orb, kept outside the character focal plane */}
+      <div
+        style={{
+          position: "absolute",
+          top: 220,
+          right: -150,
+          width: 430,
+          height: 430,
+          borderRadius: "50%",
+          background: `radial-gradient(circle at 35% 35%, ${accentColor}44 0%, ${accentColor}14 52%, transparent 76%)`,
+          filter: "blur(2px)",
+          pointerEvents: "none",
         }}
       />
 
@@ -465,8 +527,8 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
           { x: 240, baseY: 1060, r: 4, s: 9, o: 0.15 },
           { x: 840, baseY: 980, r: 5, s: 13, o: 0.17 },
         ].map((p, idx) => {
-          const py = p.baseY - ((currentSec * p.s + idx * 45) % 240);
-          const px = p.x + Math.sin(currentSec * 0.7 + idx) * 14 + driftX * -0.2;
+          const py = p.baseY - ((visualSec * p.s + idx * 45) % 240);
+          const px = p.x + Math.sin(visualSec * 0.7 + idx) * 14 + driftX * -0.2;
           return (
             <div
               key={`mote-${idx}`}
@@ -493,7 +555,7 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
             bottom: 0,
             height: 410,
             background:
-              "linear-gradient(180deg, rgba(217, 196, 169, 0.0) 0%, rgba(217, 196, 169, 0.34) 22%, rgba(206, 184, 156, 0.44) 100%)",
+              "linear-gradient(180deg, rgba(81, 101, 124, 0.0) 0%, rgba(81, 101, 124, 0.22) 22%, rgba(56, 70, 88, 0.36) 100%)",
           }}
         />
         <div
@@ -503,7 +565,7 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
             right: 72,
             bottom: 392,
             height: 2,
-            background: "rgba(30, 36, 48, 0.07)",
+            background: "rgba(180, 198, 218, 0.12)",
           }}
         />
       </AbsoluteFill>
@@ -530,6 +592,35 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
             borderRadius: 999,
           }}
         />
+      </div>
+
+      {/* Minimal scene counter and dotted editorial marker */}
+      <div
+        style={{
+          position: "absolute",
+          top: 91,
+          left: 64,
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          color: "rgba(230, 237, 245, 0.72)",
+          fontSize: 23,
+          fontWeight: 600,
+          zIndex: 25,
+        }}
+      >
+        <span
+          style={{
+            width: 34,
+            height: 34,
+            border: `2px dotted ${accentColor}`,
+            borderRadius: "50%",
+            boxSizing: "border-box",
+          }}
+        />
+        <span>
+          صحنه {toPersianDigits(shotIndex + 1)} / {toPersianDigits(episode.shots.length)}
+        </span>
       </div>
 
       {/* Subtle Topic Badge Top-Right */}
@@ -563,8 +654,30 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
             transform: `scale(${driftZoom}) translateX(${driftX}px)`,
             transformOrigin: "50% 62%",
             opacity: interpolate(cutPop, [0, 1], [0.82, 1]),
+            clipPath: morphActive
+              ? `circle(${morphRadius}px at 50% 50%)`
+              : undefined,
           }}
         >
+          <div
+            style={{
+              position: "absolute",
+              top: 250,
+              left: 34,
+              right: 34,
+              zIndex: 0,
+              color: "rgba(221, 231, 242, 0.055)",
+              fontSize: 156,
+              fontWeight: 900,
+              lineHeight: 1.15,
+              textAlign: "center",
+              pointerEvents: "none",
+              userSelect: "none",
+            }}
+          >
+            {episode.topic}
+          </div>
+
           <ScenePropOverlay
             shot={activeShot}
             localFrame={localFrame}
@@ -573,7 +686,7 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
           />
 
           {activeShot.camera === "top_down" ? (
-            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100%" }}>
+            <div style={{ position: "relative", zIndex: 2, display: "flex", justifyContent: "center", alignItems: "center", height: "100%" }}>
               <TopDownScene
                 shot={activeShot}
                 localFrame={localFrame}
@@ -584,6 +697,8 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
           ) : activeShot.camera === "two_shot" || activeShot.camera === "side_split" ? (
             <div
               style={{
+                position: "relative",
+                zIndex: 2,
                 width: "100%",
                 height: "100%",
                 display: "flex",
@@ -617,6 +732,8 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
           ) : (
             <div
               style={{
+                position: "relative",
+                zIndex: 2,
                 width: "100%",
                 height: "100%",
                 display: "flex",
@@ -637,6 +754,52 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
                 accentColor={accentColor}
               />
             </div>
+          )}
+
+          {morphActive && (
+            <svg
+              width="100%"
+              height="100%"
+              viewBox="0 0 1080 1920"
+              preserveAspectRatio="none"
+              style={{
+                position: "absolute",
+                inset: 0,
+                zIndex: 5,
+                pointerEvents: "none",
+              }}
+            >
+              {[0, 1, 2].map((beat) => {
+                const beatStart = 4 + beat * 3;
+                const beatSpring = spring({
+                  frame: Math.max(0, morphFrame - beatStart),
+                  fps,
+                  config: MOTION_SPRINGS.editorial,
+                });
+                const beatFade = interpolate(morphFrame, [13, 20], [1, 0], {
+                  extrapolateLeft: "clamp",
+                  extrapolateRight: "clamp",
+                });
+                const opacity =
+                  morphFrame < beatStart
+                    ? 0
+                    : Math.min(0.42, beatSpring * beatFade * 0.42);
+
+                return (
+                  <circle
+                    key={beat}
+                    cx={540}
+                    cy={870}
+                    r={34 + beat * 28 + beatSpring * 44}
+                    fill="none"
+                    stroke={accentColor}
+                    strokeWidth={2}
+                    strokeDasharray="2 12"
+                    opacity={opacity}
+                  />
+                );
+              })}
+            </svg>
           )}
         </AbsoluteFill>
       ) : (
@@ -736,7 +899,7 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
           textAlign: "center",
           fontSize: 26,
           fontWeight: 700,
-          color: HMK_V4_PALETTE.inkMuted,
+          color: "rgba(230, 237, 245, 0.68)",
           opacity: 0.78,
         }}
       >

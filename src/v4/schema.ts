@@ -15,7 +15,10 @@ export type ActingPose =
   | "self_doubt_slump"
   | "questioning_pause"
   | "calm_boundary"
-  | "warm_payoff";
+  | "warm_payoff"
+  | "upright_calm"
+  | "bowed_weight"
+  | "leaned_in_attentive";
 
 export type VisualProp =
   | "none"

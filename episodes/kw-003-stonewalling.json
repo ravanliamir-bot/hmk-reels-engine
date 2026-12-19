@@ -117,7 +117,7 @@
       "prop": "distance_ruler",
       "propLabel": "← سکوت بی‌صدا →",
       "accent": "coral",
-      "subtitle": "انگار اصلاً نیستم"
+      "subtitle": "انگار اصلا نیستم"
     },
     {
       "id": "s10",
@@ -130,7 +130,7 @@
       "prop": "distance_ruler",
       "propLabel": "من اون‌ور داد می‌زدم",
       "accent": "coral",
-      "subtitle": "اون اصلاً نمی‌دید"
+      "subtitle": "اون اصلا نمی‌دید"
     },
     {
       "id": "s11",
@@ -164,7 +164,7 @@
       "heroHeightPct": 66,
       "prop": "none",
       "accent": "teal",
-      "subtitle": "واقعاً برای حلش بود؟"
+      "subtitle": "واقعا برای حلش بود؟"
     },
     {
       "id": "s14",

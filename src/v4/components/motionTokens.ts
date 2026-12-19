@@ -39,6 +39,7 @@ export const MOTION_TIMING = {
   exitFrames: 10,
   staggerFrames: 3,
   minHoldFrames: 24,
+  subtitleWordsPerSecond: 1.95,
 } as const;
 
 export const toPersianDigits = (value: string | number): string => {

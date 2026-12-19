@@ -87,6 +87,7 @@ export const KineticStatPopup: React.FC<KineticStatPopupProps> = ({
           ...style,
         }
       : { ...style };
+  const ringCircumference = 2 * Math.PI * 50;
 
   return (
     <div style={wrapperStyle}>
@@ -141,16 +142,54 @@ export const KineticStatPopup: React.FC<KineticStatPopupProps> = ({
               fontVariantNumeric: "tabular-nums",
               color: accentColor,
               whiteSpace: "nowrap",
+              position: "relative",
             }}
           >
+            <svg
+              width={134}
+              height={134}
+              viewBox="0 0 134 134"
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                top: "50%",
+                left: "50%",
+                transform: "translate(-50%, -50%)",
+                overflow: "visible",
+                pointerEvents: "none",
+              }}
+            >
+              <circle
+                cx={67}
+                cy={67}
+                r={50}
+                fill="none"
+                stroke={accentColor}
+                strokeWidth={2}
+                strokeDasharray="2 7"
+                opacity={0.45}
+              />
+              <circle
+                cx={67}
+                cy={67}
+                r={50}
+                fill="none"
+                stroke={accentColor}
+                strokeWidth={3}
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringCircumference * (1 - countProgress)}
+                transform="rotate(-90 67 67)"
+              />
+            </svg>
             {prefix ? (
-              <span style={{ fontSize: 30, fontWeight: 700 }}>{prefix}</span>
+              <span style={{ position: "relative", zIndex: 1, fontSize: 30, fontWeight: 700 }}>{prefix}</span>
             ) : null}
-            <span style={{ fontSize: 56, fontWeight: 800, lineHeight: 1 }}>
+            <span style={{ position: "relative", zIndex: 1, fontSize: 56, fontWeight: 800, lineHeight: 1 }}>
               {formattedValue}
             </span>
             {unit ? (
-              <span style={{ fontSize: 24, fontWeight: 700, color: P.inkMuted }}>
+              <span style={{ position: "relative", zIndex: 1, fontSize: 24, fontWeight: 700, color: P.inkMuted }}>
                 {unit}
               </span>
             ) : null}

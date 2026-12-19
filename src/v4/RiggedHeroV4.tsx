@@ -255,6 +255,81 @@ const POSE_LIBRARY: Record<ActingPose, JointAngles> = {
     heartGlow: 1.15,
     facing: 1,
   },
+  upright_calm: {
+    hipY: -4,
+    torsoLean: -2,
+    chestShiftX: 0,
+    headTilt: 0,
+    headNod: -2,
+    leftShoulder: 14,
+    leftElbow: -28,
+    rightShoulder: -48,
+    rightElbow: -42,
+    leftHip: -4,
+    leftKnee: 4,
+    rightHip: 5,
+    rightKnee: 3,
+    browLeftY: -2,
+    browRightY: -2,
+    browTilt: 0,
+    mouthCurve: 2,
+    mouthOpen: 0.08,
+    eyeGazeX: 0,
+    eyeGazeY: 0,
+    shoulderLift: -4,
+    heartGlow: 0.72,
+    facing: 1,
+  },
+  bowed_weight: {
+    hipY: 12,
+    torsoLean: 16,
+    chestShiftX: -4,
+    headTilt: 6,
+    headNod: 14,
+    leftShoulder: 22,
+    leftElbow: -72,
+    rightShoulder: -18,
+    rightElbow: -66,
+    leftHip: -6,
+    leftKnee: 18,
+    rightHip: 8,
+    rightKnee: 16,
+    browLeftY: 4,
+    browRightY: 2,
+    browTilt: 12,
+    mouthCurve: -7,
+    mouthOpen: 0.04,
+    eyeGazeX: -2,
+    eyeGazeY: 5,
+    shoulderLift: 12,
+    heartGlow: 0.35,
+    facing: 1,
+  },
+  leaned_in_attentive: {
+    hipY: 0,
+    torsoLean: 8,
+    chestShiftX: 6,
+    headTilt: -4,
+    headNod: 4,
+    leftShoulder: 28,
+    leftElbow: -52,
+    rightShoulder: -42,
+    rightElbow: -68,
+    leftHip: -6,
+    leftKnee: 10,
+    rightHip: 8,
+    rightKnee: 6,
+    browLeftY: -3,
+    browRightY: 2,
+    browTilt: -6,
+    mouthCurve: -1,
+    mouthOpen: 0.18,
+    eyeGazeX: 2,
+    eyeGazeY: 0,
+    shoulderLift: 2,
+    heartGlow: 0.85,
+    facing: 1,
+  },
 };
 
 function lerp(a: number, b: number, t: number): number {
@@ -334,6 +409,8 @@ export const RiggedHeroV4: React.FC<RiggedHeroV4Props> = ({
   const chestDelay = Math.sin(t * 2.1 - 0.55) * 1.8;
   const armSway = Math.sin(t * 1.7 - 0.8) * 3.4;
   const headMicro = Math.sin(t * 1.3 - 0.3) * 2.1;
+  const eyeDriftX = Math.sin(t * 0.82 + 0.6) * 1.15;
+  const eyeDriftY = Math.sin(t * 0.57 - 0.8) * 0.65;
   const scarfFollow = Math.sin(t * 2.6 - 1.15) * 7.5 + (1 - Math.min(1, transition)) * 10;
 
   // Periodic natural blink
@@ -375,6 +452,7 @@ export const RiggedHeroV4: React.FC<RiggedHeroV4Props> = ({
         justifyContent: "center",
         transform: `scaleX(${base.facing * squashX}) scaleY(${squashY})`,
         transformOrigin: "50% 92%",
+        filter: "drop-shadow(0 0 7px rgba(144, 183, 212, 0.34))",
       }}
     >
       <svg
@@ -430,7 +508,7 @@ export const RiggedHeroV4: React.FC<RiggedHeroV4Props> = ({
             <circle cx={0} cy={2} r={14.5} fill={pantColor} opacity={0.92} />
             <path d="M-14 0 L14 0 L12 60 Q0 68 -12 60 Z" fill={pantColor} opacity={0.92} />
             <g transform={`translate(0, 56) rotate(${base.leftKnee})`}>
-              <circle cx={0} cy={0} r={12.5} fill={pantCor} opacity={0.96} />
+              <circle cx={0} cy={0} r={12.5} fill={pantColor} opacity={0.96} />
               <path d="M-12 0 L12 0 L10 58 Q0 64 -10 58 Z" fill={pantColor} />
               <path d="M-1 55 Q2 51 24 61 Q28 69 18 71 L-15 71 Q-19 65 -11 55 Z" fill="#161C26" />
             </g>
@@ -527,7 +605,7 @@ export const RiggedHeroV4: React.FC<RiggedHeroV4Props> = ({
               {/* Neck */}
               <rect x={-14} y={-24} width={28} height={34} rx={10} fill={skinShadow} />
               {/* Head Base */}
-              <g transform={`translate(0, ${-68 + base.headNod * 0.6})`}>
+              <g transform={`translate(0, ${-68 + base.headNod * 0.6}) scale(0.54)`}>
                 {/* Partner (Woman) back flowing hair with subtle follow-through sway */}
                 {!isHero && (
                   <g transform={`rotate(${scarfFollow * 0.25}, 0, -28)`}>
@@ -607,20 +685,20 @@ export const RiggedHeroV4: React.FC<RiggedHeroV4Props> = ({
                 />
 
                 {/* Expressive Eyes: soft eyelid arch + iris + dual catchlights + smooth blink */}
-                <g transform={`translate(-19, -2) scale(1, ${blinkScaleY})`}>
+                <g transform={`translate(-19, -2) scale(0.82, ${0.82 * blinkScaleY})`}>
                   <ellipse cx={0} cy={0} rx={8.5} ry={9.2} fill="#FFFDF9" />
-                  <circle cx={base.eyeGazeX * 0.42} cy={base.eyeGazeY * 0.42} r={5.1} fill="#3A2D28" />
-                  <circle cx={base.eyeGazeX * 0.42} cy={base.eyeGazeY * 0.42} r={2.8} fill="#161C26" />
-                  <circle cx={base.eyeGazeX * 0.42 - 1.8} cy={base.eyeGazeY * 0.42 - 1.9} r={1.6} fill="#FFFFFF" />
-                  <circle cx={base.eyeGazeX * 0.42 + 1.5} cy={base.eyeGazeY * 0.42 + 1.4} r={0.8} fill="#FFFFFF" opacity={0.75} />
+                  <circle cx={base.eyeGazeX * 0.42 + eyeDriftX} cy={base.eyeGazeY * 0.42 + eyeDriftY} r={5.1} fill="#3A2D28" />
+                  <circle cx={base.eyeGazeX * 0.42 + eyeDriftX} cy={base.eyeGazeY * 0.42 + eyeDriftY} r={2.8} fill="#161C26" />
+                  <circle cx={base.eyeGazeX * 0.42 + eyeDriftX - 1.8} cy={base.eyeGazeY * 0.42 + eyeDriftY - 1.9} r={1.6} fill="#FFFFFF" />
+                  <circle cx={base.eyeGazeX * 0.42 + eyeDriftX + 1.5} cy={base.eyeGazeY * 0.42 + eyeDriftY + 1.4} r={0.8} fill="#FFFFFF" opacity={0.75} />
                   <path d="M-9 -1 Q0 -11 9 -1" fill="none" stroke="#1E2430" strokeWidth={2.3} strokeLinecap="round" />
                 </g>
-                <g transform={`translate(19, -2) scale(1, ${blinkScaleY})`}>
+                <g transform={`translate(19, -2) scale(0.82, ${0.82 * blinkScaleY})`}>
                   <ellipse cx={0} cy={0} rx={8.5} ry={9.2} fill="#FFFDF9" />
-                  <circle cx={base.eyeGazeX * 0.42} cy={base.eyeGazeY * 0.42} r={5.1} fill="#3A2D28" />
-                  <circle cx={base.eyeGazeX * 0.42} cy={base.eyeGazeY * 0.42} r={2.8} fill="#161C26" />
-                  <circle cx={base.eyeGazeX * 0.42 - 1.8} cy={base.eyeGazeY * 0.42 - 1.9} r={1.6} fill="#FFFFFF" />
-                  <circle cx={base.eyeGazeX * 0.42 + 1.5} cy={base.eyeGazeY * 0.42 + 1.4} r={0.8} fill="#FFFFFF" opacity={0.75} />
+                  <circle cx={base.eyeGazeX * 0.42 + eyeDriftX} cy={base.eyeGazeY * 0.42 + eyeDriftY} r={5.1} fill="#3A2D28" />
+                  <circle cx={base.eyeGazeX * 0.42 + eyeDriftX} cy={base.eyeGazeY * 0.42 + eyeDriftY} r={2.8} fill="#161C26" />
+                  <circle cx={base.eyeGazeX * 0.42 + eyeDriftX - 1.8} cy={base.eyeGazeY * 0.42 + eyeDriftY - 1.9} r={1.6} fill="#FFFFFF" />
+                  <circle cx={base.eyeGazeX * 0.42 + eyeDriftX + 1.5} cy={base.eyeGazeY * 0.42 + eyeDriftY + 1.4} r={0.8} fill="#FFFFFF" opacity={0.75} />
                   <path d="M-9 -1 Q0 -11 9 -1" fill="none" stroke="#1E2430" strokeWidth={2.3} strokeLinecap="round" />
                 </g>
 
