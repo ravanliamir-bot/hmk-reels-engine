@@ -6,7 +6,7 @@ on:
       episode_id:
         description: "Episode ID"
         required: false
-        default: "kw-006-hyper-vigilance"
+        default: "kw-v4-01-hyper-vigilance"
         type: string
       composition_id:
         description: "V4 Remotion composition ID"
@@ -66,7 +66,7 @@ jobs:
 
       - name: Install system deps (ffmpeg + Chromium libs)
         run: |
-          sudo apt-get update -qq 
+          sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
           sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
 
@@ -135,8 +135,7 @@ jobs:
               n = random.uniform(-1, 1)
               prev = 0.92 * prev + 0.08 * n
               whoosh.append(0.14 * env * prev)
-          whoosh_path = "out/sfx_whoosh.wav"
-          write_wav(whoosh_path, whoosh)
+          write_wav("out/sfx_whoosh.wav", whoosh)
 
           tick = []
           for i in range(int(sr * 0.04)):
@@ -167,10 +166,10 @@ jobs:
       - name: Render V4 composition & mux mastered audio
         env:
           COMP_ID: ${{ inputs.composition_id }}
-          EPIsODE_ID: ${{ inputs.episode_id }}
+          EPISODE_ID: ${{ inputs.episode_id }}
         run: |
           npx remotion render src/v4/index.ts "$COMP_ID" "out/${EPISODE_ID}_raw.mp4" \
-            --muted --concerrency=4 --codec=h264
+            --muted --concurrency=4 --codec=h264
 
           ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav \
             -c:v libx264 -preset fast -crf 22 -pix_fmt yuv420p \
@@ -196,4 +195,3 @@ jobs:
             out/qa_report.txt
             out/audio_duration.txt
           retention-days: 14
-
