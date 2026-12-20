@@ -4,7 +4,7 @@ set -euo pipefail
 # Bootstrap RVC runtime + pretrained base weights + HMK voice model from GitHub Releases.
 # Works on fresh Ubuntu runners (GitHub Actions) without Google Drive OAuth.
 
-REPO_SLUG="${GITHUB_REPOSITORY:-ketabforooshhamid-ux/hmk-reels-engine}"
+REPO_SLUG="${GITHUB_REPOSITORY:-ravanliamir-bot/hmk-reels-engine}"
 MODEL_NAME="${HMK_MODEL_NAME:-HMK_v3}"
 RELEASE_TAG="${HMK_VOICE_RELEASE_TAG:-voice-models}"
 
