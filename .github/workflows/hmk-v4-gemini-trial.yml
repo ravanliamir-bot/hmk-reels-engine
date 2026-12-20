@@ -1,4 +1,4 @@
-name: HMK V4 Gemini TTS Trial Render
+name: HMK V4 Gemini TTS + RVC HMK_v3 Trial Render
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ on:
       composition_id:
         description: "V4 Remotion composition ID"
         required: false
-        default: "HmkV4-HyperVigilance"
+        default: "HmkV4-StoryTemplate"
         type: string
       voice_name:
         description: "Locked Google Gemini TTS voice (Iapetus -> RVC HMK_v3)"
@@ -35,9 +35,9 @@ env:
 
 jobs:
   render_v4_gemini:
-    name: "Gemini TTS (Iapetus + HMK_v3) + V4 Render (-14 LUFS)"
+    name: "Gemini TTS (Iapetus -> RVC HMK_v3) + V4 Render (-14 LUFS)"
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -69,6 +69,20 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
           sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
+
+      - name: Cache RVC runtime & HMK_v3 weights
+        uses: actions/cache@v4
+        with:
+          path: |
+            rvc_repo
+            rvc_infer_env
+            downloads/rvc_model_v3
+          key: hmk-rvc-v3-${{ runner.os }}-${{ hashFiles('scripts/bootstrap_rvc.sh') }}
+
+      - name: Bootstrap RVC HMK_v3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/bootstrap_rvc.sh
 
       - name: Generate Google Gemini TTS audio (Iapetus, no diacritics) + subtle SFX WAVs
         env:
@@ -105,7 +119,7 @@ jobs:
           b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
           with open("out/voice_raw.pcm", "wb") as f:
               f.write(base64.b64decode(b64))
-          print("Saved out/voice_raw.pcm with locked voice:", voice, "| RVC target:", os.environ.get("RVC_MODEL_LOCK"))
+          print("Saved out/voice_raw.pcm with locked voice:", voice)
 
           sr = 48000
           def write_wav(path, samples):
@@ -119,42 +133,32 @@ jobs:
                       frames += struct.pack("<hh", v, v)
                   w.writeframes(bytes(frames))
 
-          thud = []
-          for i in range(int(sr * 0.45)):
-              t = i / sr
-              env = math.exp(-t * 9.0) * min(1.0, t / 0.01)
-              freq = 95.0 - 45.0 * min(1.0, t / 0.35)
-              thud.append(0.18 * env * math.sin(2 * math.pi * freq * t))
+          thud = [0.18 * math.exp(-(i / sr) * 9.0) * min(1.0, (i / sr) / 0.01) * math.sin(2 * math.pi * (95.0 - 45.0 * min(1.0, (i / sr) / 0.35)) * (i / sr)) for i in range(int(sr * 0.45))]
           write_wav("out/sfx_thud.wav", thud)
 
-          whoosh = []
-          prev = 0.0
+          whoosh, prev = [], 0.0
           for i in range(int(sr * 0.35)):
               t = i / sr
-              env = math.sin(math.pi * (t / 0.35)) ** 1.6
-              n = random.uniform(-1, 1)
-              prev = 0.92 * prev + 0.08 * n
-              whoosh.append(0.14 * env * prev)
+              prev = 0.92 * prev + 0.08 * random.uniform(-1, 1)
+              whoosh.append(0.14 * (math.sin(math.pi * (t / 0.35)) ** 1.6) * prev)
           write_wav("out/sfx_whoosh.wav", whoosh)
 
-          tick = []
-          for i in range(int(sr * 0.04)):
-              t = i / sr
-              env = math.exp(-t * 140.0)
-              tick.append(0.06 * env * math.sin(2 * math.pi * 1400 * t))
+          tick = [0.06 * math.exp(-(i / sr) * 140.0) * math.sin(2 * math.pi * 1400 * (i / sr)) for i in range(int(sr * 0.04))]
           write_wav("out/sfx_tick.wav", tick)
           PY
 
-      - name: Master audio to -14 LUFS with tempo=1.10 and subtle SFX
+      - name: Convert voice via RVC HMK_v3 & master to -14 LUFS
         run: |
-          ffmpeg -y -f s16le -ar 24000 -ac 1 -i out/voice_raw.pcm \
-            -af "highpass=f=75,equalizer=f=180:width_type=o:width=1.2:g=2.2,equalizer=f=420:width_type=o:width=1.0:g=-1.5,equalizer=f=3200:width_type=o:width=1.2:g=1.8,lowpass=f=14500,acompressor=threshold=-18dB:ratio=3:attack=8:release=80:makeup=3,atempo=1.10" \
-            -ar 48000 -ac 2 out/voice_clean.wav
-
-          ffmpeg -y -i out/voice_clean.wav -i out/sfx_thud.wav -i out/sfx_whoosh.wav -i out/sfx_tick.wav \
-            -filter_complex "[1:a]adelay=100|100[s1];[2:a]adelay=3500|3500[s2];[2:a]adelay=14500|14500[s3];[3:a]adelay=26500|26500[s4];[0:a][s1][s2][s3][s4]amix=inputs=5:duration=first:normalize=0,loudnorm=I=-14.0:TP=-1.0:LRA=9[aout]" \
-            -map "[aout]" -ar 48000 -ac 2 out/audio_master.wav
-
+          python3 scripts/voiceover_pipeline.py \
+            --input-pcm out/voice_raw.pcm \
+            --output-wav out/audio_master.wav \
+            --sfx-dir out \
+            --model-name HMK_v3 \
+            --f0-method rmvpe \
+            --index-rate 0.70 \
+            --filter-radius 3 \
+            --protect 0.33 \
+            --tempo 1.10
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/audio_master.wav > out/audio_duration.txt
           echo "Audio duration: $(cat out/audio_duration.txt)s"
 

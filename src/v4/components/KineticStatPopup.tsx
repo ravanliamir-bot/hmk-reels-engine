@@ -28,6 +28,7 @@ export interface KineticStatPopupProps {
   enterFrame?: number;
   exitFrame?: number;
   bars?: KineticStatBar[];
+  activeBarIndex?: number;
   tone?: DepthCardTone;
   accentColor?: string;
   fontFamily?: string;
@@ -46,6 +47,7 @@ export const KineticStatPopup: React.FC<KineticStatPopupProps> = ({
   enterFrame = 0,
   exitFrame,
   bars,
+  activeBarIndex,
   tone = "linen",
   accentColor = P.goldDeep,
   fontFamily = "'Vazirmatn', 'IRANSansX', system-ui, sans-serif",
@@ -75,6 +77,9 @@ export const KineticStatPopup: React.FC<KineticStatPopupProps> = ({
     ? toPersianDigits(formattedRaw)
     : formattedRaw;
 
+  // Subtle +-2px idle breathing drift per dossier 3.2
+  const idleY = Math.sin((localFrame / Math.max(1, fps)) * 2.1) * 2.0;
+
   const wrapperStyle: React.CSSProperties =
     placement === "top"
       ? {
@@ -87,10 +92,9 @@ export const KineticStatPopup: React.FC<KineticStatPopupProps> = ({
           ...style,
         }
       : { ...style };
-  const ringCircumference = 2 * Math.PI * 50;
 
   return (
-    <div style={wrapperStyle}>
+    <div style={{ ...wrapperStyle, transform: `translate3d(0, ${idleY.toFixed(2)}px, 0)` }}>
       <DepthCardV4
         enterFrame={enterFrame}
         exitFrame={exitFrame}
@@ -142,54 +146,16 @@ export const KineticStatPopup: React.FC<KineticStatPopupProps> = ({
               fontVariantNumeric: "tabular-nums",
               color: accentColor,
               whiteSpace: "nowrap",
-              position: "relative",
             }}
           >
-            <svg
-              width={134}
-              height={134}
-              viewBox="0 0 134 134"
-              aria-hidden="true"
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                overflow: "visible",
-                pointerEvents: "none",
-              }}
-            >
-              <circle
-                cx={67}
-                cy={67}
-                r={50}
-                fill="none"
-                stroke={accentColor}
-                strokeWidth={2}
-                strokeDasharray="2 7"
-                opacity={0.45}
-              />
-              <circle
-                cx={67}
-                cy={67}
-                r={50}
-                fill="none"
-                stroke={accentColor}
-                strokeWidth={3}
-                strokeLinecap="round"
-                strokeDasharray={ringCircumference}
-                strokeDashoffset={ringCircumference * (1 - countProgress)}
-                transform="rotate(-90 67 67)"
-              />
-            </svg>
             {prefix ? (
-              <span style={{ position: "relative", zIndex: 1, fontSize: 30, fontWeight: 700 }}>{prefix}</span>
+              <span style={{ fontSize: 30, fontWeight: 700 }}>{prefix}</span>
             ) : null}
-            <span style={{ position: "relative", zIndex: 1, fontSize: 56, fontWeight: 800, lineHeight: 1 }}>
+            <span style={{ fontSize: 56, fontWeight: 800, lineHeight: 1 }}>
               {formattedValue}
             </span>
             {unit ? (
-              <span style={{ position: "relative", zIndex: 1, fontSize: 24, fontWeight: 700, color: P.inkMuted }}>
+              <span style={{ fontSize: 24, fontWeight: 700, color: P.inkMuted }}>
                 {unit}
               </span>
             ) : null}
@@ -225,10 +191,25 @@ export const KineticStatPopup: React.FC<KineticStatPopupProps> = ({
                 ? toPersianDigits(rawBarLabel)
                 : rawBarLabel;
 
+              const isActiveBar = typeof activeBarIndex === "number" && index === activeBarIndex;
+              const barColor = bar.color ?? accentColor;
+              const activePulse = isActiveBar ? 1.035 + Math.sin(localFrame * 0.25) * 0.01 : 1.0;
+
               return (
                 <div
                   key={`${bar.label}-${index}`}
-                  style={{ display: "flex", flexDirection: "column", gap: 6 }}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 6,
+                    padding: isActiveBar ? "8px 12px" : "0px",
+                    borderRadius: 14,
+                    backgroundColor: isActiveBar ? `${barColor}14` : "transparent",
+                    border: isActiveBar ? `1px solid ${barColor}44` : "1px solid transparent",
+                    transform: `scale(${activePulse.toFixed(4)})`,
+                    transformOrigin: "center center",
+                    willChange: "transform",
+                  }}
                 >
                   <div
                     style={{

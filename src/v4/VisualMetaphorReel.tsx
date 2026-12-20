@@ -298,6 +298,66 @@ export const VisualMetaphorReel: React.FC<VisualMetaphorReelProps> = ({
         </span>
       </div>
 
+
+      {/* === STYLE #2 MINIMAL EDITORIAL: Glassmorphic Tension Meter (Mute-first) === */}
+      <div
+        dir="rtl"
+        style={{
+          position: "absolute",
+          top: 186,
+          left: 84,
+          right: 84,
+          padding: "20px 26px",
+          borderRadius: 22,
+          background: P.cardBg,
+          border: `1.5px solid ${P.cardBorder}`,
+          boxShadow: P.cardShadow,
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
+          zIndex: 18,
+          transform: `translate3d(0, ${(Math.sin(sec * 2.1) * 2).toFixed(2)}px, 0)`,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 12,
+            fontSize: 24,
+            fontWeight: 800,
+            color: P.inkMuted,
+          }}
+        >
+          <span>سطح آماده‌باش ذهنی</span>
+          <span style={{ color: release > 0.45 ? P.tealDeep : P.coralDeep }}>
+            {release > 0.45 ? "آرام" : `${Math.round((0.18 + normalizedStress * 0.74) * 100)}٪`}
+          </span>
+        </div>
+        <div
+          style={{
+            width: "100%",
+            height: 14,
+            borderRadius: 999,
+            background: "rgba(21, 24, 30, 0.09)",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              width: `${Math.round(Math.max(8, Math.min(98, (0.18 + normalizedStress * 0.76) * (1 - release * 0.78) * 100)))}%`,
+              height: "100%",
+              borderRadius: 999,
+              background:
+                release > 0.45
+                  ? `linear-gradient(90deg, ${P.teal}, #2DD4BF)`
+                  : `linear-gradient(90deg, ${P.gold}, ${P.coral})`,
+              transformOrigin: "right center",
+            }}
+          />
+        </div>
+      </div>
+
       {/* Dynamic per-episode scene assets (replaces relying solely on static props) */}
       {sceneAssets.map((asset) => {
         if (sec < asset.startSec - 0.15 || sec > asset.endSec + 0.35) return null;
@@ -597,6 +657,18 @@ export const VisualMetaphorReel: React.FC<VisualMetaphorReelProps> = ({
       {loopFade > 0.01 && (
         <div style={{ position: "absolute", inset: 0, background: P.bgTop, opacity: loopFade * 0.85 }} />
       )}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          opacity: 0.035,
+          backgroundImage:
+            "radial-gradient(rgba(21, 24, 30, 0.85) 0.7px, transparent 0.7px)",
+          backgroundSize: "4px 4px",
+          pointerEvents: "none",
+          zIndex: 40,
+        }}
+      />
     </AbsoluteFill>
   );
 };

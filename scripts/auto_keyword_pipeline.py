@@ -8,13 +8,29 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-FORBIDDEN = ["راوی", "لگو", "لوگو", "قسمت ۱", "قسمت ۲", "قسمت 1", "قسمت 2"]
+FORBIDDEN = ["راوی", "لگو", "لوگو", "قسمت ۱", "قسمت ۲", "قسمت 1", "قسمت 2", "تحلیل سولو", "Solo", "قطب‌نمای روان", "bridgeBackFa"]
 TTS_PROVIDER_LOCK = "gemini-iapetus-fa-IR"
 TTS_VOICE_NAME = "Iapetus"
 DIACRITICS_RE = re.compile(r"[\u064B-\u0652]")
 QUEUE_PATH = Path("queue/keywords.json")
 SPEC_PATH = Path("out/episode_spec.json")
 PCM_PATH = Path("out/voice_raw.pcm")
+
+SKILL_CATALOG_PROMPT = """
+انتخاب هوشمند اسکیل بصری و روایی (توسط تو انجام می‌شود):
+- layoutSkill (فقط یکی، بهترین گزینه برای ذات کلیدواژه):
+  * "split_compare": وقتی یک موقعیت روزمره دو واکنش متضاد دارد (سرزنش vs همدلی، فاصله vs ترمیم). کلید compareLabels را پر کن.
+  * "numbered_editorial": وقتی مفهوم روانشناسی نیاز به توضیح شماره‌دار ۰۱، ۰۲، ۰۳ دارد.
+  * "step_metaphor": وقتی فشار، قضاوت یا برچسب منفی تبدیل به پله رشد می‌شود. کلید stepBlocks (آرایه ۴ تا ۵ برچسب کوتاه فارسی) را پر کن.
+  * "pov_reveal": وقتی نیاز به تغییر زاویه دید مخاطب نسبت به طرف مقابل است.
+  * "story_stage": روایت درام روزمره با کاراکتر اصلی و اکشن فیزیکی (پیش‌فرض).
+- modules (ترکیب دلخواه از ماژول‌های کمکی متناسب با داستان):
+  * "time_pressure": فشار زمان با برچسب ساعت/روز (کلید timeLabels را پر کن مثل ["۱۱:۰۴ شب","۱۲:۲۰ بامداد","۰۱:۱۵ بامداد"]).
+  * "step_numeral": شماره مرحله بزرگ فارسی.
+  * "timeline_dots": نوار پیشرفت نقطه‌ای پایین.
+  * "ab_cta": سؤال دوقطبی کامنت‌ساز در کارت پایانی (کلید abQuestion مثل "یک یا دو؟ کامنت کن").
+  * "word_highlight": زیرنویس هایلایت کلمه‌به‌کلمه (همیشه توصیه می‌شود).
+"""
 
 
 def post_json(url: str, payload: dict, timeout: int = 90) -> dict:
@@ -59,15 +75,18 @@ def cmd_prepare() -> None:
     prompt = (
         f"برای کلیدواژه «{kw}» یک سناریوی ۳۰ ثانیه‌ایِ با الگوی pat-003-micro-story-moment "
         "(شروع با یک لحظه‌ی کاملاً ملموس و روزمره‌ی ایرانی، بدون تعریف کتابی و صفر بوی ترجمه) "
-        "برای پیج hamidhmk.ir (حمید کتابفروش) بنویس و فقط JSON خالص برگردان با کلیدهای: "
+        "برای پیج hamidhmk.ir (حمید کتابفروش) بنویس و فقط JSON خالص برگردان.\n"
+        f"{SKILL_CATALOG_PROMPT}\n"
+        "کلیدهای اجباری JSON: "
         "episode_id, keyword, pattern_id (ثابت pat-003-micro-story-moment), "
-        "cta_mode (پیش‌فرض open_question برای کامنت واقعی و تگ کردن دوست؛ فقط در فروش مستقیم ab_choice), "
-        "open_cta_prompt, hook, excuse_bubbles (آرایه ۵ تایی), calm_block, "
-        "scene_assets (آرایه ۳ تا ۴ المان بصری اختصاصی داستان با id, label, startSec, endSec, accent), "
-        "caption_beats (۶ تا ۷ مورد با startSec, endSec, text, accent از بین coral/gold/teal), "
-        "rescuer_question, cta_question, cta_opt1, cta_opt2, voiceover_script, ig_caption. "
+        "layoutSkill, skill_reason (یک جمله فارسی چرا این اسکیل بهترین انتخاب است), "
+        "modules (آرایه اسکیل‌های کمکی), timeLabels, compareLabels ({top, topSub, bottom, bottomSub}), "
+        "stepBlocks (آرایه ۵ تایی), abQuestion, "
+        "cta_mode (پیش‌فرض open_question؛ فقط در انتخاب دوقطبی ab_choice), "
+        "hook, caption_beats (۶ تا ۷ مورد با startSec, endSec, text, accent از بین coral/gold/teal و اختیاری povLabel/clockLabel/modules), "
+        "voiceover_script, ig_caption. "
         "قوانین سخت: فارسی ۱۰۰٪ محاوره‌ای تهرانی کوچه و خانه بدون هیچ اعراب، خط آخر ig_caption فقط «حمید کتابفروش»، "
-        "کلمات ممنوعه: راوی، لگو، لوگو، قسمت ۱، قسمت ۲."
+        f"کلمات ممنوعه: {'، '.join(FORBIDDEN)}."
     )
 
     resp = post_json(
@@ -81,9 +100,11 @@ def cmd_prepare() -> None:
     spec["episode_id"] = ep_id
     spec["keyword"] = kw
     spec.setdefault("pattern_id", "pat-003-micro-story-moment")
-    specnsetdefault = None
+    spec.setdefault("layoutSkill", "story_stage")
+    spec.setdefault("modules", ["step_numeral", "timeline_dots", "word_highlight"])
     spec.setdefault("cta_mode", "open_question")
     spec["voiceover_provider"] = TTS_PROVIDER_LOCK
+
     requested_provider = os.environ.get("TTS_PROVIDER", TTS_PROVIDER_LOCK).strip()
     if requested_provider.lower() != TTS_PROVIDER_LOCK.lower():
         raise RuntimeError(
@@ -97,7 +118,7 @@ def cmd_prepare() -> None:
     spec["voiceover_script"] = DIACRITICS_RE.sub("", spec["voiceover_script"])
     SPEC_PATH.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Clean Google/Gemini TTS (Iapetus) — NEVER synthetic noise
+    # Clean Google/Gemini TTS (Iapetus, zero diacritics) -> fed into scripts/voiceover_pipeline.py (RVC HMK_v3)
     tts = post_json(
         f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}",
         {
@@ -115,7 +136,8 @@ def cmd_prepare() -> None:
         f.write("skip=false\n")
         f.write(f"episode_id={ep_id}\n")
         f.write(f"keyword_id={selected['id']}\n")
-    print(f"Prepared {ep_id} with clean Google TTS (Iapetus).")
+        f.write(f"layout_skill={spec['layoutSkill']}\n")
+    print(f"Prepared {ep_id} | skill={spec['layoutSkill']} | modules={spec['modules']} | TTS=Iapetus (ready for RVC HMK_v3)")
 
 
 def cmd_publish(video_url: str) -> None:

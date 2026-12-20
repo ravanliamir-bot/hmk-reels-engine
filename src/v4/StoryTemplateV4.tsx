@@ -8,23 +8,28 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { EpisodeV4, ShotV4 } from "./schema";
+import { EpisodeV4, ShotV4, SkillModuleId } from "./schema";
 import { RiggedHeroV4 } from "./RiggedHeroV4";
 import { HMK_V4_PALETTE } from "./palette";
 import {
   KineticStatPopup,
-  MOTION_SPRINGS,
+  REELS_SAFE_ZONE,
+  SubtitleRhythm,
   toPersianDigits,
   type KineticStatPopupProps,
 } from "./components";
-
-const CIRCLE_MORPH_FRAMES = 30;
 
 const ACCENT_MAP = {
   gold: HMK_V4_PALETTE.gold,
   coral: HMK_V4_PALETTE.coral,
   teal: HMK_V4_PALETTE.teal,
 } as const;
+
+const DEFAULT_MODULES: SkillModuleId[] = [
+  "step_numeral",
+  "timeline_dots",
+  "word_highlight",
+];
 
 const TopDownScene: React.FC<{
   shot: ShotV4;
@@ -41,8 +46,6 @@ const TopDownScene: React.FC<{
 
   return (
     <svg width="1080" height="1200" viewBox="0 0 1080 1200">
-      {/* Subtle architectural floor grid */}
-      <rect width="1080" height="1200" fill="transparent" />
       {[200, 400, 600, 800, 1000].map((y) => (
         <line
           key={`h-${y}`}
@@ -54,8 +57,6 @@ const TopDownScene: React.FC<{
           strokeWidth={2}
         />
       ))}
-
-      {/* Boundary / Distance Circle */}
       <circle
         cx={540}
         cy={600}
@@ -65,12 +66,9 @@ const TopDownScene: React.FC<{
         strokeWidth={6}
         strokeDasharray="18 12"
       />
-
-      {/* Distance Ruler */}
       <line x1={320} y1={600} x2={760} y2={600} stroke={HMK_V4_PALETTE.ink} strokeWidth={4} />
       <polygon points="320,600 342,588 342,612" fill={HMK_V4_PALETTE.ink} />
       <polygon points="760,600 738,588 738,612" fill={HMK_V4_PALETTE.ink} />
-
       {shot.propLabel && (
         <g transform="translate(540, 540)">
           <rect x={-140} y={-28} width={280} height={54} rx={27} fill={HMK_V4_PALETTE.ink} />
@@ -87,38 +85,16 @@ const TopDownScene: React.FC<{
           </text>
         </g>
       )}
-
-      {/* Hero top-down silhouette */}
       <g transform="translate(300, 600)">
         <circle r={68} fill="#243044" />
         <circle r={42} fill="#F1C7A3" />
         <circle cx={-12} cy={-8} r={10} fill={HMK_V4_PALETTE.gold} opacity={0.9} />
-        <text
-          y={112}
-          textAnchor="middle"
-          fill={HMK_V4_PALETTE.ink}
-          fontSize={30}
-          fontWeight={800}
-          fontFamily="Vazirmatn, Tahoma, sans-serif"
-        >
-          من
-        </text>
+        <text y={112} textAnchor="middle" fill={HMK_V4_PALETTE.ink} fontSize={30} fontWeight={800} fontFamily="Vazirmatn, Tahoma, sans-serif">من</text>
       </g>
-
-      {/* Partner top-down silhouette */}
       <g transform="translate(780, 600)">
         <circle r={64} fill="#5D6978" />
         <circle r={39} fill="#E5B996" />
-        <text
-          y={112}
-          textAnchor="middle"
-          fill={HMK_V4_PALETTE.inkMuted}
-          fontSize={30}
-          fontWeight={700}
-          fontFamily="Vazirmatn, Tahoma, sans-serif"
-        >
-          سکوت
-        </text>
+        <text y={112} textAnchor="middle" fill={HMK_V4_PALETTE.inkMuted} fontSize={30} fontWeight={700} fontFamily="Vazirmatn, Tahoma, sans-serif">سکوت</text>
       </g>
     </svg>
   );
@@ -130,11 +106,7 @@ const ScenePropOverlay: React.FC<{
   fps: number;
   accentColor: string;
 }> = ({ shot, localFrame, fps, accentColor }) => {
-  const enter = spring({
-    frame: localFrame,
-    fps,
-    config: { damping: 16, stiffness: 120 },
-  });
+  const enter = spring({ frame: localFrame, fps, config: { damping: 16, stiffness: 120 } });
 
   if (shot.prop === "glass_wall") {
     return (
@@ -168,7 +140,6 @@ const ScenePropOverlay: React.FC<{
               borderRadius: 999,
               fontSize: 30,
               fontWeight: 800,
-              fontFamily: "Vazirmatn, Tahoma, sans-serif",
             }}
           >
             {shot.propLabel}
@@ -185,7 +156,7 @@ const ScenePropOverlay: React.FC<{
           position: "absolute",
           left: 110,
           right: 110,
-          top: 540,
+          top: 210,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -201,20 +172,11 @@ const ScenePropOverlay: React.FC<{
             fontSize: 32,
             fontWeight: 800,
             marginBottom: 12,
-            fontFamily: "Vazirmatn, Tahoma, sans-serif",
           }}
         >
           {shot.propLabel || "فاصله سکوت"}
         </div>
-        <div
-          style={{
-            width: "100%",
-            height: 6,
-            background: accentColor,
-            borderRadius: 999,
-            position: "relative",
-          }}
-        />
+        <div style={{ width: "100%", height: 6, background: accentColor, borderRadius: 999 }} />
       </div>
     );
   }
@@ -234,7 +196,6 @@ const ScenePropOverlay: React.FC<{
           boxShadow: "0 20px 44px rgba(30,36,48,0.22)",
           fontSize: 36,
           fontWeight: 900,
-          fontFamily: "Vazirmatn, Tahoma, sans-serif",
         }}
       >
         {shot.propLabel || "سنگینی سکوت"}
@@ -258,11 +219,10 @@ const ScenePropOverlay: React.FC<{
           fontWeight: 900,
           color: HMK_V4_PALETTE.ink,
           boxShadow: HMK_V4_PALETTE.cardShadow,
-          fontFamily: "Vazirmatn, Tahoma, sans-serif",
           transform: `scale(${enter})`,
         }}
       >
-        {shot.propLabel || `${minutes} دقیقه گذشت...`}
+        {shot.propLabel || `${toPersianDigits(minutes)} دقیقه گذشت...`}
       </div>
     );
   }
@@ -283,37 +243,10 @@ const ScenePropOverlay: React.FC<{
           transform: `translateY(${(1 - enter) * 40}px)`,
         }}
       >
-        <div
-          style={{
-            height: 118,
-            borderBottom: "4px solid #CBD5E1",
-            position: "relative",
-          }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              left: 20,
-              top: 38,
-              width: 10,
-              height: 44,
-              borderRadius: 6,
-              background: "#64748B",
-            }}
-          />
+        <div style={{ height: 118, borderBottom: "4px solid #CBD5E1", position: "relative" }}>
+          <div style={{ position: "absolute", left: 20, top: 38, width: 10, height: 44, borderRadius: 6, background: "#64748B" }} />
         </div>
-        <div
-          style={{
-            position: "absolute",
-            left: 20,
-            top: 148,
-            width: 10,
-            height: 82,
-            borderRadius: 6,
-            background: "#64748B",
-          }}
-        />
-        {/* Warm tea cup icon */}
+        <div style={{ position: "absolute", left: 20, top: 148, width: 10, height: 82, borderRadius: 6, background: "#64748B" }} />
         <div
           style={{
             position: "absolute",
@@ -335,6 +268,200 @@ const ScenePropOverlay: React.FC<{
   return null;
 };
 
+/** Skill Module: split_compare — Dual tension vs calm panel (theotheryou.official pattern) */
+const SplitCompareSkillStage: React.FC<{
+  episode: EpisodeV4;
+  progress: number;
+}> = ({ episode, progress }) => {
+  const labels = episode.compareLabels || {
+    top: "۱. سرزنش",
+    topSub: "فاصله و تنش بیشتر می‌شود",
+    bottom: "۲. همدلی",
+    bottomSub: "آرامش و نزدیکی برمی‌گردد",
+  };
+  const driftApart = interpolate(progress, [0.1, 0.55], [0, 66], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const moveCloser = interpolate(progress, [0.45, 0.85], [44, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const topOpacity = interpolate(progress, [0.48, 0.65], [1, 0.58], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const bottomOpacity = interpolate(progress, [0.42, 0.6], [0.7, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const w = REELS_SAFE_ZONE.contentWidth;
+
+  const renderPanel = (
+    topY: number,
+    border: string,
+    badgeBg: string,
+    softFill: string,
+    title: string,
+    sub: string | undefined,
+    opacity: number,
+    gapOffset: number,
+    calm: boolean
+  ) => (
+    <div
+      style={{
+        position: "absolute",
+        top: topY,
+        left: REELS_SAFE_ZONE.left,
+        width: w,
+        height: 465,
+        borderRadius: 34,
+        background: HMK_V4_PALETTE.cardBg,
+        border: `2.5px solid ${border}`,
+        boxShadow: HMK_V4_PALETTE.cardShadow,
+        opacity,
+        overflow: "hidden",
+      }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          top: 22,
+          right: 26,
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+        }}
+      >
+        <span
+          style={{
+            background: badgeBg,
+            color: "#FFFFFF",
+            borderRadius: 999,
+            padding: "8px 22px",
+            fontSize: 28,
+            fontWeight: 900,
+          }}
+        >
+          {title}
+        </span>
+        {sub && (
+          <span style={{ fontSize: 24, fontWeight: 700, color: HMK_V4_PALETTE.inkMuted }}>
+            {sub}
+          </span>
+        )}
+      </div>
+      <svg width={w} height={465} viewBox={`0 0 ${w} 465`}>
+        {calm && (
+          <circle
+            cx={w / 2}
+            cy={265}
+            r={interpolate(progress, [0.45, 0.9], [90, 155], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            })}
+            fill={softFill}
+            opacity={0.62}
+          />
+        )}
+        <line x1={48} y1={372} x2={w - 48} y2={372} stroke={border} strokeWidth={calm ? 5 : 3} />
+        {!calm && (
+          <path
+            d={`M ${w / 2 - 16} 372 L ${w / 2} 400 L ${w / 2 + 16} 372`}
+            fill="none"
+            stroke={border}
+            strokeWidth={4}
+          />
+        )}
+        {[
+          { x: w / 2 - 86 - gapOffset, fill: softFill, tilt: calm ? 0 : -8 },
+          { x: w / 2 + 86 + gapOffset, fill: "#EAE6DF", tilt: calm ? 0 : 8 },
+        ].map((fig, i) => (
+          <g key={i} transform={`translate(${fig.x}, 288) rotate(${fig.tilt})`}>
+            <path d="M -26 22 C -26 0 -14 -4 0 -4 C 14 -4 26 0 26 22 L 22 84 L -22 84 Z" fill={fig.fill} stroke={HMK_V4_PALETTE.ink} strokeWidth={3.5} />
+            <circle cx={0} cy={-26} r={22} fill="#FFFDF9" stroke={HMK_V4_PALETTE.ink} strokeWidth={3.5} />
+            <circle cx={-7} cy={-29} r={2.6} fill={HMK_V4_PALETTE.ink} />
+            <circle cx={7} cy={-29} r={2.6} fill={HMK_V4_PALETTE.ink} />
+            <path d={calm ? "M -7 -21 Q 0 -15 7 -21" : "M -7 -18 Q 0 -22 7 -18"} fill="none" stroke={HMK_V4_PALETTE.ink} strokeWidth={2.6} strokeLinecap="round" />
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+
+  return (
+    <>
+      {renderPanel(224, HMK_V4_PALETTE.coral, HMK_V4_PALETTE.coral, HMK_V4_PALETTE.coralSoft, labels.top, labels.topSub, topOpacity, driftApart, false)}
+      {renderPanel(728, HMK_V4_PALETTE.teal, HMK_V4_PALETTE.teal, HMK_V4_PALETTE.tealSoft, labels.bottom, labels.bottomSub, bottomOpacity, moveCloser, true)}
+    </>
+  );
+};
+
+/** Skill Module: step_metaphor — Negative labels turned into stairs (thequietfixx pattern) */
+const StepMetaphorSkillStage: React.FC<{
+  episode: EpisodeV4;
+  progress: number;
+}> = ({ episode, progress }) => {
+  const blocks =
+    episode.stepBlocks && episode.stepBlocks.length > 0
+      ? episode.stepBlocks.slice(0, 5)
+      : ["نمی‌تونی", "زیادی حساسی", "دیره", "کافی نیست", "ولش کن"];
+  const activeStep = Math.min(blocks.length - 1, Math.floor(progress * blocks.length));
+  const w = REELS_SAFE_ZONE.contentWidth;
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: 230,
+        left: REELS_SAFE_ZONE.left,
+        width: w,
+        height: 980,
+      }}
+    >
+      <svg width={w} height={980} viewBox={`0 0 ${w} 980`}>
+        {blocks.map((label, i) => {
+          const bx = 60 + i * 145;
+          const by = 780 - i * 112;
+          const lit = i <= activeStep;
+          return (
+            <g key={i}>
+              <rect
+                x={bx}
+                y={by}
+                width={175}
+                height={78}
+                rx={16}
+                fill={lit ? HMK_V4_PALETTE.tealSoft : HMK_V4_PALETTE.coralSoft}
+                stroke={lit ? HMK_V4_PALETTE.teal : HMK_V4_PALETTE.coral}
+                strokeWidth={3.5}
+              />
+              <text
+                x={bx + 87.5}
+                y={by + 48}
+                textAnchor="middle"
+                fill={HMK_V4_PALETTE.ink}
+                fontSize={24}
+                fontWeight={900}
+                fontFamily="Vazirmatn, Tahoma, sans-serif"
+              >
+                {label}
+              </text>
+            </g>
+          );
+        })}
+        {/* Minimal figure climbing the blocks */}
+        <g
+          transform={`translate(${148 + activeStep * 145}, ${712 - activeStep * 112})`}
+        >
+          <circle cx={0} cy={-26} r={20} fill="#FFFDF9" stroke={HMK_V4_PALETTE.ink} strokeWidth={3.5} />
+          <path d="M -20 18 C -20 0 -10 -4 0 -4 C 10 -4 20 0 20 18 L 16 64 L -16 64 Z" fill={HMK_V4_PALETTE.goldSoft} stroke={HMK_V4_PALETTE.ink} strokeWidth={3.5} />
+        </g>
+      </svg>
+    </div>
+  );
+};
+
 export type StoryTemplateV4Props = EpisodeV4 & {
   /** Optional Track B kinetic stat/chart popup overlay hook */
   statPopup?: Omit<KineticStatPopupProps, "placement">;
@@ -344,59 +471,34 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const currentSec = frame / fps;
-  const totalFrames = Math.round(episode.totalSec * fps);
-  const loopBridgeStart = Math.max(0, totalFrames - CIRCLE_MORPH_FRAMES);
-  const isLoopBridge = frame >= loopBridgeStart;
-  const visualFrame = isLoopBridge ? 0 : frame;
-  const visualSec = visualFrame / fps;
 
-  // Locate active shot + previous shot for smooth pose/transition blending
-  const foundShotIndex = isLoopBridge
-    ? 0
-    : episode.shots.findIndex((s) => currentSec >= s.startSec && currentSec < s.endSec);
-  const shotIndex =
-    foundShotIndex < 0 ? Math.max(0, episode.shots.length - 1) : foundShotIndex;
+  const shotIndex = Math.max(
+    0,
+    episode.shots.findIndex((s) => currentSec >= s.startSec && currentSec < s.endSec)
+  );
   const activeShot =
     shotIndex >= 0 ? episode.shots[shotIndex] : episode.shots[episode.shots.length - 1];
   const prevShot = shotIndex > 0 ? episode.shots[shotIndex - 1] : undefined;
 
   const shotStartFrame = Math.round(activeShot.startSec * fps);
   const shotEndFrame = Math.round(activeShot.endSec * fps);
-  const localFrame = isLoopBridge ? 0 : Math.max(0, frame - shotStartFrame);
+  const localFrame = Math.max(0, frame - shotStartFrame);
   const shotLen = Math.max(1, shotEndFrame - shotStartFrame);
 
-  const isCtaPhase = !isLoopBridge && currentSec >= episode.totalSec - 3.2;
+  const isCtaPhase = currentSec >= episode.totalSec - 3.2;
   const accentColor = ACCENT_MAP[activeShot.accent];
-  const morphFrame = isLoopBridge ? frame - loopBridgeStart : localFrame;
-  const shouldMorph = isLoopBridge || shotIndex > 0;
-  const morphAnchor = spring({
-    frame: Math.min(morphFrame, 4),
-    fps,
-    config: MOTION_SPRINGS.snappy,
-  });
-  const morphBeats = spring({
-    frame: Math.max(0, morphFrame - 4),
-    fps,
-    config: MOTION_SPRINGS.editorial,
-  });
-  const morphWipe = spring({
-    frame: Math.max(0, morphFrame - 12),
-    fps,
-    config: MOTION_SPRINGS.gentle,
-  });
-  const morphRadius =
-    morphFrame < 4
-      ? 14 + morphAnchor * 24
-      : morphFrame < 12
-        ? 38 + morphBeats * 118
-        : 156 + morphWipe * 1450;
-  const morphActive = shouldMorph && morphFrame < CIRCLE_MORPH_FRAMES;
+  const layoutSkill = episode.layoutSkill || "story_stage";
 
-  // Enforce Samurai Benchmark character scale rules (>= 45%, hook >= 65%)
+  // Active module set: shot overrides take precedence over episode modules
+  const activeModules = new Set<SkillModuleId>([
+    ...(episode.modules ?? DEFAULT_MODULES),
+    ...(activeShot.modules ?? []),
+  ]);
+  const hasModule = (id: SkillModuleId) => activeModules.has(id);
+
   const enforcedPct = Math.max(45, activeShot.heroHeightPct);
   const heroHeightPx = Math.round((1920 * enforcedPct) / 100);
 
-  // Subtle living Ken Burns drift inside every shot (eliminates frozen frames)
   const driftZoom = interpolate(localFrame, [0, shotLen], [1.0, 1.055], {
     extrapolateRight: "clamp",
   });
@@ -405,406 +507,257 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
       ? 0
       : interpolate(localFrame, [0, shotLen], [-14, 14], { extrapolateRight: "clamp" });
 
-  // Soft cut flash / settle
   const cutPop = spring({
     frame: localFrame,
     fps,
     config: { damping: 16, stiffness: 160 },
   });
 
-  // Progress bar across top
-  const progressPct = Math.min(100, (visualSec / episode.totalSec) * 100);
+  const progress = Math.min(1, Math.max(0, currentSec / Math.max(1, episode.totalSec)));
+  const progressPct = progress * 100;
+
+  const stepText = toPersianDigits(String(shotIndex + 1).padStart(2, "0"));
+  const clockText =
+    activeShot.clockLabel
+      ? toPersianDigits(activeShot.clockLabel)
+      : hasModule("time_pressure") && episode.timeLabels && episode.timeLabels.length > 0
+        ? toPersianDigits(
+            episode.timeLabels[
+              Math.min(episode.timeLabels.length - 1, Math.floor(progress * episode.timeLabels.length))
+            ]
+          )
+        : null;
+
+  const washColor =
+    activeShot.accent === "coral"
+      ? HMK_V4_PALETTE.coral
+      : activeShot.accent === "teal"
+        ? HMK_V4_PALETTE.teal
+        : HMK_V4_PALETTE.gold;
 
   return (
     <AbsoluteFill
       dir="rtl"
       style={{
-        background: "linear-gradient(180deg, #171C25 0%, #232B36 100%)",
+        background: `linear-gradient(180deg, ${HMK_V4_PALETTE.bgTop} 0%, ${HMK_V4_PALETTE.bgBottom} 100%)`,
         fontFamily: "Vazirmatn, Tahoma, sans-serif",
         overflow: "hidden",
-        color: "#F1F4F8",
       }}
     >
-      {/* Optional audio track when muxed inside Remotion */}
       {episode.audioFile && <Audio src={staticFile(episode.audioFile)} />}
 
-      {/* Micro-grid and vignette stay below six percent opacity */}
+      {/* Warm Editorial Dot Grid */}
       <AbsoluteFill
         style={{
-          backgroundImage:
-            "linear-gradient(rgba(185, 202, 220, 0.75) 1px, transparent 1px), linear-gradient(90deg, rgba(185, 202, 220, 0.75) 1px, transparent 1px)",
-          backgroundSize: "52px 52px",
-          opacity: 0.05,
+          backgroundImage: `radial-gradient(${HMK_V4_PALETTE.gridDot} 2px, transparent 2px)`,
+          backgroundSize: "42px 42px",
+          opacity: 0.9,
         }}
       />
+
+      {/* Emotional Temperature Wash */}
       <AbsoluteFill
         style={{
-          background:
-            "radial-gradient(ellipse at 50% 44%, transparent 28%, rgba(3, 7, 13, 0.72) 100%)",
-          opacity: 0.06,
           pointerEvents: "none",
+          background: `radial-gradient(circle at 50% 38%, ${washColor} 0%, transparent 62%)`,
+          opacity: 0.14,
         }}
       />
 
-      {/* Single shot-accent orb, kept outside the character focal plane */}
-      <div
-        style={{
-          position: "absolute",
-          top: 220,
-          right: -150,
-          width: 430,
-          height: 430,
-          borderRadius: "50%",
-          background: `radial-gradient(circle at 35% 35%, ${accentColor}44 0%, ${accentColor}14 52%, transparent 76%)`,
-          filter: "blur(2px)",
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Layered Atmospheric Editorial Depth (background parallax arches, daylight shafts, subtle dust motes) */}
-      <AbsoluteFill style={{ pointerEvents: "none", overflow: "hidden" }}>
-        {/* Back architectural arch silhouettes (subtle parallax) */}
-        <div
-          style={{
-            position: "absolute",
-            top: 150,
-            left: -60 + driftX * -0.45,
-            width: 460,
-            height: 1180,
-            borderRadius: "240px 240px 0 0",
-            background: "rgba(217, 164, 65, 0.065)",
-            border: "1.5px solid rgba(30, 36, 48, 0.05)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            top: 230,
-            right: -80 + driftX * -0.3,
-            width: 520,
-            height: 1120,
-            borderRadius: "260px 260px 0 0",
-            background: "rgba(30, 36, 48, 0.035)",
-            border: "1.5px solid rgba(30, 36, 48, 0.04)",
-          }}
-        />
-
-        {/* Soft diagonal daylight shafts */}
-        <div
-          style={{
-            position: "absolute",
-            top: -120,
-            right: 80 + driftX * 0.35,
-            width: 240,
-            height: 1650,
-            background:
-              "linear-gradient(180deg, rgba(255, 248, 224, 0.24) 0%, rgba(255, 248, 224, 0.04) 68%, transparent 100%)",
-            transform: "rotate(-16deg)",
-            transformOrigin: "top center",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            top: -80,
-            left: 140 + driftX * 0.2,
-            width: 140,
-            height: 1500,
-            background:
-              "linear-gradient(180deg, rgba(255, 248, 224, 0.16) 0%, rgba(255, 248, 224, 0.02) 65%, transparent 100%)",
-            transform: "rotate(-14deg)",
-            transformOrigin: "top center",
-          }}
-        />
-
-        {/* Subtle drifting ambient particles */}
-        {[
-          { x: 140, baseY: 420, r: 5, s: 14, o: 0.22 },
-          { x: 310, baseY: 680, r: 3.5, s: 10, o: 0.18 },
-          { x: 520, baseY: 360, r: 4.5, s: 12, o: 0.16 },
-          { x: 760, baseY: 590, r: 6, s: 16, o: 0.2 },
-          { x: 910, baseY: 470, r: 4, s: 11, o: 0.18 },
-          { x: 240, baseY: 1060, r: 4, s: 9, o: 0.15 },
-          { x: 840, baseY: 980, r: 5, s: 13, o: 0.17 },
-        ].map((p, idx) => {
-          const py = p.baseY - ((visualSec * p.s + idx * 45) % 240);
-          const px = p.x + Math.sin(visualSec * 0.7 + idx) * 14 + driftX * -0.2;
-          return (
-            <div
-              key={`mote-${idx}`}
-              style={{
-                position: "absolute",
-                left: px,
-                top: py,
-                width: p.r * 2,
-                height: p.r * 2,
-                borderRadius: "50%",
-                background: idx % 2 === 0 ? HMK_V4_PALETTE.gold : HMK_V4_PALETTE.brass,
-                opacity: p.o,
-              }}
-            />
-          );
-        })}
-
-        {/* Grounded warm floor horizon band */}
-        <div
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 410,
-            background:
-              "linear-gradient(180deg, rgba(81, 101, 124, 0.0) 0%, rgba(81, 101, 124, 0.22) 22%, rgba(56, 70, 88, 0.36) 100%)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            left: 72,
-            right: 72,
-            bottom: 392,
-            height: 2,
-            background: "rgba(180, 198, 218, 0.12)",
-          }}
-        />
-      </AbsoluteFill>
-
-      {/* Top Story Progress Bar */}
-      <div
-        style={{
-          position: "absolute",
-          top: 58,
-          left: 60,
-          right: 60,
-          height: 8,
-          borderRadius: 999,
-          background: "rgba(30,36,48,0.10)",
-          overflow: "hidden",
-          zIndex: 30,
-        }}
-      >
-        <div
-          style={{
-            width: `${progressPct}%`,
-            height: "100%",
-            background: accentColor,
-            borderRadius: 999,
-          }}
-        />
-      </div>
-
-      {/* Minimal scene counter and dotted editorial marker */}
-      <div
-        style={{
-          position: "absolute",
-          top: 91,
-          left: 64,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          color: "rgba(230, 237, 245, 0.72)",
-          fontSize: 23,
-          fontWeight: 600,
-          zIndex: 25,
-        }}
-      >
-        <span
-          style={{
-            width: 34,
-            height: 34,
-            border: `2px dotted ${accentColor}`,
-            borderRadius: "50%",
-            boxSizing: "border-box",
-          }}
-        />
-        <span>
-          صحنه {toPersianDigits(shotIndex + 1)} / {toPersianDigits(episode.shots.length)}
-        </span>
-      </div>
-
-      {/* Subtle Topic Badge Top-Right */}
+      {/* Top Editorial Header: Topic + Optional Live Clock / Step Numeral */}
       {!isCtaPhase && (
         <div
           style={{
             position: "absolute",
-            top: 90,
+            top: 86,
+            left: 64,
             right: 64,
-            background: "rgba(255,252,247,0.88)",
-            border: `2px solid ${HMK_V4_PALETTE.cardBorder}`,
-            borderRadius: 999,
-            padding: "10px 26px",
-            fontSize: 28,
-            fontWeight: 800,
-            color: HMK_V4_PALETTE.ink,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
             zIndex: 25,
-          }}
-        >
-          {episode.topic}
-        </div>
-      )}
-
-      {/* === MAIN ILLUSTRATED 4:5 STAGE === */}
-      {!isCtaPhase ? (
-        <AbsoluteFill
-          style={{
-            top: 120,
-            bottom: 310,
-            overflow: "hidden",
-            transform: `scale(${driftZoom}) translateX(${driftX}px)`,
-            transformOrigin: "50% 62%",
-            opacity: interpolate(cutPop, [0, 1], [0.82, 1]),
-            clipPath: morphActive
-              ? `circle(${morphRadius}px at 50% 50%)`
-              : undefined,
           }}
         >
           <div
             style={{
-              position: "absolute",
-              top: 250,
-              left: 34,
-              right: 34,
-              zIndex: 0,
-              color: "rgba(221, 231, 242, 0.055)",
-              fontSize: 156,
-              fontWeight: 900,
-              lineHeight: 1.15,
-              textAlign: "center",
-              pointerEvents: "none",
-              userSelect: "none",
+              background: "rgba(255,252,247,0.90)",
+              border: `2px solid ${HMK_V4_PALETTE.cardBorder}`,
+              borderRadius: 999,
+              padding: "10px 26px",
+              fontSize: 28,
+              fontWeight: 800,
+              color: HMK_V4_PALETTE.ink,
+              boxShadow: HMK_V4_PALETTE.cardShadow,
             }}
           >
             {episode.topic}
           </div>
 
-          <ScenePropOverlay
-            shot={activeShot}
-            localFrame={localFrame}
-            fps={fps}
-            accentColor={accentColor}
-          />
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {clockText && (
+              <div
+                style={{
+                  background: "rgba(255,252,247,0.92)",
+                  border: `2px solid ${accentColor}`,
+                  borderRadius: 999,
+                  padding: "8px 22px",
+                  fontSize: 26,
+                  fontWeight: 900,
+                  color: HMK_V4_PALETTE.ink,
+                }}
+              >
+                {clockText}
+              </div>
+            )}
+            {(hasModule("step_numeral") || layoutSkill === "numbered_editorial") && (
+              <div
+                style={{
+                  fontSize: layoutSkill === "numbered_editorial" ? 64 : 40,
+                  fontWeight: 900,
+                  color: accentColor,
+                  borderBottom: `4px solid ${accentColor}`,
+                  lineHeight: 1.0,
+                  paddingBottom: 2,
+                }}
+              >
+                {stepText}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
-          {activeShot.camera === "top_down" ? (
-            <div style={{ position: "relative", zIndex: 2, display: "flex", justifyContent: "center", alignItems: "center", height: "100%" }}>
-              <TopDownScene
-                shot={activeShot}
-                localFrame={localFrame}
-                fps={fps}
-                accentColor={accentColor}
-              />
-            </div>
-          ) : activeShot.camera === "two_shot" || activeShot.camera === "side_split" ? (
-            <div
-              style={{
-                position: "relative",
-                zIndex: 2,
-                width: "100%",
-                height: "100%",
-                display: "grid",
-                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                justifyItems: "center",
-                alignItems: "flex-end",
-                boxSizing: "border-box",
-                padding: "0 32px 150px",
-              }}
-            >
-              <RiggedHeroV4
-                pose={activeShot.heroPose}
-                previousPose={prevShot?.heroPose}
-                shotLocalFrame={localFrame}
-                globalFrame={frame}
-                fps={fps}
-                variant="hero"
-                heightPx={Math.round(heroHeightPx * 0.76)}
-                accentColor={accentColor}
-              />
-              <RiggedHeroV4
-                pose={activeShot.partnerPose || "silent_turn"}
-                previousPose={prevShot?.partnerPose}
-                shotLocalFrame={localFrame}
-                globalFrame={frame}
-                fps={fps}
-                variant="partner"
-                heightPx={Math.round(heroHeightPx * 0.72)}
-                accentColor="#94A3B8"
-              />
-            </div>
-          ) : (
-            <div
-              style={{
-                position: "relative",
-                zIndex: 2,
-                width: "100%",
-                height: "100%",
-                display: "flex",
-                justifyContent: activeShot.camera === "over_shoulder" ? "flex-start" : "center",
-                alignItems: "flex-end",
-                paddingBottom: activeShot.camera === "closeup" ? 60 : 100,
-                paddingLeft: activeShot.camera === "over_shoulder" ? 60 : 0,
-              }}
-            >
-              <RiggedHeroV4
-                pose={activeShot.heroPose}
-                previousPose={prevShot?.heroPose}
-                shotLocalFrame={localFrame}
-                globalFrame={frame}
-                fps={fps}
-                variant="hero"
-                heightPx={heroHeightPx}
-                accentColor={accentColor}
-              />
-            </div>
-          )}
+      {/* === SKILL-ROUTED MAIN STAGE === */}
+      {!isCtaPhase ? (
+        layoutSkill === "split_compare" ? (
+          <SplitCompareSkillStage episode={episode} progress={progress} />
+        ) : layoutSkill === "step_metaphor" ? (
+          <StepMetaphorSkillStage episode={episode} progress={progress} />
+        ) : (
+          <AbsoluteFill
+            style={{
+              top: 120,
+              bottom: 310,
+              overflow: "hidden",
+              transform: `scale(${layoutSkill === "pov_reveal" ? driftZoom + 0.08 : driftZoom}) translateX(${driftX}px)`,
+              transformOrigin: "50% 50%",
+              opacity: interpolate(cutPop, [0, 1], [0.82, 1]),
+            }}
+          >
+            {/* POV reveal framing ring */}
+            {layoutSkill === "pov_reveal" && (
+              <AbsoluteFill
+                style={{
+                  pointerEvents: "none",
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <div
+                  style={{
+                    width: 680,
+                    height: 680,
+                    borderRadius: "50%",
+                    border: `4px dashed ${accentColor}`,
+                    boxShadow: `0 0 0 999px rgba(21, 24, 30, 0.08)`,
+                  }}
+                />
+                {activeShot.povLabel && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: 90,
+                      background: HMK_V4_PALETTE.ink,
+                      color: "#FFF9F0",
+                      padding: "10px 26px",
+                      borderRadius: 999,
+                      fontSize: 28,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {activeShot.povLabel}
+                  </div>
+                )}
+              </AbsoluteFill>
+            )}
 
-          {morphActive && (
-            <svg
-              width="100%"
-              height="100%"
-              viewBox="0 0 1080 1920"
-              preserveAspectRatio="none"
-              style={{
-                position: "absolute",
-                inset: 0,
-                zIndex: 5,
-                pointerEvents: "none",
-              }}
-            >
-              {[0, 1, 2].map((beat) => {
-                const beatStart = 4 + beat * 3;
-                const beatSpring = spring({
-                  frame: Math.max(0, morphFrame - beatStart),
-                  fps,
-                  config: MOTION_SPRINGS.editorial,
-                });
-                const beatFade = interpolate(morphFrame, [13, 20], [1, 0], {
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp",
-                });
-                const opacity =
-                  morphFrame < beatStart
-                    ? 0
-                    : Math.min(0.42, beatSpring * beatFade * 0.42);
+            <ScenePropOverlay
+              shot={activeShot}
+              localFrame={localFrame}
+              fps={fps}
+              accentColor={accentColor}
+            />
 
-                return (
-                  <circle
-                    key={beat}
-                    cx={540}
-                    cy={870}
-                    r={34 + beat * 28 + beatSpring * 44}
-                    fill="none"
-                    stroke={accentColor}
-                    strokeWidth={2}
-                    strokeDasharray="2 12"
-                    opacity={opacity}
-                  />
-                );
-              })}
-            </svg>
-          )}
-        </AbsoluteFill>
+            {activeShot.camera === "top_down" ? (
+              <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100%" }}>
+                <TopDownScene
+                  shot={activeShot}
+                  localFrame={localFrame}
+                  fps={fps}
+                  accentColor={accentColor}
+                />
+              </div>
+            ) : activeShot.camera === "two_shot" || activeShot.camera === "side_split" ? (
+              <div
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  display: "flex",
+                  justifyContent: "center",
+                  gap: 64,
+                  alignItems: "center",
+                  padding: "0 36px 24px 36px",
+                }}
+              >
+                <RiggedHeroV4
+                  pose={activeShot.heroPose}
+                  previousPose={prevShot?.heroPose}
+                  shotLocalFrame={localFrame}
+                  globalFrame={frame}
+                  fps={fps}
+                  variant="hero"
+                  heightPx={Math.round(heroHeightPx * 0.72)}
+                  accentColor={accentColor}
+                />
+                <RiggedHeroV4
+                  pose={activeShot.partnerPose || "silent_turn"}
+                  previousPose={prevShot?.partnerPose}
+                  shotLocalFrame={localFrame}
+                  globalFrame={frame}
+                  fps={fps}
+                  variant="partner"
+                  heightPx={Math.round(heroHeightPx * 0.68)}
+                  accentColor="#94A3B8"
+                />
+              </div>
+            ) : (
+              <div
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  display: "flex",
+                  justifyContent: activeShot.camera === "over_shoulder" ? "flex-start" : "center",
+                  alignItems: "center",
+                  paddingBottom: activeShot.camera === "closeup" ? 0 : 16,
+                  paddingLeft: activeShot.camera === "over_shoulder" ? 60 : 0,
+                }}
+              >
+                <RiggedHeroV4
+                  pose={activeShot.heroPose}
+                  previousPose={prevShot?.heroPose}
+                  shotLocalFrame={localFrame}
+                  globalFrame={frame}
+                  fps={fps}
+                  variant="hero"
+                  heightPx={heroHeightPx}
+                  accentColor={accentColor}
+                />
+              </div>
+            )}
+          </AbsoluteFill>
+        )
       ) : (
-        /* === CLEAN END CTA (Strictly after story ends) === */
+        /* === CLEAN END CTA (with optional A/B comment magnet module) === */
         <AbsoluteFill
           style={{
             justifyContent: "center",
@@ -823,6 +776,23 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
               transform: `scale(${cutPop})`,
             }}
           >
+            {(hasModule("ab_cta") || episode.abQuestion) && episode.abQuestion && (
+              <div
+                style={{
+                  display: "inline-block",
+                  background: HMK_V4_PALETTE.tealSoft,
+                  color: HMK_V4_PALETTE.tealDeep,
+                  border: `2px solid ${HMK_V4_PALETTE.teal}`,
+                  padding: "10px 26px",
+                  borderRadius: 999,
+                  fontSize: 28,
+                  fontWeight: 900,
+                  marginBottom: 22,
+                }}
+              >
+                {episode.abQuestion}
+              </div>
+            )}
             <div
               style={{
                 fontSize: 48,
@@ -852,40 +822,70 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
         </AbsoluteFill>
       )}
 
-      {/* Optional Track B Kinetic Stat / Chart Popup Integration Hook */}
-      {!isCtaPhase && episode.statPopup && (
+      {/* Optional Kinetic Stat Popup module */}
+      {!isCtaPhase && hasModule("stat_popup") && episode.statPopup && (
         <KineticStatPopup {...episode.statPopup} placement="top" />
       )}
 
-      {/* === CLEAN 2-4 WORD BOTTOM SUBTITLE (Modeled on Samurai Reference) === */}
-      {!isCtaPhase && activeShot.subtitle && (
+      {/* Word-highlight subtitle module */}
+      {!isCtaPhase && activeShot.subtitle && hasModule("word_highlight") && (
+        <SubtitleRhythm
+          key={`sub-${shotIndex}`}
+          text={activeShot.subtitle}
+          startFrame={shotStartFrame}
+          durationFrames={shotLen}
+          accentColor={accentColor}
+          bottomOffset={REELS_SAFE_ZONE.subtitleBottom}
+        />
+      )}
+
+      {/* Bottom Editorial Timeline with glowing dot */}
+      {hasModule("timeline_dots") && (
         <div
           style={{
             position: "absolute",
-            left: 56,
-            right: 56,
-            bottom: 138,
+            bottom: 132,
+            left: 72,
+            right: 72,
+            height: 22,
             display: "flex",
-            justifyContent: "center",
-            zIndex: 40,
+            alignItems: "center",
+            zIndex: 30,
           }}
         >
           <div
             style={{
-              background: "rgba(30, 36, 48, 0.90)",
-              color: "#FFFFFF",
-              padding: "18px 38px",
-              borderRadius: 22,
-              fontSize: 52,
-              fontWeight: 900,
-              letterSpacing: -0.4,
-              lineHeight: 1.25,
-              textAlign: "center",
-              boxShadow: "0 14px 30px rgba(30,36,48,0.22)",
-              transform: `translateY(${(1 - Math.min(1, cutPop)) * 18}px)`,
+              position: "relative",
+              width: "100%",
+              height: 4,
+              borderRadius: 999,
+              background: "rgba(21, 24, 30, 0.14)",
             }}
           >
-            {activeShot.subtitle}
+            <div
+              style={{
+                position: "absolute",
+                right: 0,
+                top: 0,
+                width: `${progressPct}%`,
+                height: "100%",
+                background: accentColor,
+                borderRadius: 999,
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                right: `${progressPct}%`,
+                top: "50%",
+                width: 16,
+                height: 16,
+                borderRadius: "50%",
+                background: accentColor,
+                boxShadow: `0 0 14px ${accentColor}`,
+                transform: "translate(50%, -50%)",
+              }}
+            />
           </div>
         </div>
       )}
@@ -900,12 +900,32 @@ export const StoryTemplateV4: React.FC<StoryTemplateV4Props> = (episode) => {
           textAlign: "center",
           fontSize: 26,
           fontWeight: 700,
-          color: "rgba(230, 237, 245, 0.68)",
+          color: HMK_V4_PALETTE.inkMuted,
           opacity: 0.78,
         }}
       >
         حمید کتابفروش • hamidhmk.ir
       </div>
+
+      {/* Editorial Grain & Soft Vignette */}
+      <AbsoluteFill
+        style={{
+          pointerEvents: "none",
+          background:
+            "radial-gradient(ellipse at 50% 45%, transparent 60%, rgba(21, 24, 30, 0.09) 100%)",
+          zIndex: 45,
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          pointerEvents: "none",
+          opacity: 0.035,
+          backgroundImage:
+            "radial-gradient(rgba(21,24,30,0.85) 0.7px, transparent 0.7px)",
+          backgroundSize: "4px 4px",
+          zIndex: 46,
+        }}
+      />
     </AbsoluteFill>
   );
 };
