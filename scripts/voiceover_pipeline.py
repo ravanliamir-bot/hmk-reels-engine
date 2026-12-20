@@ -68,7 +68,7 @@ def run_rvc_inference(
     )
     if infer_script is not None:
         cmd = [
-            str(rvc_python.resolve()),
+            str(rvc_python.absolute()),
             str(infer_script.resolve()),
             "--f0up_key", str(f0_up_key),
             "--input_path", str(input_wav.resolve()),
@@ -114,7 +114,7 @@ def run_rvc_inference(
         "print('RVC VC info:', info)\n"
         f"sf.write({str(output_wav.resolve())!r}, audio_opt, tgt_sr)\n"
     )
-    run([str(rvc_python.resolve()), "-c", inline_code], cwd=rvc_repo, env=env)
+    run([str(rvc_python.absolute()), "-c", inline_code], cwd=rvc_repo, env=env)
 
 
 def master_audio(
