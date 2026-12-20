@@ -1,0 +1,38 @@
+{
+  "engine_version": "4.2.0",
+  "mode": "dynamic-app-pipeline",
+  "brand": {
+    "name_fa": "حمید کتابفروش",
+    "domain": "hamidhmk.ir"
+  },
+  "render": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "codec": "h264",
+    "loudness_lufs": -14.0,
+    "runner": "github-actions-public"
+  },
+  "voiceover": {
+    "tts_provider": "gemini-iapetus-fa-IR",
+    "tts_voice": "Iapetus",
+    "rvc_model": "HMK_v3",
+    "diacritics_allowed": false,
+    "banned_providers": [
+      "fish_audio"
+    ]
+  },
+  "story_defaults": {
+    "pattern_id": "pat-003-micro-story-moment",
+    "cta_mode": "open_question",
+    "require_scene_assets": true,
+    "max_duration_sec": 32
+  },
+  "publishing": {
+    "platform": "instagram",
+    "mode": "trial_only",
+    "trial_params": {
+      "graduation_strategy": "MANUAL"
+    }
+  }
+}
