@@ -1,26 +1,24 @@
 /**
- * HMK V4 — Warm Cheerful Editorial Palette
- *
- * Replaces the heavy #060913 dark void with a sunlit, high-contrast
- * editorial palette that stays repeatable, calm, and mass-producible.
+ * HMK V4 — Locked Style #2: Minimal Editorial (Mute-First High-Contrast)
+ * Warm off-white textured paper, crisp charcoal ink, coral & teal semantic accents.
  */
 export const HMK_V4_PALETTE = {
-  // Daylight warm canvas
-  bgTop: "#FFF9F0",
-  bgBottom: "#F2E6D5",
-  gridDot: "rgba(30, 36, 48, 0.06)",
+  // Warm editorial paper canvas
+  bgTop: "#F9F5EE",
+  bgBottom: "#F1E9DC",
+  gridDot: "rgba(21, 24, 30, 0.065)",
 
-  // Ink & neutral hierarchy
-  ink: "#1E2430",
+  // Sharp charcoal ink hierarchy
+  ink: "#15181E",
   inkMuted: "#5B6472",
   inkSoft: "#8891A0",
 
-  // Frosted light editorial cards (replaces dark #070B14 glass)
+  // Frosted light glassmorphic cards
   cardBg: "rgba(255, 252, 247, 0.90)",
-  cardBorder: "rgba(30, 36, 48, 0.11)",
-  cardShadow: "0 18px 42px rgba(30, 36, 48, 0.10), 0 4px 12px rgba(30, 36, 48, 0.05)",
+  cardBorder: "rgba(21, 24, 30, 0.11)",
+  cardShadow: "0 16px 36px rgba(21, 24, 30, 0.08), 0 4px 12px rgba(21, 24, 30, 0.04)",
 
-  // Cheerful semantic accents
+  // Semantic accents
   gold: "#F59E0B",
   goldSoft: "#FEF3C7",
   goldDeep: "#B45309",
@@ -37,5 +35,5 @@ export const HMK_V4_PALETTE = {
   brass: "#D9A441",
   brassDark: "#9A6F22",
   wood: "#C9A882",
-  woodShadow: "rgba(120, 88, 52, 0.22)",
+  woodShadow: "rgba(21, 24, 30, 0.14)",
 } as const;
