@@ -33,5 +33,105 @@
     "angle": "savior complex vs letting adults own consequences",
     "status": "pending",
     "permalink": null
+  },
+  {
+    "id": "kw-v4-01-hyper-vigilance",
+    "slug": "hyper-vigilance",
+    "title_fa": "گوش‌به‌زنگی عاطفی",
+    "hook": "از لحنِ «سلام»ش می‌فهمی دعوا در راهه",
+    "status": "queued",
+    "pattern_id": "pat-003-micro-story-moment",
+    "voice": "Iapetus -> HMK_v3",
+    "duration_target_sec": 36
+  },
+  {
+    "id": "kw-v4-02-emotional-burnout",
+    "slug": "emotional-burnout",
+    "title_fa": "خستگی از فهمیدن",
+    "hook": "همیشه تو کوتاه اومدی، واسه همین دیگه هیچی حس نمی‌کنی",
+    "status": "queued",
+    "pattern_id": "pat-003-micro-story-moment",
+    "voice": "Iapetus -> HMK_v3",
+    "duration_target_sec": 36
+  },
+  {
+    "id": "kw-v4-03-breadcrumbing-vs-busy",
+    "slug": "breadcrumbing-vs-busy",
+    "title_fa": "شلوغه یا بی‌تفاوت؟",
+    "hook": "آدمِ شلوغ وقتش کمه، نه حوصله‌ی تو",
+    "status": "queued",
+    "pattern_id": "pat-003-micro-story-moment",
+    "voice": "Iapetus -> HMK_v3",
+    "duration_target_sec": 36
+  },
+  {
+    "id": "kw-v4-04-over-apologizing",
+    "slug": "over-apologizing",
+    "title_fa": "معذرت‌خواهیِ بی‌جا",
+    "hook": "تقصیرِ اون بوده، ولی باز تو داری معذرت می‌خوای",
+    "status": "queued",
+    "pattern_id": "pat-003-micro-story-moment",
+    "voice": "Iapetus -> HMK_v3",
+    "duration_target_sec": 36
+  },
+  {
+    "id": "kw-v4-05-moving-the-goalposts",
+    "slug": "moving-the-goalposts",
+    "title_fa": "عوض‌کردنِ معیار",
+    "hook": "هرچی بهتر می‌شی، باز یه ایراد تازه پیدا می‌کنه",
+    "status": "queued",
+    "pattern_id": "pat-003-micro-story-moment",
+    "voice": "Iapetus -> HMK_v3",
+    "duration_target_sec": 36
+  },
+  {
+    "id": "kw-v4-06-darvo",
+    "slug": "darvo",
+    "title_fa": "جا‌به‌جاییِ شاکی و متهم",
+    "hook": "دردِ خودت رو گفتی، آخرش باید دلداریش می‌دادی",
+    "status": "queued",
+    "pattern_id": "pat-003-micro-story-moment",
+    "voice": "Iapetus -> HMK_v3",
+    "duration_target_sec": 36
+  },
+  {
+    "id": "kw-v4-07-reactive-abuse",
+    "slug": "reactive-abuse",
+    "title_fa": "انفجارِ بعد از صبوری",
+    "hook": "آن‌قدر تحت فشارت می‌ذاره تا داد بزنی، بعد می‌گه تو عصبی‌ای",
+    "status": "queued",
+    "pattern_id": "pat-003-micro-story-moment",
+    "voice": "Iapetus -> HMK_v3",
+    "duration_target_sec": 36
+  },
+  {
+    "id": "kw-v4-08-weaponized-incompetence",
+    "slug": "weaponized-incompetence",
+    "title_fa": "نابلدیِ عمدی",
+    "hook": "بلد نیست، یا فقط می‌دونه تو آخرش انجامش می‌دی؟",
+    "status": "queued",
+    "pattern_id": "pat-003-micro-story-moment",
+    "voice": "Iapetus -> HMK_v3",
+    "duration_target_sec": 36
+  },
+  {
+    "id": "kw-v4-09-intermittent-affection",
+    "slug": "intermittent-affection",
+    "title_fa": "مهربانیِ گاه‌به‌گاه",
+    "hook": "یه روز عاشقانه‌ست، یه روز غریبه؛ همینه که قفلت می‌کنه",
+    "status": "queued",
+    "pattern_id": "pat-003-micro-story-moment",
+    "voice": "Iapetus -> HMK_v3",
+    "duration_target_sec": 36
+  },
+  {
+    "id": "kw-v4-10-resentment-buildup",
+    "slug": "resentment-buildup",
+    "title_fa": "خشمِ انباشته‌شده",
+    "hook": "سرِ یه لیوان آب منفجر نشدی؛ سرِ یک سال سکوت بود",
+    "status": "queued",
+    "pattern_id": "pat-003-micro-story-moment",
+    "voice": "Iapetus -> HMK_v3",
+    "duration_target_sec": 36
   }
 ]
