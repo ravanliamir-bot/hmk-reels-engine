@@ -1,12 +1,12 @@
-name: HMK V4 Gemini TTS Trial Render
+name: HMK V4 End-to-End Trial Pipeline
 
 on:
   workflow_dispatch:
     inputs:
       episode_id:
-        description: "Episode ID"
+        description: "Optional manual Episode ID (leave empty to auto-pick from queue/keywords.json)"
         required: false
-        default: "kw-006-hyper-vigilance"
+        default: ""
         type: string
       composition_id:
         description: "V4 Remotion composition ID"
@@ -21,12 +21,18 @@ on:
         options:
           - Iapetus
       script_text:
-        description: "Plain Tehrani Persian script (no diacritics)"
-        required: true
+        description: "Optional manual Tehrani Persian script (no diacritics)"
+        required: false
+        default: ""
         type: string
+      auto_publish:
+        description: "Publish to Instagram as Trial Reel (MANUAL) if IG secrets exist"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   ENGINE_CONFIG: src/v4/config/engine.config.json
@@ -34,8 +40,8 @@ env:
   TTS_VOICE_LOCK: Iapetus
 
 jobs:
-  render_v4_gemini:
-    name: "Gemini TTS (Iapetus + HMK_v3) + V4 Render (-14 LUFS)"
+  render_and_trial:
+    name: "Auto Queue -> Iapetus/HMK_v3 -> Remotion -> Trial Reel"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -68,130 +74,18 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
-          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
-
-      - name: Generate Google Gemini TTS audio (Iapetus, no diacritics) + subtle SFX WAVs
+          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 l¥‰‰´Ä±¥‰…Í½Õ¹È((€€€€€€´¹…µ”èAÉ•Á…É”•Á¥Í½‘”™É½´ÅÕ•Õ”½­•åİ½É‘Ì¹©Í½¸=Hµ…¹Õ…°ÍÉ¥ÁĞ€¡%…Á•ÑÕÌ°¹¼‘¥…É¥Ñ¥Ì¤(€€€€€€€¥èÁÉ•À(€€€€€€€•¹Øè(€€€€€€€€€5%9%}A%}-dè€‘íìÍ•É•ÑÌ¹5%9%}A%}-dõô(€€€€€€€€€59U1}MI%APè€‘íì¥¹ÁÕÑÌ¹ÍÉ¥ÁÑ}Ñ•áĞõô(€€€€€€€€€59U1}A}%è€‘íì¥¹ÁÕÑÌ¹•Á¥Í½‘•}¥õô(€€€€€€€€€QQM}AI=Y%Hè•µ¥¹¤µ¥…Á•ÑÕÌµ™„µ%H(€€€€€€€ÉÕ¸èğ(€€€€€€€€€µ­‘¥È€µÀ½ÕĞ(€€€€€€€€€¥˜l€µ¸€ˆ‘59U1}MI%APˆtìÑ¡•¸(€€€€€€€€€€€A}%ôˆ‘í59U1}A}%èµµ…¹Õ…°´¡‘…Ñ”€¬•Ì¥ôˆ(€€€€€€€€€€€•¡¼€‰Í­¥Àõ™…±Í”ˆ€øø€ˆ‘%Q!U	}=UQAUPˆ(€€€€€€€€€€€•¡¼€‰•Á¥Í½‘•}¥ô‘A}%ˆ€øø€ˆ‘%Q!U	}=UQAUPˆ(€€€€€€€€€€€•¡¼€‰­•åİ½É‘}¥õµ…¹Õ…°ˆ€øø€ˆ‘%Q!U	}=UQAUPˆ(€€€€€€€€€€€ÁåÑ¡½¸Ì€´€ğğ€Adœ(€€€€€€€€€¥µÁ½ÉĞ‰…Í”ØĞ°©Í½¸°½Ì°É”°ÕÉ±±¥ˆ¹É•ÅÕ•ÍĞ(€€€€€€€€€…Á¥}­•ä€ô½Ì¹•¹Ù¥É½¹l‰5%9%}A%}-d‰t(€€€€€€€€€Ñ•áĞ€ôÉ”¹ÍÕˆ¡È‰mqÔÀØÑµqÔÀØÔÉtˆ°€ˆˆ°½Ì¹•¹Ù¥É½¹l‰59U1}MI%AP‰t¹ÍÑÉ¥À ¤¤(€€€€€€€€€ÕÉ°€ô˜‰¡ÑÑÁÌè¼½•¹•É…Ñ¥Ù•±…¹Õ…”¹½½±•…Á¥Ì¹½´½ØÅ‰•Ñ„½µ½‘•±Ì½•µ¥¹¤´È¸Ôµ™±…Í µÁÉ•Ù¥•ÜµÑÑÌé•¹•É…Ñ•½¹Ñ•¹Ğı­•äõí…Á¥}­•åôˆ(€€€€€€€€€Á…å±½…€ôì(€€€€€€€€€€€€€€‰½¹Ñ•¹ÑÌˆèmì‰Á…ÉÑÌˆèmì‰Ñ•áĞˆèÑ•áÑõuõt°(€€€€€€€€€€€€€€‰•¹•É…Ñ¥½¹½¹™¥œˆèì(€€€€€€€€€€€€€€€€€€‰É•ÍÁ½¹Í•5½‘…±¥Ñ¥•Ìˆèl‰U%<‰t°(€€€€€€€€€€€€€€€€€€‰ÍÁ••¡½¹™¥œˆèì‰Ù½¥•½¹™¥œˆèì‰ÁÉ•‰Õ¥±ÑY½¥•½¹™¥œˆèì‰Ù½¥•9…µ”ˆè€‰%…Á•ÑÕÌ‰õõô°(€€€€€€€€€€€€€ô°(€€€€€€€€€ô(€€€€€€€€€É•Ä€ôÕÉ±±¥ˆ¹É•ÅÕ•ÍĞ¹I•ÅÕ•ÍĞ¡ÕÉ°°‘…Ñ„õ©Í½¸¹‘ÕµÁÌ¡Á…å±½…¤¹•¹½‘” ‰ÕÑ˜´àˆ¤°¡•…‘•ÉÌõì‰½¹Ñ•¹ĞµQåÁ”ˆè€‰…ÁÁ±¥…Ñ¥½¸½©Í½¸‰ô°µ•Ñ¡½ô‰A=MPˆ¤(€€€€€€€€€É•ÍÀ€ô©Í½¸¹±½…‘Ì¡ÕÉ±±¥ˆ¹É•ÅÕ•ÍĞ¹ÕÉ±½Á•¸¡É•Ä°Ñ¥µ•½ÕĞôÄÈÀ¤¹É•… ¤¹‘•½‘” ‰ÕÑ˜´àˆ¤¤(€€€€€€€€€ˆØĞ€ôÉ•ÍÁl‰…¹‘¥‘…Ñ•Ì‰ulÁul‰½¹Ñ•¹Ğ‰ul‰Á…ÉÑÌ‰ulÁul‰¥¹±¥¹•…Ñ„‰ul‰‘…Ñ„‰t(€€€€€€€€€½Á•¸ ‰½ÕĞ½Ù½¥•}É…Ü¹Á´ˆ°€‰İˆˆ¤¹İÉ¥Ñ”¡‰…Í”ØĞ¹ˆØÑ‘•½‘”¡ˆØĞ¤¤(€€€€€€€€€ÁÉ¥¹Ğ ‰AÉ•Á…É•µ…¹Õ…°ÍÉ¥ÁĞİ¥Ñ ±½­•Ù½¥”%…Á•ÑÕÌ€´ø!5-}ØÌˆ¤(€€€€€€€€€Ad(€€€€€€€€€•±Í”(€€€€€€€€€€€ÁåÑ¡½¸ÌÍÉ¥ÁÑÌ½…ÕÑ½}­•åİ½É‘}Á¥Á•±¥¹”¹ÁäÁÉ•Á…É”(€€€€€€€€€™¤((€€€€€€´¹…µ”è5…ÍÑ•È…Õ‘¥¼Ñ¼€´ÄĞ1UL(€€€€€€€¥˜èÍÑ•ÁÌ¹ÁÉ•À¹½ÕÑÁÕÑÌ¹Í­¥À€„ô€ÑÉÕ”œ(€€€€€€€ÉÕ¸èğ(€€€€€€€€€™™µÁ•œ€µä€µ˜ÌÄÙ±”€µ…È€ÈĞÀÀÀ€µ…Œ€Ä€µ¤½ÕĞ½Ù½¥•}É…Ü¹Á´p(€€€€€€€€€€€€µ…˜€‰¡¥¡Á…ÍÌõ˜ôÜÔ±•ÅÕ…±¥é•Èõ˜ôÄàÀéİ¥‘Ñ¡}ÑåÁ”õ¼éİ¥‘Ñ ôÄ¸ÈéœôÈ¸È±•ÅÕ…±¥é•Èõ˜ôĞÈÀéİ¥‘Ñ¡}ÑåÁ”õ¼éİ¥‘Ñ ôÄ¸Àéœô´Ä¸Ô±•ÅÕ…±¥é•Èõ˜ôÌÈÀÀéİ¥‘Ñ¡}ÑåÁ”õ¼éİ¥‘Ñ ôÄ¸ÈéœôÄ¸à±±½İÁ…ÍÌõ˜ôÄĞÔÀÀ±…½µÁÉ•ÍÍ½ÈõÑ¡É•Í¡½±ô´Äá‘éÉ…Ñ¥¼ôÌé…ÑÑ…¬ôàéÉ•±•…Í”ôàÀéµ…­•ÕÀôÌ±…Ñ•µÁ¼ôÄ¸ÄÀ±±½Õ‘¹½É´õ$ô´ÄĞ¸ÀéQ@ô´Ä¸Àé1Iôäˆp(€€€€€€€€€€€€µ…È€ĞàÀÀÀ€µ…Œ€È½ÕĞ½…Õ‘¥½}µ…ÍÑ•È¹İ…Ø(€€€€€€€€€™™ÁÉ½‰”€µØ•ÉÉ½È€µÍ¡½İ}•¹ÑÉ¥•Ì™½Éµ…Ğõ‘ÕÉ…Ñ¥½¸€µ½˜‘•™…Õ±Ğõ¹½ÁÉ¥¹Ñ}İÉ…ÁÁ•ÉÌôÄé¹½­•äôÄ½ÕĞ½…Õ‘¥½}µ…ÍÑ•È¹İ…Ø€ø½ÕĞ½…Õ‘¥½}‘ÕÉ…Ñ¥½¸¹ÑáĞ((€€€€€€´¹…µ”è%¹ÍÑ…±°‘•Á•¹‘•¹¥•Ì€˜QåÁ•MÉ¥ÁĞ¡•¬(€€€€€€€¥˜èÍÑ•ÁÌ¹ÁÉ•À¹½ÕÑÁÕÑÌ¹Í­¥À€„ô€ÑÉÕ”œ(€€€€€€€ÉÕ¸èğ(€€€€€€€€€¹Á´¥¹ÍÑ…±°€´µ¹¼µ…Õ‘¥Ğ€´µ¹¼µ™Õ¹€´µ±•…äµÁ••Èµ‘•ÁÌ(€€€€€€€€€¹ÁàÑÍŒ€µÀÑÍ½¹™¥œ¹ØĞ¹©Í½¸€´µ¹½µ¥Ğ((€€€€€€´¹…µ”èI•¹‘•ÈXĞ½µÁ½Í¥Ñ¥½¸€˜µÕàµ…ÍÑ•É•…Õ‘¥¼(€€€€€€€¥˜èÍÑ•ÁÌ¹ÁÉ•À¹½ÕÑÁÕÑÌ¹Í­¥À€„ô€ÑÉÕ”œ(€€€€€€€•¹Øè(€€€€€€€€€=5A}%è€‘íì¥¹ÁÕÑÌ¹½µÁ½Í¥Ñ¥½¹}¥õô(€€€€€€€€€A%M=}%è€‘íìÍÑ•ÁÌ¹ÁÉ•À¹½ÕÑÁÕÑÌ¹•Á¥Í½‘•}¥õô(€€€€€€€ÉÕ¸èğ(€€€€€€€€€¹ÁàÉ•µ½Ñ¥½¸É•¹‘•ÈÍÉŒ½ØĞ½¥¹‘•à¹ÑÌ€ˆ‘=5A}%ˆ€‰½ÕĞ¼‘íA%M=}%õ}É…Ü¹µÀĞˆp(€€€€€€€€€€€€´µµÕÑ•€´µ½¹ÕÉÉ•¹äôĞ€´µ½‘•Œõ ÈØĞ(€€€€€€€€€™™µÁ•œ€µä€µ¤€‰½ÕĞ¼‘íA%M=}%õ}É…Ü¹µÀĞˆ€µ¤½ÕĞ½…Õ‘¥½}µ…ÍÑ•È¹İ…Øp(€€€€€€€€€€€€µŒéØ±¥‰àÈØĞ€µÁÉ•Í•Ğ™…ÍĞ€µÉ˜€ÈÈ€µÁ¥á}™µĞåÕØĞÈÁÀp(€€€€€€€€€€€€µŒé„……Œ€µˆé„€ÄØÁ¬€µ…È€ĞàÀÀÀp(€€€€€€€€€€€€µÍ¡½ÉÑ•ÍĞ€µµ½Ù™±…Ì€­™…ÍÑÍÑ…ÉĞp(€€€€€€€€€€€€‰½ÕĞ¼‘íA%M=}%õ}¥œ¹µÀĞˆ(€€€€€€€€€™™ÁÉ½‰”€µØ•ÉÉ½È€µÍ¡½İ}•¹ÑÉ¥•Ì™½Éµ…Ğõ‘ÕÉ…Ñ¥½¸±Í¥é”€µÍ¡½İ}•¹ÑÉ¥•ÌÍÑÉ•…´õİ¥‘Ñ ±¡•¥¡Ğ±½‘•}¹…µ”€µ½˜‘•™…Õ±Ğõ¹½ÁÉ¥¹Ñ}İÉ…ÁÁ•ÉÌôÄ€‰½ÕĞ¼‘íA%M=}%õ}¥œ¹µÀĞˆ€ø½ÕĞ½Å…}É•Á½ÉĞ¹ÑáĞ(€€€€€€€€€…Ğ½ÕĞ½Å…}É•Á½ÉĞ¹ÑáĞ((€€€€€€´¹…µ”èUÁ±½…XĞ5@Ğ€˜EÉ•Á½ÉĞ(€€€€€€€¥˜èÍÑ•ÁÌ¹ÁÉ•À¹½ÕÑÁÕÑÌ¹Í­¥À€„ô€ÑÉÕ”œ(€€€€€€€ÕÍ•Ìè…Ñ¥½¹Ì½ÕÁ±½…µ…ÉÑ¥™…ÑØĞ(€€€€€€€İ¥Ñ è(€€€€€€€€€¹…µ”è¡µ¬µØĞ´‘íìÍÑ•ÁÌ¹ÁÉ•À¹½ÕÑÁÕÑÌ¹•Á¥Í½‘•}¥õô(€€€€€€€€€Á…Ñ èğ(€€€€€€€€€€€½ÕĞ¼‘íìÍÑ•ÁÌ¹ÁÉ•À¹½ÕÑÁÕÑÌ¹•Á¥Í½‘•}¥õõ}¥œ¹µÀĞ(€€€€€€€€€€€½ÕĞ½Å…}É•Á½ÉĞ¹ÑáĞ(€€€€€€€€€€€½ÕĞ½…Õ‘¥½}‘ÕÉ…Ñ¥½¸¹ÑáĞ(€€€€€€€€€É•Ñ•¹Ñ¥½¸µ‘…åÌè€ÄĞ((€€€€€€´¹…µ”èAÕ‰±¥Í QÉ¡l Reel to Instagram (MANUAL graduation) if secrets exist
+        if: steps.prep.outputs.skip != 'true' && inputs.auto_publish == true
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          VOICE_NAME: ${{ inputs.voice_name }}
-          SCRIPT_TEXT: ${{ inputs.script_text }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          KEYWORD_ID: ${{ steps.prep.outputs.keyword_id }}
+          EPISODE_ID: ${{ steps.prep.outputs.episode_id }}
         run: |
-          mkdir -p out
-          python3 - << 'PY'
-          import base64, json, math, os, random, re, struct, urllib.request, wave
-
-          api_key = os.environ["GEMINI_API_KEY"]
-          voice = os.environ.get("VOICE_NAME", "Iapetus")
-          if voice != "Iapetus":
-              raise RuntimeError(f"Voice locked to Iapetus; got {voice}")
-          raw_text = os.environ["SCRIPT_TEXT"].strip()
-          text = re.sub(r"[\u064B-\u0652]", "", raw_text)
-
-          url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
-          payload = {
-              "contents": [{"parts": [{"text": text}]}],
-              "generationConfig": {
-                  "responseModalities": ["AUDIO"],
-                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
-              },
-          }
-          req = urllib.request.Request(
-              url,
-              data=json.dumps(payload).encode("utf-8"),
-              headers={"Content-Type": "application/json"},
-              method="POST",
-          )
-          resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
-          b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
-          with open("out/voice_raw.pcm", "wb") as f:
-              f.write(base64.b64decode(b64))
-          print("Saved out/voice_raw.pcm with locked voice:", voice, "| RVC target:", os.environ.get("RVC_MODEL_LOCK"))
-
-          sr = 48000
-          def write_wav(path, samples):
-              with wave.open(path, "w") as w:
-                  w.setnchannels(2)
-                  w.setsampwidth(2)
-                  w.setframerate(sr)
-                  frames = bytearray()
-                  for s in samples:
-                      v = max(-32767, min(32767, int(s * 32767)))
-                      frames += struct.pack("<hh", v, v)
-                  w.writeframes(bytes(frames))
-
-          thud = []
-          for i in range(int(sr * 0.45)):
-              t = i / sr
-              env = math.exp(-t * 9.0) * min(1.0, t / 0.01)
-              freq = 95.0 - 45.0 * min(1.0, t / 0.35)
-              thud.append(0.18 * env * math.sin(2 * math.pi * freq * t))
-          write_wav("out/sfx_thud.wav", thud)
-
-          whoosh = []
-          prev = 0.0
-          for i in range(int(sr * 0.35)):
-              t = i / sr
-              env = math.sin(math.pi * (t / 0.35)) ** 1.6
-              n = random.uniform(-1, 1)
-              prev = 0.92 * prev + 0.08 * n
-              whoosh.append(0.14 * env * prev)
-          write_wav("out/sfx_whoosh.wav", whoosh)
-
-          tick = []
-          for i in range(int(sr * 0.04)):
-              t = i / sr
-              env = math.exp(-t * 140.0)
-              tick.append(0.06 * env * math.sin(2 * math.pi * 1400 * t))
-          write_wav("out/sfx_tick.wav", tick)
-          PY
-
-      - name: Master audio to -14 LUFS with tempo=1.10 and subtle SFX
-        run: |
-          ffmpeg -y -f s16le -ar 24000 -ac 1 -i out/voice_raw.pcm \
-            -af "highpass=f=75,equalizer=f=180:width_type=o:width=1.2:g=2.2,equalizer=f=420:width_type=o:width=1.0:g=-1.5,equalizer=f=3200:width_type=o:width=1.2:g=1.8,lowpass=f=14500,acompressor=threshold=-18dB:ratio=3:attack=8:release=80:makeup=3,atempo=1.10" \
-            -ar 48000 -ac 2 out/voice_clean.wav
-
-          ffmpeg -y -i out/voice_clean.wav -i out/sfx_thud.wav -i out/sfx_whoosh.wav -i out/sfx_tick.wav \
-            -filter_complex "[1:a]adelay=100|100[s1];[2:a]adelay=3500|3500[s2];[2:a]adelay=14500|14500[s3];[3:a]adelay=26500|26500[s4];[0:a][s1][s2][s3][s4]amix=inputs=5:duration=first:normalize=0,loudnorm=I=-14.0:TP=-1.0:LRA=9[aout]" \
-            -map "[aout]" -ar 48000 -ac 2 out/audio_master.wav
-
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/audio_master.wav > out/audio_duration.txt
-          echo "Audio duration: $(cat out/audio_duration.txt)s"
-
-      - name: Install dependencies & TypeScript check
-        run: |
-          npm install --no-audit --no-fund --legacy-peer-deps
-          npx tsc -p tsconfig.v4.json --noEmit
-
-      - name: Render V4 composition & mux mastered audio
-        env:
-          COMP_ID: ${{ inputs.composition_id }}
-          EPISODE_ID: ${{ inputs.episode_id }}
-        run: |
-          npx remotion render src/v4/index.ts "$COMP_ID" "out/${EPISODE_ID}_raw.mp4" \
-            --muted --concurrency=4 --codec=h264
-
-          ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav \
-            -c:v libx264 -preset fast -crf 22 -pix_fmt yuv420p \
-            -c:a aac -b:a 160k -ar 48000 \
-            -shortest -movflags +faststart \
-            "out/${EPISODE_ID}_ig.mp4"
-
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name -of default=noprint_wrappers=1 "out/${EPISODE_ID}_ig.mp4" > out/qa_report.txt
-          ffmpeg -nostats -i "out/${EPISODE_ID}_ig.mp4" -filter_complex ebur128=peak=true -f null - 2>&1 | tail -n 15 >> out/qa_report.txt
-          cat out/qa_report.txt
-
-          npx remotion still src/v4/index.ts "$COMP_ID" "out/${EPISODE_ID}_f000_hook.png" --frame=0
-          npx remotion still src/v4/index.ts "$COMP_ID" "out/${EPISODE_ID}_f450_mid.png" --frame=450
-          npx remotion still src/v4/index.ts "$COMP_ID" "out/${EPISODE_ID}_f960_cta.png" --frame=960
-
-      - name: Upload V4 MP4, QA stills, and report
-        uses: actions/upload-artifact@v4
-        with:
-          name: hmk-v4-${{ inputs.episode_id }}
-          path: |
-            out/${{ inputs.episode_id }}_ig.mp4
-            out/${{ inputs.episode_id }}_f*.png
-            out/qa_report.txt
-            out/audio_duration.txt
-          retention-days: 14
+          if [ -z "$IG_ACCESS_TOKEN" ] || [ -z "$IG_USER_ID" ]; then
+            echo "::notice::IG_ACCESS_TOKEN or IG_USER_ID secret missing; MP4 uploaded as artifact only."
+            exit 0
+          fi
+          VIDEO_URL=$(curl -fsSL -F "reqtype=fileupload" -F "time=1h" -F "fileToUpload=@out/${EPISODE_ID}_ig.mp4" https://litterbox.catbox.moe/resources/internals/api.php)
+          echo "Temporary upload URL: $VIDEO_URL"
+          python3 scripts/auto_keyword_pipeline.py publish "$VIDEO_URL"
