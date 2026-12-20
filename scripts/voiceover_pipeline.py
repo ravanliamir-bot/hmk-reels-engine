@@ -62,13 +62,14 @@ def run_rvc_inference(
     env["index_root"] = str(index_path.parent if index_path else pth_path.parent)
     env["outside_index_root"] = str(index_path.parent if index_path else pth_path.parent)
     env["rmvpe_root"] = str((rvc_repo / "assets" / "rmvpe").resolve())
+    env["PYTHONPATH"] = str(rvc_repo.resolve()) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
 
     # Official RVC-WebUI 2026 CLI (verified directly from upstream infer/cli.py)
     official_cli = rvc_repo / "infer" / "cli.py"
     if official_cli.exists():
         cmd = [
             str(rvc_python.absolute()),
-            str(official_cli.resolve()),
+            "-m", "infer.cli",
             "--model", str(pth_path.resolve()),
             "--input", str(input_wav.resolve()),
             "--output", str(output_wav.resolve()),
