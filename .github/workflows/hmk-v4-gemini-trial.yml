@@ -14,25 +14,28 @@ on:
         default: "HmkV4-HyperVigilance"
         type: string
       voice_name:
-        description: "Google Gemini TTS voice name"
+        description: "Locked Google Gemini TTS voice (Iapetus -> RVC HMK_v3)"
         required: false
-        default: "Charon"
+        default: "Iapetus"
         type: choice
         options:
-          - Charon
-          - Orus
           - Iapetus
       script_text:
-        description: "Plain Tehrani Persian script (no full-text diacritics)"
+        description: "Plain Tehrani Persian script (no diacritics)"
         required: true
         type: string
 
 permissions:
   contents: read
 
+env:
+  ENGINE_CONFIG: src/v4/config/engine.config.json
+  RVC_MODEL_LOCK: HMK_v3
+  TTS_VOICE_LOCK: Iapetus
+
 jobs:
   render_v4_gemini:
-    name: "Gemini TTS + V4 Render (-14 LUFS + SFX)"
+    name: "Gemini TTS (Iapetus + HMK_v3) + V4 Render (-14 LUFS)"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -46,11 +49,20 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Validate GEMINI_API_KEY
+      - name: Validate engine.config.json & GEMINI_API_KEY
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           test -n "$GEMINI_API_KEY" || { echo "::error::Missing GEMINI_API_KEY secret"; exit 1; }
+          python3 - << 'PY'
+          import json
+          cfg = json.load(open("src/v4/config/engine.config.json", encoding="utf-8"))
+          assert cfg["voiceover"]["tts_voice"] == "Iapetus", "TTS voice must be Iapetus"
+          assert cfg["voiceover"]["rvc_model"] == "HMK_v3", "RVC model must be HMK_v3"
+          assert cfg["voiceover"]["diacritics_allowed"] is False, "Diacritics disallowed"
+          assert cfg["publishing"]["trial_params"]["graduation_strategy"] == "MANUAL", "Trial-only MANUAL locked"
+          print("Config OK:", cfg["engine_version"], cfg["voiceover"]["tts_voice"], "->", cfg["voiceover"]["rvc_model"])
+          PY
 
       - name: Install system deps (ffmpeg + Chromium libs)
         run: |
@@ -58,7 +70,7 @@ jobs:
           sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
           sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
 
-      - name: Generate Google Gemini TTS audio + subtle SFX WAVs
+      - name: Generate Google Gemini TTS audio (Iapetus, no diacritics) + subtle SFX WAVs
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           VOICE_NAME: ${{ inputs.voice_name }}
@@ -66,11 +78,14 @@ jobs:
         run: |
           mkdir -p out
           python3 - << 'PY'
-          import base64, json, math, os, struct, urllib.request, wave
+          import base64, json, math, os, random, re, struct, urllib.request, wave
 
           api_key = os.environ["GEMINI_API_KEY"]
-          voice = os.environ.get("VOICE_NAME", "Charon")
-          text = os.environ["SCRIPT_TEXT"].strip()
+          voice = os.environ.get("VOICE_NAME", "Iapetus")
+          if voice != "Iapetus":
+              raise RuntimeError(f"Voice locked to Iapetus; got {voice}")
+          raw_text = os.environ["SCRIPT_TEXT"].strip()
+          text = re.sub(r"[\u064B-\u0652]", "", raw_text)
 
           url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
           payload = {
@@ -90,7 +105,7 @@ jobs:
           b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
           with open("out/voice_raw.pcm", "wb") as f:
               f.write(base64.b64decode(b64))
-          print("Saved out/voice_raw.pcm with voice:", voice)
+          print("Saved out/voice_raw.pcm with locked voice:", voice, "| RVC target:", os.environ.get("RVC_MODEL_LOCK"))
 
           sr = 48000
           def write_wav(path, samples):
@@ -104,7 +119,6 @@ jobs:
                       frames += struct.pack("<hh", v, v)
                   w.writeframes(bytes(frames))
 
-          # Subtle sub-thud (0.45s)
           thud = []
           for i in range(int(sr * 0.45)):
               t = i / sr
@@ -113,8 +127,6 @@ jobs:
               thud.append(0.18 * env * math.sin(2 * math.pi * freq * t))
           write_wav("out/sfx_thud.wav", thud)
 
-          # Subtle soft whoosh (0.35s)
-          import random
           whoosh = []
           prev = 0.0
           for i in range(int(sr * 0.35)):
@@ -125,7 +137,6 @@ jobs:
               whoosh.append(0.14 * env * prev)
           write_wav("out/sfx_whoosh.wav", whoosh)
 
-          # Subtle -24dB tick (0.04s)
           tick = []
           for i in range(int(sr * 0.04)):
               t = i / sr
