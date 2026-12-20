@@ -19,7 +19,16 @@ fi
 
 echo "[2/4] Checking Python RVC inference environment..."
 if [ ! -x "${RVC_VENV}/bin/python" ]; then
-  python3 -m venv "${RVC_VENV}"
+  PY_BIN="$(command -v python3.11 || command -v python3.10 || command -v python3)"
+  if [ "$PY_BIN" = "$(command -v python3)" ] && "$PY_BIN" -c "import sys; exit(0 if sys.version_info < (3,13) else 1)" 2>/dev/null; then
+    echo "Using $PY_BIN"
+  elif command -v python3.11 >/dev/null 2>&1; then
+    PY_BIN="$(command -v python3.11)"
+  else
+    sudo apt-get install -y -qq software-properties-common && sudo add-apt-repository -y ppa:deadsnakes/ppa && sudo apt-get update -qq && sudo apt-get install -y -qq python3.11 python3.11-venv python3.11-dev
+    PY_BIN="$(command -v python3.11)"
+  fi
+  "$PY_BIN" -m venv "${RVC_VENV}"
   "${RVC_VENV}/bin/pip" install --upgrade pip wheel
   "${RVC_VENV}/bin/pip" install --no-cache-dir \
     torch==2.4.1+cpu torchaudio==2.4.1+cpu --index-url https://download.pytorch.org/whl/cpu
