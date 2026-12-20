@@ -35,7 +35,7 @@ if [ ! -x "${RVC_VENV}/bin/python" ]; then
   "${RVC_VENV}/bin/pip" install --no-cache-dir \
     "numpy<2" "faiss-cpu>=1.8.0" "librosa>=0.10.2,<0.11" "einops>=0.8.0" \
     "ffmpeg-python>=0.2.0" "av>=13.0.0" "scipy" "soundfile" \
-    "transformers>=4.40.0" "safetensors" "praat-parselmouth" "pyworld" "torchcrepe"
+    "transformers>=4.40.0,<4.50.0" "safetensors" "praat-parselmouth" "pyworld" "torchcrepe"
 fi
 
 echo "[3/4] Checking RVC base weights (hubert_base & rmvpe.pt)..."
