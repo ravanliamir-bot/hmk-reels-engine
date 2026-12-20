@@ -57,33 +57,64 @@ def run_rvc_inference(
     protect: float,
     f0_up_key: int,
 ) -> None:
-    infer_script = rvc_repo / "tools" / "infer_cli.py"
-    if not infer_script.exists():
-        raise FileNotFoundError(f"Missing RVC CLI script: {infer_script}")
-
     env = os.environ.copy()
     env["weight_root"] = str(pth_path.parent)
     env["index_root"] = str(index_path.parent if index_path else pth_path.parent)
     env["rmvpe_root"] = str((rvc_repo / "assets" / "rmvpe").resolve())
 
-    cmd = [
-        str(rvc_python.resolve()),
-        str(infer_script.resolve()),
-        "--f0up_key", str(f0_up_key),
-        "--input_path", str(input_wav.resolve()),
-        "--index_path", str(index_path.resolve()) if index_path else "",
-        "--f0method", f0_method,
-        "--opt_path", str(output_wav.resolve()),
-        "--model_name", pth_path.name,
-        "--index_rate", str(index_rate),
-        "--device", "cpu",
-        "--is_half", "False",
-        "--filter_radius", str(filter_radius),
-        "--resample_sr", "0",
-        "--rms_mix_rate", "0.25",
-        "--protect", str(protect),
-    ]
-    run(cmd, cwd=rvc_repo, env=env)
+    infer_script = next(
+        (p for p in [rvc_repo / "tools" / "infer_cli.py", rvc_repo / "tools" / "cmd" / "infer_cli.py", rvc_repo / "infer_cli.py"] if p.exists()),
+        None,
+    )
+    if infer_script is not None:
+        cmd = [
+            str(rvc_python.resolve()),
+            str(infer_script.resolve()),
+            "--f0up_key", str(f0_up_key),
+            "--input_path", str(input_wav.resolve()),
+            "--index_path", str(index_path.resolve()) if index_path else "",
+            "--f0method", f0_method,
+            "--opt_path", str(output_wav.resolve()),
+            "--model_name", pth_path.name,
+            "--index_rate", str(index_rate),
+            "--device", "cpu",
+            "--is_half", "False",
+            "--filter_radius", str(filter_radius),
+            "--resample_sr", "0",
+            "--rms_mix_rate", "0.25",
+            "--protect", str(protect),
+        ]
+        run(cmd, cwd=rvc_repo, env=env)
+        return
+
+    print(f"infer_cli.py not found in {rvc_repo}; invoking infer.modules.vc.modules.VC directly.")
+    inline_code = (
+        "import os, sys, soundfile as sf\n"
+        "from configs.config import Config\n"
+        "from infer.modules.vc.modules import VC\n"
+        "config = Config()\n"
+        "config.device = 'cpu'\n"
+        "config.is_half = False\n"
+        "vc = VC(config)\n"
+        f"vc.get_vc({pth_path.name!r})\n"
+        "info, (tgt_sr, audio_opt) = vc.vc_single(\n"
+        "    0,\n"
+        f"    {str(input_wav.resolve())!r},\n"
+        f"    {f0_up_key},\n"
+        "    None,\n"
+        f"    {f0_method!r},\n"
+        f"    {str(index_path.resolve()) if index_path else ''!r},\n"
+        "    '',\n"
+        f"    {index_rate},\n"
+        f"    {filter_radius},\n"
+        "    0,\n"
+        "    0.25,\n"
+        f"    {protect},\n"
+        ")\n"
+        "print('RVC VC info:', info)\n"
+        f"sf.write({str(output_wav.resolve())!r}, audio_opt, tgt_sr)\n"
+    )
+    run([str(rvc_python.resolve()), "-c", inline_code], cwd=rvc_repo, env=env)
 
 
 def master_audio(
@@ -168,7 +199,7 @@ def main() -> None:
         "ffmpeg", "-y",
         "-f", "s16le", "-ar", "24000", "-ac", "1",
         "-i", str(input_pcm),
-        "-af", "highpass=f=75,lowpass=f=14500",
+        "-af", "highpass=f=75,lowpass=f=11000",
         "-ar", "24000", "-ac", "1",
         str(prefiltered_wav),
     ])
