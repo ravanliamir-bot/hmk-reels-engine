@@ -60,62 +60,54 @@ def run_rvc_inference(
     env = os.environ.copy()
     env["weight_root"] = str(pth_path.parent)
     env["index_root"] = str(index_path.parent if index_path else pth_path.parent)
+    env["outside_index_root"] = str(index_path.parent if index_path else pth_path.parent)
     env["rmvpe_root"] = str((rvc_repo / "assets" / "rmvpe").resolve())
 
-    infer_script = next(
-        (p for p in [rvc_repo / "tools" / "infer_cli.py", rvc_repo / "tools" / "cmd" / "infer_cli.py", rvc_repo / "infer_cli.py"] if p.exists()),
-        None,
-    )
-    if infer_script is not None:
+    # Official RVC-WebUI 2026 CLI (verified directly from upstream infer/cli.py)
+    official_cli = rvc_repo / "infer" / "cli.py"
+    if official_cli.exists():
         cmd = [
             str(rvc_python.absolute()),
-            str(infer_script.resolve()),
-            "--f0up_key", str(f0_up_key),
-            "--input_path", str(input_wav.resolve()),
-            "--index_path", str(index_path.resolve()) if index_path else "",
-            "--f0method", f0_method,
-            "--opt_path", str(output_wav.resolve()),
-            "--model_name", pth_path.name,
-            "--index_rate", str(index_rate),
-            "--device", "cpu",
-            "--is_half", "False",
-            "--filter_radius", str(filter_radius),
-            "--resample_sr", "0",
-            "--rms_mix_rate", "0.25",
+            str(official_cli.resolve()),
+            "--model", str(pth_path.resolve()),
+            "--input", str(input_wav.resolve()),
+            "--output", str(output_wav.resolve()),
+            "--pitch", str(f0_up_key),
+            "--f0-method", f0_method,
+            "--index-rate", str(index_rate if index_path else 0),
+            "--resample-sr", "0",
+            "--rms-mix-rate", "0.25",
             "--protect", str(protect),
+            "--overwrite",
         ]
+        if index_path:
+            cmd.extend(["--index", str(index_path.resolve())])
         run(cmd, cwd=rvc_repo, env=env)
         return
 
-    print(f"infer_cli.py not found in {rvc_repo}; invoking infer.modules.vc.modules.VC directly.")
-    inline_code = (
-        "import os, sys, soundfile as sf\n"
-        "from configs.config import Config\n"
-        "from infer.modules.vc.modules import VC\n"
-        "config = Config()\n"
-        "config.device = 'cpu'\n"
-        "config.is_half = False\n"
-        "vc = VC(config)\n"
-        f"vc.get_vc({pth_path.name!r})\n"
-        "info, (tgt_sr, audio_opt) = vc.vc_single(\n"
-        "    0,\n"
-        f"    {str(input_wav.resolve())!r},\n"
-        f"    {f0_up_key},\n"
-        "    None,\n"
-        f"    {f0_method!r},\n"
-        f"    {str(index_path.resolve()) if index_path else ''!r},\n"
-        "    '',\n"
-        f"    {index_rate},\n"
-        f"    {filter_radius},\n"
-        "    0,\n"
-        "    0.25,\n"
-        f"    {protect},\n"
-        ")\n"
-        "print('RVC VC info:', info)\n"
-        f"sf.write({str(output_wav.resolve())!r}, audio_opt, tgt_sr)\n"
-    )
-    run([str(rvc_python.absolute()), "-c", inline_code], cwd=rvc_repo, env=env)
+    # Legacy fallback (older RVC-WebUI commits with tools/infer_cli.py)
+    infer_script = find_infer_cli(rvc_repo)
+    if infer_script is None:
+        raise FileNotFoundError(f"Neither infer/cli.py nor tools/infer_cli.py found in {rvc_repo}")
 
+    cmd = [
+        str(rvc_python.absolute()),
+        str(infer_script.resolve()),
+        "--f0up_key", str(f0_up_key),
+        "--input_path", str(input_wav.resolve()),
+        "--index_path", str(index_path.resolve()) if index_path else "",
+        "--f0method", f0_method,
+        "--opt_path", str(output_wav.resolve()),
+        "--model_name", pth_path.name,
+        "--index_rate", str(index_rate),
+        "--device", "cpu",
+        "--is_half", "False",
+        "--filter_radius", str(filter_radius),
+        "--resample_sr", "0",
+        "--rms_mix_rate", "0.25",
+        "--protect", str(protect),
+    ]
+    run(cmd, cwd=rvc_repo, env=env)
 
 def master_audio(
     source_wav: Path,
