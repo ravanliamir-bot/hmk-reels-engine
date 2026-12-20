@@ -8,11 +8,11 @@ export const REELS_FRAME = {
 
 export const REELS_SAFE_ZONE = {
   top: 220,
-  bottom: 340,
+  bottom: 270,
   left: 72,
   right: 120,
   contentWidth: 1080 - 72 - 120,
-  subtitleBottom: 356,
+  subtitleBottom: 296,
   popupTop: 256,
 } as const;
 
@@ -39,7 +39,6 @@ export const MOTION_TIMING = {
   exitFrames: 10,
   staggerFrames: 3,
   minHoldFrames: 24,
-  subtitleWordsPerSecond: 1.95,
 } as const;
 
 export const toPersianDigits = (value: string | number): string => {
