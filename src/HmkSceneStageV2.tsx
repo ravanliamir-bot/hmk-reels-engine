@@ -1,3 +1,4 @@
+import { HMK_THEME, hexToRgbString } from "./hmkThemeConfig";
 import React from "react";
 import {
   AbsoluteFill,
@@ -274,7 +275,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
       : 44;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#05070B", overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: HMK_THEME.bgColor, overflow: "hidden" }}>
       <AbsoluteFill
         style={{
           transform: `translate(${panX}px, ${panY}px) scale(${zoom}) rotate(${tilt}deg)`,
@@ -293,7 +294,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
           {showCompassBackdrop && (
             <AbsoluteFill
               style={{
-                background: `radial-gradient(circle 680px at 78% 18%, rgba(${light.eventRgb}, 0.16) 0%, rgba(0, 0, 0, 0) 68%)`,
+                background: `radial-gradient(circle 680px at 78% 18%, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(0, 0, 0, 0) 68%)`,
                 pointerEvents: "none",
               }}
             />
@@ -304,11 +305,11 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
             width={1080}
             height={1920}
             viewBox="0 0 1080 1920"
-            style={{ position: "absolute", inset: 0, opacity: hookSigOpacity }}
+            style={{ position: "absolute", inset: 0, opacity: HMK_THEME.compassShow ? HMK_THEME.compassOp / 100 : 0 }}
           >
             <g transform={`translate(540, 465) rotate(${compassRot})`}>
-              <circle cx="0" cy="0" r="360" fill="none" stroke={`rgb(${light.eventRgb})`} strokeWidth="1.2" strokeDasharray="4 14" />
-              <circle cx="0" cy="0" r="490" fill="none" stroke="#94A3B8" strokeWidth="0.8" strokeDasharray="12 24" />
+              <circle cx="0" cy="0" r="360" fill="none" stroke={HMK_THEME.compassColor} strokeWidth="2" />
+              <circle cx="0" cy="0" r="490" fill="none" stroke={HMK_THEME.compassColor} strokeWidth="1.2" strokeDasharray="10 18" opacity="0.65" />
               <line x1="-540" y1="0" x2="540" y2="0" stroke="#475569" strokeWidth="0.6" opacity="0.4" />
               <line x1="0" y1="-540" x2="0" y2="540" stroke="#475569" strokeWidth="0.6" opacity="0.4" />
             </g>
@@ -318,7 +319,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
         {/* Ambient Environmental Wash (60%+ dark void preserved) */}
         <AbsoluteFill
           style={{
-            background: `radial-gradient(ellipse at 50% 25%, rgba(${light.ambientRgb}, 0.72) 0%, rgba(5, 7, 11, 0.92) 72%, #05070B 100%)`,
+            background: `radial-gradient(ellipse at 50% 25%, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${(HMK_THEME.glowStrength / 100) * 0.55}) 0%, ${HMK_THEME.bgColor} 78%)`,
           }}
         />
 
@@ -471,7 +472,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
       <AbsoluteFill
         style={{
           pointerEvents: "none",
-          background: `radial-gradient(circle at 50% 50%, transparent ${vignetteRadius}%, rgba(2, 4, 8, 0.84) 100%)`,
+          background: `radial-gradient(circle at 50% 50%, transparent ${vignetteRadius}%, rgba(2, 4, 8, ${HMK_THEME.vignette / 100}) 100%)`,
         }}
       />
     </AbsoluteFill>
