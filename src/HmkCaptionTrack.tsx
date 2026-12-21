@@ -1,5 +1,5 @@
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { HMK_THEME } from './hmkThemeConfig';
 import { HMK_MOTION } from './hmkMotionConfig';
 
@@ -19,6 +19,23 @@ interface HmkCaptionTrackProps {
   bottomOffsetPx?: number;
 }
 
+/**
+ * Multi-stage silky reflow envelope (0 -> 1 -> 1 -> 0):
+ * Stage 1 (0%..22%): smooth anticipation & expand
+ * Stage 2 (22%..78%): gentle breathing hold
+ * Stage 3 (78%..100%): silky ease-back so neighboring words glide smoothly back
+ */
+const multiStageCurve = (p: number): number => {
+  const c = Math.max(0, Math.min(1, p));
+  if (c < 0.22) {
+    return interpolate(c, [0, 0.22], [0, 1], { easing: Easing.bezier(0.22, 1, 0.36, 1) });
+  }
+  if (c <= 0.78) {
+    return 1;
+  }
+  return interpolate(c, [0.78, 1], [1, 0], { easing: Easing.bezier(0.4, 0, 0.2, 1) });
+};
+
 export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
   cues,
   audioEnvelope,
@@ -33,43 +50,30 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
   );
   if (!activeCue) return null;
 
-  const localFrame = Math.max(0, Math.round((currentSec - activeCue.startSec) * fps));
-  const enter = spring({
-    frame: localFrame,
-    fps,
-    config: { damping: 16, stiffness: 260, mass: 0.65 },
-  });
-  const fadeOutStart = Math.max(activeCue.startSec, activeCue.endSec - 0.12);
-  const exitOpacity = interpolate(
-    currentSec,
-    [fadeOutStart, activeCue.endSec],
-    [1, 0],
-    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
-  );
-
-  const opacity = Math.min(enter, exitOpacity);
-  const translateY = interpolate(enter, [0, 1], [14, 0]);
-  const voiceEnergy = audioEnvelope ? (audioEnvelope[frame] ?? 0.35) : 0.4;
-
-  const words = activeCue.text.trim().split(/\s+/);
   const duration = Math.max(0.25, activeCue.endSec - activeCue.startSec);
-  const progress = Math.max(0, Math.min(1, (currentSec - activeCue.startSec) / (duration * 0.92)));
-  const activeWordIdx = Math.min(words.length - 1, Math.floor(progress * words.length));
-  const wordDuration = duration / Math.max(1, words.length);
-  const wordStartSec = activeCue.startSec + activeWordIdx * wordDuration;
-  const wordLocalFrame = Math.max(0, Math.round((currentSec - wordStartSec) * fps));
-  const wordPop = spring({
-    frame: wordLocalFrame,
-    fps,
-    config: { damping: 14, stiffness: 220, mass: 0.7 },
+  const cueProgress = Math.max(0, Math.min(1, (currentSec - activeCue.startSec) / duration));
+  const cueOpacity = interpolate(cueProgress, [0, 0.08, 0.9, 1], [0, 1, 1, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
   });
+  const cueTranslateY = interpolate(cueProgress, [0, 0.12], [16, 0], {
+    easing: Easing.bezier(0.22, 1, 0.36, 1),
+    extrapolateRight: 'clamp',
+  });
+
+  const voiceEnergy = audioEnvelope ? (audioEnvelope[frame] ?? 0.35) : 0.4;
+  const words = activeCue.text.trim().split(/\s+/);
+  const wordDuration = duration / Math.max(1, words.length);
+
+  const baseFontPx = 32;
+  const maxFontPx = Math.round(baseFontPx * HMK_MOTION.captionActiveScale); // ~72px (~2.25x)
 
   return (
     <div
       style={{
         position: 'absolute',
         left: HMK_THEME.sub.x + (activeCue.xOffsetPx ?? 0),
-        right: 120,
+        right: 90,
         top: activeCue.topPx ?? HMK_THEME.sub.y,
         display: 'flex',
         justifyContent: 'center',
@@ -82,49 +86,53 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
         dir="rtl"
         style={{
           fontFamily,
-          fontSize: 34,
           fontWeight: 800,
-          lineHeight: 1.5,
+          lineHeight: 1.35,
           textAlign: 'center',
           background: 'transparent',
           border: 'none',
-          padding: '8px 18px',
-          opacity,
-          transform: `translateY(${translateY}px)`,
+          opacity: cueOpacity,
+          transform: `translateY(${cueTranslateY}px)`,
           maxWidth: '100%',
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'center',
-          alignItems: 'center',
-          gap: '8px 22px',
+          alignItems: 'baseline',
+          rowGap: 10,
+          columnGap: 14,
           textShadow: '0 6px 24px rgba(0, 0, 0, 0.95)',
         }}
       >
         {words.map((word, idx) => {
-          const isCurrent = idx === activeWordIdx;
-          const isSpoken = idx < activeWordIdx;
-          const wordColor = isCurrent
+          const wStart = activeCue.startSec + idx * wordDuration;
+          const wEnd = wStart + wordDuration;
+          const isSpoken = currentSec > wEnd;
+          const isActive = currentSec >= wStart && currentSec <= wEnd;
+          const wProgress = isActive ? (currentSec - wStart) / Math.max(0.05, wordDuration) : 0;
+          const weight = isActive ? multiStageCurve(wProgress) : 0;
+
+          // TRUE LAYOUT REFLOW: animate fontSize & marginInline so sibling words glide aside smoothly!
+          const fontSize = interpolate(weight, [0, 1], [baseFontPx, maxFontPx]);
+          const marginInline = interpolate(weight, [0, 1], [0, 10]);
+          const color = weight > 0.12
             ? HMK_THEME.cardAccent
             : isSpoken
             ? '#FFFFFF'
             : 'rgba(226, 232, 240, 0.65)';
-          const targetScale = HMK_MOTION.captionActiveScale;
-          const scale = isCurrent
-            ? interpolate(wordPop, [0, 1], [1.1, targetScale])
-            : 1;
-          const glowAlpha = Math.min(0.92, 0.5 + voiceEnergy * 0.42);
+          const glowAlpha = Math.min(0.92, (0.45 + voiceEnergy * 0.45) * weight);
+
           return (
             <span
               key={`${idx}-${word}`}
               style={{
                 display: 'inline-block',
-                color: wordColor,
-                transform: `scale(${scale})`,
-                transformOrigin: 'center center',
-                zIndex: isCurrent ? 5 : 1,
-                padding: isCurrent ? '0 8px' : '0',
-                textShadow: isCurrent
-                  ? `0 0 22px rgba(245, 185, 66, ${glowAlpha}), 0 8px 28px rgba(0, 0, 0, 0.96)`
+                fontSize: `${fontSize.toFixed(1)}px`,
+                marginLeft: `${marginInline.toFixed(1)}px`,
+                marginRight: `${marginInline.toFixed(1)}px`,
+                color,
+                verticalAlign: 'baseline',
+                textShadow: weight > 0.08
+                  ? `0 0 22px rgba(245, 185, 66, ${glowAlpha.toFixed(2)}), 0 8px 28px rgba(0, 0, 0, 0.96)`
                   : '0 6px 20px rgba(0, 0, 0, 0.92)',
               }}
             >
