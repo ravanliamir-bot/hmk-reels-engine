@@ -150,12 +150,12 @@ const ThemeMinimalChecklist: React.FC<{ frame: number }> = ({ frame }) => {
         position: "absolute",
         left: HMK_THEME.cl.x,
         top: HMK_THEME.cl.y,
-        width: 445,
+        width: 485,
         padding: HMK_THEME.clStyle === "minimal" ? "14px 18px" : "18px 22px",
         borderRadius: 18,
         background:
           HMK_THEME.clStyle === "minimal"
-            ? `rgba(7, 18, 16, ${Math.min(0.55, alpha)})`
+            ? `rgba(7, 18, 16, 0.78)`
             : `rgba(14, 18, 24, ${Math.max(0.75, alpha)})`,
         border:
           HMK_THEME.clStyle === "minimal"
@@ -172,13 +172,13 @@ const ThemeMinimalChecklist: React.FC<{ frame: number }> = ({ frame }) => {
     >
       <div
         style={{
-          fontSize: 20,
-          fontWeight: 800,
+          fontSize: 25,
+          fontWeight: 900,
           color: HMK_THEME.cardAccent,
           marginBottom: 8,
         }}
       >
-        ۳ نشونه سرگرمی به جای مواجهه
+        ۳ نشونه اضطراب در عشق
       </div>
       {signs.map((item) => {
         const active = sec >= item.startSec && sec < item.endSec;
@@ -187,7 +187,7 @@ const ThemeMinimalChecklist: React.FC<{ frame: number }> = ({ frame }) => {
           <div
             key={item.id}
             style={{
-              fontSize: active ? 20 : 17,
+              fontSize: active ? 25 : 21,
               fontWeight: active || done ? 800 : 500,
               color: active
                 ? "#FFFFFF"
@@ -233,12 +233,12 @@ const ThemeSpotlightCard: React.FC<{ frame: number; fps: number }> = ({ frame, f
     <div
       style={{
         position: "absolute",
-        left: HMK_THEME.sp.x,
-        top: HMK_THEME.sp.y,
-        width: HMK_THEME.spWidth,
-        padding: "18px 24px",
+        left: 110,
+        top: 1095,
+        width: 860,
+        padding: "24px 30px",
         borderRadius: 22,
-        background: `rgba(7, 18, 16, ${Math.min(0.72, alpha + 0.18)})`,
+        background: `rgba(7, 18, 16, 0.86)`,
         border: `1.5px solid rgba(${accentRgb}, 0.55)`,
         boxShadow: `0 18px 46px rgba(0, 0, 0, 0.45), 0 0 28px rgba(${accentRgb}, 0.16)`,
         backdropFilter: "blur(14px)",
@@ -251,19 +251,21 @@ const ThemeSpotlightCard: React.FC<{ frame: number; fps: number }> = ({ frame, f
         zIndex: 30,
       }}
     >
+      {beat.title && (
+        <div
+          style={{
+            fontSize: 24,
+            fontWeight: 800,
+            color: HMK_THEME.cardAccent,
+            marginBottom: 6,
+          }}
+        >
+          {beat.title}
+        </div>
+      )}
       <div
         style={{
-          fontSize: 19,
-          fontWeight: 800,
-          color: HMK_THEME.cardAccent,
-          marginBottom: 4,
-        }}
-      >
-        {beat.title}
-      </div>
-      <div
-        style={{
-          fontSize: 28,
+          fontSize: 38,
           fontWeight: 900,
           color: "#F8FAFC",
           lineHeight: 1.38,
@@ -368,7 +370,7 @@ export const Ep21_SaviorComplex: React.FC = () => {
 
         <HmkBrandBadgeV2
           position="bottom-center"
-          glow={frame >= EP21_TOTAL_FRAMES - 120}
+          glow={true}
         />
       </HmkSceneStageV2>
     </AbsoluteFill>
