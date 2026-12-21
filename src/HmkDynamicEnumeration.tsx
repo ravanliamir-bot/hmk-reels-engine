@@ -1,3 +1,4 @@
+/* HMK layout-aware reflow: active item expands in-place while siblings align smoothly */
 import { HMK_MOTION } from "./hmkMotionConfig";
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
