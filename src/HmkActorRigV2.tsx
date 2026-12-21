@@ -1,3 +1,4 @@
+import { HMK_THEME } from "./hmkThemeConfig";
 import React from "react";
 import { Easing, interpolate, useCurrentFrame } from "remotion";
 
@@ -62,10 +63,10 @@ const PRESETS: Record<ActorEmotion, PosePreset> = {
     leftForearmDeg: 9,
     rightArmDeg: -7,
     rightForearmDeg: -9,
-    heartColor: "#F59E0B", // Warm candle-yellow visual hook (never flat white)
-    heartGlow: 0.56,
+    heartColor: HMK_THEME.heartColor, // Warm candle-yellow visual hook (never flat white)
+    heartGlow: HMK_THEME.heartGlow / 100,
     heartRadius: 14,
-    rimColor: "#64748B",
+    rimColor: HMK_THEME.charStroke,
     orbitSpread: 0.92,
     tremorAmp: 0,
   },
@@ -84,7 +85,7 @@ const PRESETS: Record<ActorEmotion, PosePreset> = {
     heartColor: "#2563EB", // Deep blue (ONLY for genuine depression)
     heartGlow: 0.22, // Dimmed hollow heart, still clearly visible
     heartRadius: 10,
-    rimColor: "#60A5FA",
+    rimColor: HMK_THEME.charStroke,
     orbitSpread: 0.78,
     tremorAmp: 0,
   },
@@ -103,7 +104,7 @@ const PRESETS: Record<ActorEmotion, PosePreset> = {
     heartColor: "#0EA5E9",
     heartGlow: 0.18,
     heartRadius: 9,
-    rimColor: "#93C5FD",
+    rimColor: HMK_THEME.charStroke,
     orbitSpread: 0.74,
     tremorAmp: 0,
   },
@@ -122,7 +123,7 @@ const PRESETS: Record<ActorEmotion, PosePreset> = {
     heartColor: "#EF4444", // Anxiety = Red!
     heartGlow: 0.95,
     heartRadius: 20,
-    rimColor: "#FCA5A5",
+    rimColor: HMK_THEME.charStroke,
     orbitSpread: 0.62, // Symbols press inward tightly
     tremorAmp: 5.8,
   },
@@ -141,7 +142,7 @@ const PRESETS: Record<ActorEmotion, PosePreset> = {
     heartColor: "#DC2626",
     heartGlow: 1.0,
     heartRadius: 21,
-    rimColor: "#F87171",
+    rimColor: HMK_THEME.charStroke,
     orbitSpread: 0.72,
     tremorAmp: 1.8,
   },
@@ -160,7 +161,7 @@ const PRESETS: Record<ActorEmotion, PosePreset> = {
     heartColor: "#FBBF24", // Understanding/Explanation = Warm Yellow/Gold
     heartGlow: 0.82,
     heartRadius: 17,
-    rimColor: "#FDE68A",
+    rimColor: HMK_THEME.charStroke,
     orbitSpread: 1.08,
     tremorAmp: 0,
   },
@@ -179,7 +180,7 @@ const PRESETS: Record<ActorEmotion, PosePreset> = {
     heartColor: "#FBBF24", // Calm & Clarity = Bright Yellow/Gold
     heartGlow: 1.0,
     heartRadius: 24,
-    rimColor: "#FDE68A",
+    rimColor: HMK_THEME.charStroke,
     orbitSpread: 1.34, // Symbols expand outward, opening space
     tremorAmp: 0,
   },
