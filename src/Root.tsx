@@ -7,10 +7,12 @@ import {
   type Ep21Props,
 } from "./Ep21_SaviorComplex";
 
+type RootCompProps = Ep21Props & Record<string, unknown>;
+
 export const RemotionRoot: React.FC = () => {
   return (
     <>
-      <Composition<any, Ep21Props>
+      <Composition<any, RootCompProps>
         id="HmkV2-SaviorComplex"
         component={Ep21_SaviorComplex}
         durationInFrames={EP21_TOTAL_FRAMES}
@@ -19,7 +21,7 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         defaultProps={{}}
         calculateMetadata={({ props }) => {
-          const dur = props?.alignedData?.audioDurationSec;
+          const dur = (props as Ep21Props)?.alignedData?.audioDurationSec;
           if (typeof dur === "number" && dur > 1) {
             return {
               durationInFrames: Math.ceil(dur * EP21_FPS),
