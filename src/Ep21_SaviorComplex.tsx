@@ -349,7 +349,6 @@ export const Ep21_SaviorComplex: React.FC = () => {
         />
 
         <HmkBrandSignatureHook
-          heartCenterX={540}
           heartCenterY={760}
         />
 
