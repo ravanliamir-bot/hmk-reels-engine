@@ -106,65 +106,59 @@ jobs:
           segments = [s.strip() for s in text.split("|||") if s.strip()]
           if not segments:
               segments = [text]
-          combined_pcm = bytearray()
-          beat_timings = []
+          full_text = "\n\n".join(segments)
           pcm_sr = 24000
+          payload = {
+              "contents": [{"parts": [{"text": full_text}]}],
+              "generationConfig": {
+                  "responseModalities": ["AUDIO"],
+                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+              },
+          }
+          data_bytes = json.dumps(payload).encode("utf-8")
+          resp = None
+          for attempt in range(4):
+              try:
+                  req = urllib.request.Request(
+                      url,
+                      data=data_bytes,
+                      headers={"Content-Type": "application/json"},
+                      method="POST",
+                  )
+                  resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
+                  break
+              except urllib.error.HTTPError as e:
+                  err_body = ""
+                  try:
+                      err_body = e.read().decode("utf-8", errors="ignore")[:300]
+                  except Exception:
+                      pass
+                  print(f"TTS single-call attempt {attempt+1} HTTP {e.code}: {err_body}")
+                  if e.code in (429, 500, 503) and attempt < 3:
+                      time.sleep(15 * (attempt + 1))
+                  else:
+                      raise
+              except Exception as e:
+                  print(f"TTS single-call attempt {attempt+1} error: {e}")
+                  if attempt < 3:
+                      time.sleep(10 * (attempt + 1))
+                  else:
+                      raise
+          b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+          combined_pcm = base64.b64decode(b64)
+          total_dur = len(combined_pcm) / (pcm_sr * 2)
+          total_chars = max(1, sum(len(s) for s in segments))
+          beat_timings = []
           cursor_sec = 0.0
           for idx, seg in enumerate(segments):
-              payload = {
-                  "contents": [{"parts": [{"text": seg}]}],
-                  "generationConfig": {
-                      "responseModalities": ["AUDIO"],
-                      "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
-                  },
-              }
-              data_bytes = json.dumps(payload).encode("utf-8")
-              resp = None
-              last_err = None
-              for attempt in range(3):
-                  try:
-                      req = urllib.request.Request(
-                          url,
-                          data=data_bytes,
-                          headers={"Content-Type": "application/json"},
-                          method="POST",
-                      )
-                      resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
-                      break
-                  except urllib.error.HTTPError as e:
-                      last_err = e
-                      err_body = ""
-                      try:
-                          err_body = e.read().decode("utf-8", errors="ignore")[:300]
-                      except Exception:
-                          pass
-                      print(f"Beat {idx} attempt {attempt+1} HTTP {e.code}: {err_body}")
-                      if e.code in (429, 500, 503) and attempt < 2:
-                          time.sleep(3 * (attempt + 1))
-                      else:
-                          raise
-                  except Exception as e:
-                      last_err = e
-                      print(f"Beat {idx} attempt {attempt+1} error: {e}")
-                      if attempt < 2:
-                          time.sleep(3 * (attempt + 1))
-                      else:
-                          raise
-              b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
-              seg_bytes = base64.b64decode(b64)
-              dur = len(seg_bytes) / (pcm_sr * 2)
-              beat_timings.append({"beatIndex": idx, "startSec": round(cursor_sec, 2), "endSec": round(cursor_sec + dur, 2), "text": seg})
-              combined_pcm.extend(seg_bytes)
-              cursor_sec += dur
-              if idx < len(segments) - 1:
-                  gap_sec = 0.42 if idx in (0, 3) else 0.35
-                  combined_pcm.extend(b"\x00\x00" * int(pcm_sr * gap_sec))
-                  cursor_sec += gap_sec
+              seg_dur = total_dur * (len(seg) / total_chars)
+              beat_timings.append({"beatIndex": idx, "startSec": round(cursor_sec, 2), "endSec": round(cursor_sec + seg_dur, 2), "text": seg})
+              cursor_sec += seg_dur
           with open("out/voice_raw.pcm", "wb") as f:
               f.write(combined_pcm)
           with open("out/beat_timings.json", "w", encoding="utf-8") as f:
               json.dump(beat_timings, f, ensure_ascii=False, indent=2)
-          print(f"Saved out/voice_raw.pcm ({len(segments)} acted beats, {cursor_sec:.2f}s) with locked voice:", voice)
+          print(f"Saved out/voice_raw.pcm (1 call, {len(segments)} beats, {total_dur:.2f}s) with locked voice:", voice)
 
           sr = 48000
           def write_wav(path, samples):
