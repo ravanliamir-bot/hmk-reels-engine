@@ -178,7 +178,7 @@ const ThemeMinimalChecklist: React.FC<{ frame: number }> = ({ frame }) => {
           marginBottom: 8,
         }}
       >
-        ۳ نشونه اضطراب در عشق
+        {HMK_LOCKED_SCRIPT.checklistHeader ?? "۳ نشونه"}
       </div>
       {signs.map((item) => {
         const active = sec >= item.startSec && sec < item.endSec;
