@@ -11,7 +11,7 @@ on:
       composition_id:
         description: "V4 Remotion composition ID"
         required: false
-        default: "HmkV4-StoryTemplate"
+        default: "HmkV2-SaviorComplex"
         type: string
       voice_name:
         description: "Locked Google Gemini TTS voice (Iapetus -> RVC HMK_v3)"
@@ -165,14 +165,14 @@ jobs:
       - name: Install dependencies & TypeScript check
         run: |
           npm install --no-audit --no-fund --legacy-peer-deps
-          npx tsc -p tsconfig.v4.json --noEmit
+          npx tsc -p tsconfig.json --noEmit
 
       - name: Render V4 composition & mux mastered audio
         env:
           COMP_ID: ${{ inputs.composition_id }}
           EPISODE_ID: ${{ inputs.episode_id }}
         run: |
-          npx remotion render src/v4/index.ts "$COMP_ID" "out/${EPISODE_ID}_raw.mp4" \
+          npx remotion render src/index.ts "$COMP_ID" "out/${EPISODE_ID}_raw.mp4" \
             --muted --concurrency=4 --codec=h264
 
           ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav \
@@ -185,9 +185,9 @@ jobs:
           ffmpeg -nostats -i "out/${EPISODE_ID}_ig.mp4" -filter_complex ebur128=peak=true -f null - 2>&1 | tail -n 15 >> out/qa_report.txt
           cat out/qa_report.txt
 
-          npx remotion still src/v4/index.ts "$COMP_ID" "out/${EPISODE_ID}_f000_hook.png" --frame=0
-          npx remotion still src/v4/index.ts "$COMP_ID" "out/${EPISODE_ID}_f450_mid.png" --frame=450
-          npx remotion still src/v4/index.ts "$COMP_ID" "out/${EPISODE_ID}_f960_cta.png" --frame=960
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f000_hook.png" --frame=0
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f450_mid.png" --frame=450
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f960_cta.png" --frame=960
 
       - name: Upload V4 MP4, QA stills, and report
         uses: actions/upload-artifact@v4

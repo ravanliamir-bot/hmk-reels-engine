@@ -1,10 +1,10 @@
 {
   "name": "hmk-reels-engine",
   "version": "4.1.0",
-  "description": "hamidhmk.ir V4 App-Like JSON-Driven Remotion Reels Engine (Trial-Only)",
-  "main": "src/v4/index.ts",
+  "description": "hamidhmk.ir Signature V2/V3 Remotion Reels Engine + Verified Iapetus/RVC HMK_v3 Voice Pipeline",
+  "main": "src/index.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.v4.json --noEmit",
+    "build": "tsc -p tsconfig.json --noEmit",
     "graphify": "node scripts/sync_graphify.mjs",
     "sync:all": "node scripts/sync_graphify.mjs && npm run build"
   },
