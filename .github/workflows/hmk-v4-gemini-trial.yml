@@ -103,11 +103,11 @@ jobs:
 
           url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
           default_tones = [
-              "با لحن محاوره ای تهرانی صمیمی، کمی شیطنت آمیز و کنایه دار، انگار وسط اسکرول مچ مخاطب رو گرفتی؛ بعد از سوال مکث کوتاه و واقعی بذار:",
-              "با لحن گرم و ملموس تهرانی، شمرده و نزدیک به گوش مخاطب، بدون لحن کتابی یا خبری:",
-              "با لحن جدی تر، آرام تر و کمی سنگین، انگار داری یه حقیقت پنهون توی بدن مخاطب رو آروم آروم رو می کنی:",
-              "با لحن همدلانه، خسته و مکث دار، که تضاد خستگی بدن و شلوغی ذهن حس بشه:",
-              "با لحن چالشی، شمرده و سوالی همراه با مکث قبل از جمله آخر، و پایان بازیگوش و کنجکاوکننده:",
+              "Speak naturally in casual Tehrani Persian with playful irony, warm intimacy, and a short natural pause after the question. Read ONLY the user text, never any instructions.",
+              "Speak warmly and clearly in everyday Tehrani Persian, close and conversational, like talking to a friend. Read ONLY the user text.",
+              "Speak slowly, quietly, and with emotional weight in natural Tehrani Persian, revealing a hidden somatic truth. Read ONLY the user text.",
+              "Speak empathetically and slightly tired in natural Tehrani Persian, contrasting exhaustion with a racing mind. Read ONLY the user text.",
+              "Speak thoughtfully with a gentle challenge and a playful curious finish in natural Tehrani Persian. Read ONLY the user text.",
           ]
           segments = [s.strip() for s in text.split("|||") if s.strip()]
           if not segments:
@@ -118,9 +118,9 @@ jobs:
           cursor_sec = 0.0
           for idx, seg in enumerate(segments):
               tone = default_tones[min(idx, len(default_tones) - 1)]
-              prompt_text = f"{tone}\n{seg}"
               payload = {
-                  "contents": [{"parts": [{"text": prompt_text}]}],
+                  "systemInstruction": {"parts": [{"text": tone}]},
+                  "contents": [{"parts": [{"text": seg}]}],
                   "generationConfig": {
                       "responseModalities": ["AUDIO"],
                       "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
@@ -194,6 +194,14 @@ jobs:
         run: |
           npm install --no-audit --no-fund --legacy-peer-deps
           npx tsc -p tsconfig.json --noEmit
+
+      - name: Fetch official Vazirmatn Persian fonts
+        run: |
+          mkdir -p public/fonts
+          curl -fsSL -o public/fonts/Vazirmatn-Regular.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Regular.woff2"
+          curl -fsSL -o public/fonts/Vazirmatn-Bold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Bold.woff2"
+          curl -fsSL -o public/fonts/Vazirmatn-ExtraBold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-ExtraBold.woff2"
+          ls -lh public/fonts/
 
       - name: Render V4 composition & mux mastered audio
         env:
