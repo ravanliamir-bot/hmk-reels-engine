@@ -351,7 +351,6 @@ export const Ep21_SaviorComplex: React.FC = () => {
         <HmkBrandSignatureHook
           heartCenterX={540}
           heartCenterY={760}
-          brandTopPx={152}
         />
 
         {/* [L-015] Centered Hero Character with bold central heart & stage movement */}
