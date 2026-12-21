@@ -7,7 +7,7 @@ export interface HmkScriptBeat {
   endSec: number;
   title: string;
   subtitle: string;
-  voText: string; // Unvocalized natural Tehrani Persian (ZERO diacritics for Gemini TTS Iapetus)
+  voText: string; // Unvocalized natural Tehrani Persian (ZERO diacritics except real letter آ)
   emotion: HmkEmotionCategory;
   intensity: number; // 1..10
   sfx: string;
@@ -16,14 +16,16 @@ export interface HmkScriptBeat {
 
 export const HMK_LOCKED_SCRIPT: {
   topic: string;
+  checklistHeader?: string;
   durationSec: number;
   voicePipeline: string;
   writingStyle: string;
   beats: HmkScriptBeat[];
 } = {
-  topic: "وقتی عشق خودش میشه منبع اضطراب (عشق و اراده - فصل ۱)",
+  topic: "همه‌چی می‌فهمی، ولی هیچ تصمیمی نمی‌گیری (عشق و اراده - فصل ۱)",
+  checklistHeader: "۳ نشونه فرار از تصمیم",
   durationSec: 50,
-  voicePipeline: "Gemini TTS Iapetus (per-beat prosody, no diacritics) -> RVC HMK_v3 (-14.3 LUFS)",
+  voicePipeline: "Gemini TTS Iapetus (single-call, no diacritics, آ kept) -> RVC HMK_v3 (-14.3 LUFS)",
   writingStyle: "hamid-reel-voice: 4th-wall hook + ironic empathy + somatic present-tense + playful CTA + open loop",
   beats: [
     {
@@ -31,8 +33,8 @@ export const HMK_LOCKED_SCRIPT: {
       startSec: 0,
       endSec: 8,
       title: "",
-      subtitle: "عشق قراره آرامش بده، پس چرا دلشوره میگیری؟",
-      voText: "یه لحظه وایسا. تو هم همینطوری شدی یا فقط من دارم میبینم؟ تا یکی واقعا ازت خوشش میاد، به جای اینکه حالت خوب شه، یهو دلت شور میزنه و میخوای بری عقب؟",
+      subtitle: "کل کتابا رو خوندی، ولی تصمیم رو عقب میندازی؟",
+      voText: "صبر کن ببینم. از این آدمایی که کل کتابای روانشناسی رو خوندی ولی یه تصمیم ساده رو سه ماهه عقب میندازی؟",
       emotion: "anxiety",
       intensity: 7,
       sfx: "tension_riser",
@@ -43,8 +45,8 @@ export const HMK_LOCKED_SCRIPT: {
       startSec: 8,
       endSec: 18,
       title: "نشونه اول",
-      subtitle: "اول: تا جدی میشه، یه بهونه پیدا میکنی",
-      voText: "نشونه اول، تا یه رابطه داره واقعی و نزدیک میشه، یهو شروع میکنی ایراد تراشیدن؛ که نه، این اون آدمی که میخوام نیست.",
+      subtitle: "تحقیق بی‌پایان به جای انتخاب واقعی",
+      voText: "نشونه اول، برای هر کاری صد تا ویدیو و مقاله میبینی؛ اسمشو میذاری تحقیق، ولی تهش فقط داری از انتخاب کردن فرار میکنی.",
       emotion: "anxiety",
       intensity: 6,
       sfx: "tick_reveal",
@@ -55,8 +57,8 @@ export const HMK_LOCKED_SCRIPT: {
       startSec: 18,
       endSec: 30,
       title: "نشونه دوم",
-      subtitle: "دوم: پیام مهربونش میاد، سینت سنگین میشه",
-      voText: "دومیش عجیب تره؛ همون لحظه که پیامی میده که چقدر براش مهمی، به جای لبخند یه تنگی نفس ریز میاد رو سینت، انگار الان آزادیتو ازت میگیرن.",
+      subtitle: "قفل شدن گلو لحظه یک بله یا نه ساده",
+      voText: "دومیش بدتره؛ همون لحظه که باید یه پیام بدی یا نه بگی، یه قفل سنگین میاد رو گلوت و مغزت هی سناریو میسازه.",
       emotion: "anxiety",
       intensity: 8,
       sfx: "heartbeat_low",
@@ -67,8 +69,8 @@ export const HMK_LOCKED_SCRIPT: {
       startSec: 30,
       endSec: 40,
       title: "نشونه سوم",
-      subtitle: "سوم: هم تنهایی سخته، هم نزدیک شدن",
-      voText: "سومین نشونه، از تنهایی خسته ای ولی نقش بازی کردن که بیخیالی تمام انرژی تو گرفته؛ نه جرات میکنی کامل بمونی، نه دلت میاد بری.",
+      subtitle: "خستگی از درجا زدن زیر نقاب رشد",
+      voText: "سومین نشونه، از این درجا زدن خسته ای ولی وانمود میکنی هنوز وقت هست و داری روی خودت کار میکنی.",
       emotion: "depression",
       intensity: 7,
       sfx: "tension_riser",
@@ -79,8 +81,8 @@ export const HMK_LOCKED_SCRIPT: {
       startSec: 40,
       endSec: 50,
       title: "",
-      subtitle: "نزدیک شدن بهت استرس میده یا از دست دادن؟",
-      voText: "الان به خودت نگاه کن: تو واقعا از عشق میترسی یا از اینکه اگه یکی واقعا تو رو ببینه، دیگه نتونی کنترلشو داشته باشی؟ به فکر فرو رفتی، بیا تو پیج که بیشتر بهمت بریزم. راستی اون قصه ای که رولو می راجع به...",
+      subtitle: "منتظری مطمئن شی یا از انتخاب میترسی؟",
+      voText: "الان راستشو بگو: منتظری مطمئن شی، یا میترسی اگه انتخاب کنی دیگه نتونی خودتو گول بزنی؟ بیا تو پیج که بیشتر بهمت بریزم. راستی اون قصه تکنیک و عشق...",
       emotion: "insight",
       intensity: 6,
       sfx: "warm_chime_resolve",
