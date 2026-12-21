@@ -103,7 +103,7 @@ export const SubtitleRhythm: React.FC<SubtitleRhythmProps> = ({
           gap: "10px 14px",
           padding: "14px 26px",
           borderRadius: 20,
-          bckgroundColor: "rgba(255, 250, 241, 0.92)",
+          backgroundColor: "rgba(255, 250, 241, 0.92)",
           border: `1.5px solid ${P.cardBorder}`,
           boxShadow: "0 14px 30px rgba(30, 36, 48, 0.12)",
           backdropFilter: "blur(8px)",
