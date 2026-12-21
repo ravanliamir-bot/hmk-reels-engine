@@ -1,3 +1,4 @@
+import type { HmkVisualSymbol } from "./HmkVisualMetaphor";
 import type { HmkEmotionCategory } from "./hmkMotionConfig";
 
 export interface HmkScriptBeat {
@@ -10,6 +11,7 @@ export interface HmkScriptBeat {
   emotion: HmkEmotionCategory;
   intensity: number; // 1..10
   sfx: string;
+  visualSymbol: HmkVisualSymbol;
 }
 
 export const HMK_LOCKED_SCRIPT: {
@@ -34,6 +36,7 @@ export const HMK_LOCKED_SCRIPT: {
       emotion: "anxiety",
       intensity: 7,
       sfx: "tension_riser",
+      visualSymbol: "bandage",
     },
     {
       id: "sign1",
@@ -45,6 +48,7 @@ export const HMK_LOCKED_SCRIPT: {
       emotion: "anxiety",
       intensity: 5,
       sfx: "tick_reveal",
+      visualSymbol: "anchor",
     },
     {
       id: "sign2",
@@ -56,6 +60,7 @@ export const HMK_LOCKED_SCRIPT: {
       emotion: "anxiety",
       intensity: 8,
       sfx: "heartbeat_low",
+      visualSymbol: "shield",
     },
     {
       id: "sign3",
@@ -67,6 +72,7 @@ export const HMK_LOCKED_SCRIPT: {
       emotion: "depression",
       intensity: 7,
       sfx: "tension_riser",
+      visualSymbol: "battery_drain",
     },
     {
       id: "reframe",
@@ -78,6 +84,7 @@ export const HMK_LOCKED_SCRIPT: {
       emotion: "insight",
       intensity: 6,
       sfx: "warm_chime_resolve",
+      visualSymbol: "unlocked_gate",
     },
   ],
 };
