@@ -289,39 +289,15 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
             pointerEvents: "none",
           }}
         >
-          {/* V1 3D Orbital Compass Backdrop */}
+          {/* Pure CSS Ambient Backdrop (replaces missing raster overlays) */}
           {showCompassBackdrop && (
             <AbsoluteFill
               style={{
-                opacity: 0.24,
-                transform: `scale(1.18) rotate(${compassRot}deg)`,
-                filter: "contrast(1.15) saturate(0.85)",
+                background: `radial-gradient(circle 680px at 78% 18%, rgba(${light.eventRgb}, 0.16) 0%, rgba(0, 0, 0, 0) 68%)`,
+                pointerEvents: "none",
               }}
-            >
-              <Img
-                src={staticFile("assets/compass_base.jpg")}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                }}
-              />
-            </AbsoluteFill>
+            />
           )}
-
-          {/* V2.3 Top-Right Cosmic Spotlight Layer */}
-          <Img
-            src={staticFile("compass_atmosphere_v23.jpg")}
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              opacity: 0.24,
-              mixBlendMode: "screen",
-            }}
-          />
 
           {/* Clean Procedural Compass Grid */}
           <svg
