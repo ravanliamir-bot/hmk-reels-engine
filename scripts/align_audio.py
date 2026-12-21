@@ -49,11 +49,23 @@ def compute_rms_envelope(wav_path: str, fps: int = 30) -> tuple[list[float], flo
     return rms_vals, dur
 
 
+def load_16k_mono_float32(wav_path: str):
+    import subprocess
+    import numpy as np
+    cmd = [
+        "ffmpeg", "-v", "error", "-i", wav_path,
+        "-f", "s16le", "-acodec", "pcm_s16le", "-ac", "1", "-ar", "16000", "-"
+    ]
+    raw = subprocess.check_output(cmd)
+    return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+
+
 def whisper_word_timestamps(wav_path: str, model_size: str = "small") -> list[dict]:
     from faster_whisper import WhisperModel
+    audio_16k = load_16k_mono_float32(wav_path)
     model = WhisperModel(model_size, device="cpu", compute_type="int8")
     segments, _ = model.transcribe(
-        wav_path,
+        audio_16k,
         language="fa",
         word_timestamps=True,
         beam_size=1,
