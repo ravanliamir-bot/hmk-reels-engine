@@ -102,13 +102,7 @@ jobs:
           text = re.sub(r"[\u064B-\u0652]", "", raw_text)
 
           url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
-          default_tones = [
-              "Speak naturally in casual Tehrani Persian with playful irony, warm intimacy, and a short natural pause after the question. Read ONLY the user text, never any instructions.",
-              "Speak warmly and clearly in everyday Tehrani Persian, close and conversational, like talking to a friend. Read ONLY the user text.",
-              "Speak slowly, quietly, and with emotional weight in natural Tehrani Persian, revealing a hidden somatic truth. Read ONLY the user text.",
-              "Speak empathetically and slightly tired in natural Tehrani Persian, contrasting exhaustion with a racing mind. Read ONLY the user text.",
-              "Speak thoughtfully with a gentle challenge and a playful curious finish in natural Tehrani Persian. Read ONLY the user text.",
-          ]
+          import time, urllib.error
           segments = [s.strip() for s in text.split("|||") if s.strip()]
           if not segments:
               segments = [text]
@@ -117,22 +111,45 @@ jobs:
           pcm_sr = 24000
           cursor_sec = 0.0
           for idx, seg in enumerate(segments):
-              tone = default_tones[min(idx, len(default_tones) - 1)]
               payload = {
-                  "systemInstruction": {"parts": [{"text": tone}]},
                   "contents": [{"parts": [{"text": seg}]}],
                   "generationConfig": {
                       "responseModalities": ["AUDIO"],
                       "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
                   },
               }
-              req = urllib.request.Request(
-                  url,
-                  data=json.dumps(payload).encode("utf-8"),
-                  headers={"Content-Type": "application/json"},
-                  method="POST",
-              )
-              resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
+              data_bytes = json.dumps(payload).encode("utf-8")
+              resp = None
+              last_err = None
+              for attempt in range(3):
+                  try:
+                      req = urllib.request.Request(
+                          url,
+                          data=data_bytes,
+                          headers={"Content-Type": "application/json"},
+                          method="POST",
+                      )
+                      resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
+                      break
+                  except urllib.error.HTTPError as e:
+                      last_err = e
+                      err_body = ""
+                      try:
+                          err_body = e.read().decode("utf-8", errors="ignore")[:300]
+                      except Exception:
+                          pass
+                      print(f"Beat {idx} attempt {attempt+1} HTTP {e.code}: {err_body}")
+                      if e.code in (429, 500, 503) and attempt < 2:
+                          time.sleep(3 * (attempt + 1))
+                      else:
+                          raise
+                  except Exception as e:
+                      last_err = e
+                      print(f"Beat {idx} attempt {attempt+1} error: {e}")
+                      if attempt < 2:
+                          time.sleep(3 * (attempt + 1))
+                      else:
+                          raise
               b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
               seg_bytes = base64.b64decode(b64)
               dur = len(seg_bytes) / (pcm_sr * 2)
