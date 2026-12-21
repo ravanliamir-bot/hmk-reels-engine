@@ -23,6 +23,13 @@ jobs:
         with:
           node-version: "20"
 
+      - uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            public/fonts
+          key: hmk-v2-node-${{ hashFiles('package.json') }}
+
       - name: Install dependencies & TypeScript check
         run: |
           npm install --no-audit --no-fund --legacy-peer-deps
@@ -35,6 +42,9 @@ jobs:
           curl -fsSL -o public/fonts/Vazirmatn-Bold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Bold.woff2"
           curl -fsSL -o public/fonts/Vazirmatn-ExtraBold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-ExtraBold.woff2"
           ls -lh public/fonts/
+
+      - name: Run preflight code & safe-zone audit
+        run: python3 scripts/qa_preflight_audit.py
 
       - name: Render 5s mid clip + 2 QA stills
         env:
