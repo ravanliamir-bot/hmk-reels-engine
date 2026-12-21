@@ -201,6 +201,13 @@ jobs:
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/audio_master.wav > out/audio_duration.txt
           echo "Audio duration: $(cat out/audio_duration.txt)s"
 
+      - name: Align word/beat timestamps with faster-whisper & build RMS envelope
+        env:
+          SCRIPT_TEXT: ${{ inputs.script_text }}
+        run: |
+          pip install --quiet --no-cache-dir faster-whisper
+          python3 scripts/align_audio.py             --audio out/audio_master.wav             --output out/render_props.json             --model small             --fps 30
+
       - name: Install dependencies & TypeScript check
         run: |
           npm install --no-audit --no-fund --legacy-peer-deps
@@ -220,15 +227,10 @@ jobs:
           EPISODE_ID: ${{ inputs.episode_id }}
         run: |
           npx remotion render src/index.ts "$COMP_ID" "out/${EPISODE_ID}_raw.mp4" \
+            --props=out/render_props.json \
             --muted --concurrency=4 --codec=h264
 
-          AUDIO_DUR=$(cat out/audio_duration.txt)
-          VID_DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "out/${EPISODE_ID}_raw.mp4")
-          echo "Mux check: raw_vid=${VID_DUR}s audio=${AUDIO_DUR}s"
-          ATEMPO_FILTER=$(python3 -c "a=float('${AUDIO_DUR}'); v=float('${VID_DUR}'); target=max(1.0, v-0.3); r=a/target; print(f'atempo={min(1.5, r):.4f}' if r>1.005 else 'anull')")
-          echo "Applying audio filter: ${ATEMPO_FILTER}"
           ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav \
-            -filter:a "${ATEMPO_FILTER}" \
             -c:v libx264 -preset fast -crf 22 -pix_fmt yuv420p \
             -c:a aac -b:a 160k -ar 48000 \
             -movflags +faststart \
@@ -238,9 +240,15 @@ jobs:
           ffmpeg -nostats -i "out/${EPISODE_ID}_ig.mp4" -filter_complex ebur128=peak=true -f null - 2>&1 | tail -n 15 >> out/qa_report.txt
           cat out/qa_report.txt
 
-          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f000_hook.png" --frame=0
-          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f450_mid.png" --frame=450
-          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f960_cta.png" --frame=960
+          F_SIGN1=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[1]['startSec']*30))+8 if len(d)>1 else 240)")
+          F_SIGN2=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[2]['startSec']*30))+8 if len(d)>2 else 540)")
+          F_SIGN3=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[3]['startSec']*30))+8 if len(d)>3 else 840)")
+          F_CTA=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[4]['startSec']*30))+12 if len(d)>4 else 1140)")
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f000_hook.png" --props=out/render_props.json --frame=0
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f_sign1.png" --props=out/render_props.json --frame="$F_SIGN1"
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f_sign2.png" --props=out/render_props.json --frame="$F_SIGN2"
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f_sign3.png" --props=out/render_props.json --frame="$F_SIGN3"
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f_cta.png" --props=out/render_props.json --frame="$F_CTA"
 
       - name: Upload V4 MP4, QA stills, and report
         uses: actions/upload-artifact@v4
@@ -251,4 +259,5 @@ jobs:
             out/${{ inputs.episode_id }}_f*.png
             out/qa_report.txt
             out/audio_duration.txt
+            out/render_props.json
           retention-days: 14
