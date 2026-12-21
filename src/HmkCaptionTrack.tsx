@@ -1,5 +1,6 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { HMK_THEME } from './hmkThemeConfig';
 
 export interface CaptionCue {
   startSec: number;
@@ -21,7 +22,6 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
   cues,
   audioEnvelope,
   fontFamily = "'VazirmatnLocal', 'Vazirmatn', sans-serif",
-  bottomOffsetPx = 445,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -30,10 +30,7 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
   const activeCue = cues.find(
     (c) => currentSec >= c.startSec && currentSec <= c.endSec
   );
-
-  if (!activeCue) {
-    return null;
-  }
+  if (!activeCue) return null;
 
   const localFrame = Math.max(0, Math.round((currentSec - activeCue.startSec) * fps));
   const enter = spring({
@@ -41,7 +38,6 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
     fps,
     config: { damping: 16, stiffness: 260, mass: 0.65 },
   });
-
   const fadeOutStart = Math.max(activeCue.startSec, activeCue.endSec - 0.1);
   const exitOpacity = interpolate(
     currentSec,
@@ -51,29 +47,21 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
   );
 
   const opacity = Math.min(enter, exitOpacity);
-  const translateY = interpolate(enter, [0, 1], [16, 0]);
-  const scale = interpolate(enter, [0, 1], [0.95, 1]);
-
+  const translateY = interpolate(enter, [0, 1], [14, 0]);
   const voiceEnergy = audioEnvelope ? (audioEnvelope[frame] ?? 0.35) : 0.4;
 
   const words = activeCue.text.trim().split(/\s+/);
   const duration = Math.max(0.2, activeCue.endSec - activeCue.startSec);
-  const progress = Math.max(
-    0,
-    Math.min(1, (currentSec - activeCue.startSec) / (duration * 0.92))
-  );
-  const activeWordIdx = Math.min(
-    words.length - 1,
-    Math.floor(progress * words.length)
-  );
+  const progress = Math.max(0, Math.min(1, (currentSec - activeCue.startSec) / (duration * 0.92)));
+  const activeWordIdx = Math.min(words.length - 1, Math.floor(progress * words.length));
 
   return (
     <div
       style={{
         position: 'absolute',
-        left: 60 + (activeCue.xOffsetPx ?? 0),
-        right: 135 - (activeCue.xOffsetPx ?? 0),
-        ...(activeCue.topPx !== undefined ? { top: activeCue.topPx } : { bottom: bottomOffsetPx }),
+        left: HMK_THEME.sub.x + (activeCue.xOffsetPx ?? 0),
+        right: 120,
+        top: activeCue.topPx ?? HMK_THEME.sub.y,
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
@@ -87,38 +75,29 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
           fontFamily,
           fontSize: 48,
           fontWeight: 800,
-          lineHeight: 1.45,
+          lineHeight: 1.4,
           textAlign: 'center',
-          background: 'rgba(7, 10, 18, 0.90)',
-          border: activeCue.emphasis
-            ? '1.5px solid rgba(251, 191, 36, 0.52)'
-            : '1px solid rgba(148, 163, 184, 0.24)',
-          borderRight: activeCue.emphasis
-            ? '5px solid #FBBF24'
-            : '4px solid rgba(251, 191, 36, 0.65)',
-          borderRadius: 20,
-          padding: '14px 26px',
-          boxShadow: '0 14px 30px rgba(0, 0, 0, 0.72)',
+          background: 'transparent',
+          border: 'none',
+          padding: '8px 14px',
           opacity,
-          transform: `translateY(${translateY}px) scale(${scale})`,
-          maxWidth: '96%',
+          transform: `translateY(${translateY}px)`,
+          maxWidth: '100%',
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'center',
           gap: '0 12px',
+          textShadow: '0 6px 24px rgba(0, 0, 0, 0.95)',
         }}
       >
         {words.map((word, idx) => {
           const isCurrent = idx === activeWordIdx;
           const isSpoken = idx < activeWordIdx;
           const wordColor = isCurrent
-            ? '#FBBF24'
+            ? HMK_THEME.cardAccent
             : isSpoken
-            ? activeCue.emphasis
-              ? '#FDE68A'
-              : '#F8FAFC'
-            : 'rgba(226, 232, 240, 0.56)';
-
+            ? '#FFFFFF'
+            : 'rgba(226, 232, 240, 0.72)';
           const glowAlpha = Math.min(0.85, 0.4 + voiceEnergy * 0.45);
           return (
             <span
@@ -126,12 +105,10 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
               style={{
                 display: 'inline-block',
                 color: wordColor,
-                transform: isCurrent
-                  ? `scale(${1.05 + voiceEnergy * 0.05})`
-                  : 'scale(1)',
+                transform: isCurrent ? `scale(${1.05 + voiceEnergy * 0.05})` : 'scale(1)',
                 textShadow: isCurrent
-                  ? `0 0 14px rgba(251, 191, 36, ${glowAlpha})`
-                  : 'none',
+                  ? `0 0 16px rgba(245, 185, 66, ${glowAlpha}), 0 6px 24px rgba(0, 0, 0, 0.95)`
+                  : '0 6px 24px rgba(0, 0, 0, 0.95)',
               }}
             >
               {word}
