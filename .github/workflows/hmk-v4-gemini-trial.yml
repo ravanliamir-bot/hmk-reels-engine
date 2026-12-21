@@ -102,24 +102,52 @@ jobs:
           text = re.sub(r"[\u064B-\u0652]", "", raw_text)
 
           url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
-          payload = {
-              "contents": [{"parts": [{"text": text}]}],
-              "generationConfig": {
-                  "responseModalities": ["AUDIO"],
-                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
-              },
-          }
-          req = urllib.request.Request(
-              url,
-              data=json.dumps(payload).encode("utf-8"),
-              headers={"Content-Type": "application/json"},
-              method="POST",
-          )
-          resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
-          b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+          default_tones = [
+              "با لحن محاوره ای تهرانی صمیمی، کمی شیطنت آمیز و کنایه دار، انگار وسط اسکرول مچ مخاطب رو گرفتی؛ بعد از سوال مکث کوتاه و واقعی بذار:",
+              "با لحن گرم و ملموس تهرانی، شمرده و نزدیک به گوش مخاطب، بدون لحن کتابی یا خبری:",
+              "با لحن جدی تر، آرام تر و کمی سنگین، انگار داری یه حقیقت پنهون توی بدن مخاطب رو آروم آروم رو می کنی:",
+              "با لحن همدلانه، خسته و مکث دار، که تضاد خستگی بدن و شلوغی ذهن حس بشه:",
+              "با لحن چالشی، شمرده و سوالی همراه با مکث قبل از جمله آخر، و پایان بازیگوش و کنجکاوکننده:",
+          ]
+          segments = [s.strip() for s in text.split("|||") if s.strip()]
+          if not segments:
+              segments = [text]
+          combined_pcm = bytearray()
+          beat_timings = []
+          pcm_sr = 24000
+          cursor_sec = 0.0
+          for idx, seg in enumerate(segments):
+              tone = default_tones[min(idx, len(default_tones) - 1)]
+              prompt_text = f"{tone}\n{seg}"
+              payload = {
+                  "contents": [{"parts": [{"text": prompt_text}]}],
+                  "generationConfig": {
+                      "responseModalities": ["AUDIO"],
+                      "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+                  },
+              }
+              req = urllib.request.Request(
+                  url,
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={"Content-Type": "application/json"},
+                  method="POST",
+              )
+              resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
+              b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+              seg_bytes = base64.b64decode(b64)
+              dur = len(seg_bytes) / (pcm_sr * 2)
+              beat_timings.append({"beatIndex": idx, "startSec": round(cursor_sec, 2), "endSec": round(cursor_sec + dur, 2), "text": seg})
+              combined_pcm.extend(seg_bytes)
+              cursor_sec += dur
+              if idx < len(segments) - 1:
+                  gap_sec = 0.42 if idx in (0, 3) else 0.35
+                  combined_pcm.extend(b"\x00\x00" * int(pcm_sr * gap_sec))
+                  cursor_sec += gap_sec
           with open("out/voice_raw.pcm", "wb") as f:
-              f.write(base64.b64decode(b64))
-          print("Saved out/voice_raw.pcm with locked voice:", voice)
+              f.write(combined_pcm)
+          with open("out/beat_timings.json", "w", encoding="utf-8") as f:
+              json.dump(beat_timings, f, ensure_ascii=False, indent=2)
+          print(f"Saved out/voice_raw.pcm ({len(segments)} acted beats, {cursor_sec:.2f}s) with locked voice:", voice)
 
           sr = 48000
           def write_wav(path, samples):
