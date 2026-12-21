@@ -1,58 +1,99 @@
-import { HMK_THEME, hexToRgbString } from "./hmkThemeConfig";
 import React from "react";
-import { AbsoluteFill, Composition, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+  AbsoluteFill,
+  Composition,
+  Easing,
+  interpolate,
+  spring,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
+import { HMK_THEME, hexToRgbString } from "./hmkThemeConfig";
+import { HMK_LOCKED_SCRIPT, type HmkScriptBeat } from "./hmkScriptConfig";
 import { ActorV2Keyframe, HmkActorRigV2 } from "./HmkActorRigV2";
 import { HmkBrandSignatureHook } from "./HmkBrandSignatureHook";
 import { CaptionCue, HmkCaptionTrack } from "./HmkCaptionTrack";
 import { HMK_V2_FONT, HMK_V2_FONT_CSS, HmkBrandBadgeV2 } from "./HmkKineticTypeV2";
 import { CameraCut, HmkSceneStageV2, NARRATIVE_CAMERA } from "./HmkSceneStageV2";
 import { HmkTherapeuticRescuer } from "./HmkTherapeuticRescuer";
+import { HmkVisualMetaphor } from "./HmkVisualMetaphor";
 import envData from "./ep21_savior_env.json";
 
 export const EP21_FPS = 30;
-export const EP21_TOTAL_FRAMES = 2392;
+export const EP21_TOTAL_FRAMES = Math.round(HMK_LOCKED_SCRIPT.durationSec * EP21_FPS);
 
 const f = (sec: number) => Math.round(sec * EP21_FPS);
 
-export const EP21_CAPTION_CUES: CaptionCue[] = [
-  { startSec: 0.03, endSec: 2.27, text: "آدم‌هایِ بیش‌ازحد مهربون،", emphasis: true },
-  { startSec: 2.67, endSec: 5.4, text: "یه تلهٔ پنهون دارن که بهت نمی‌گن.", emphasis: true },
-  { startSec: 5.97, endSec: 7.8, text: "اونا عاشقِ تو نیستن؛" },
-  { startSec: 8.23, endSec: 14.87, text: "معتادِ نجات‌دادن و تعمیرکردنِ آدمان و به ترس از تنهایی باج می‌دن.", emphasis: true },
-  { startSec: 15.5, endSec: 21.23, text: "تا یه نفر زخم‌خورده و به‌هم‌ریخته می‌بینن، مغزشون قفل می‌کنه رو تعمیرش." },
-  { startSec: 21.83, endSec: 24.1, text: "اسمِ این رفتار دلسوزی نیست؛", emphasis: true },
-  { startSec: 24.53, endSec: 27.03, text: "ترس از بی‌ارزش شدن تو رابطه‌ست.", emphasis: true },
-  { startSec: 27.6, endSec: 32.93, text: "مغز یاد گرفته اگه بقیه به تو محتاج نباشن، پس دوستت ندارن." },
-  { startSec: 33.63, endSec: 37.67, text: "سه تا نشونهٔ این باج‌دهی رو همین الان تو خودت چک کن." },
-  { startSec: 38.3, endSec: 41.47, text: "اولش، جذب شدن به آدم‌هایِ آسیب‌دیده؛", emphasis: true },
-  { startSec: 41.93, endSec: 45.1, text: "تا یکی آرومه و سالمه، برات جذاب نیست." },
-  { startSec: 45.63, endSec: 48.77, text: "دومش، اضطراب وقتی کمکی ازت نخوان؛", emphasis: true },
-  { startSec: 49.2, endSec: 53.03, text: "تا نتونی نقشِ مشاور بازی کنی، حس می‌کنی اضافی‌ای." },
-  { startSec: 53.67, endSec: 56.23, text: "سومش، خستگیِ وسطِ شلوغی؛", emphasis: true },
-  { startSec: 56.73, endSec: 60.9, text: "همه رو تعمیر می‌کنی، اما وقتی خودت می‌شکنی هیشکی نیست." },
-  { startSec: 61.53, endSec: 67.63, text: "عشقِ واقعی جایی شروع می‌شه که دوست داشتنت ربطی به نجات‌دادن نداشته باشه.", emphasis: true },
-  { startSec: 68.23, endSec: 71.6, text: "تو الان داری کی رو به قیمتِ خودت تعمیر می‌کنی؟", emphasis: true },
-  { startSec: 72.33, endSec: 79.71, text: "اگه برات جالب بود یه سر به پیجم بزن یا فالو کن؛ چون یادت نره..." },
-];
+/**
+ * Split a beat's voText into short readable RTL chunks and distribute
+ * timestamps proportionally by character count so voiceover and captions stay locked.
+ */
+function buildCaptionCuesFromBeats(beats: HmkScriptBeat[]): CaptionCue[] {
+  const cues: CaptionCue[] = [];
+  for (const beat of beats) {
+    const words = beat.voText.trim().split(/\s+/).filter(Boolean);
+    const chunks: string[] = [];
+    let current: string[] = [];
+    for (const w of words) {
+      current.push(w);
+      const endsPhrase = /[.,،؟!؛…]$/.test(w);
+      if (current.length >= 6 || (endsPhrase && current.length >= 3)) {
+        chunks.push(current.join(" "));
+        current = [];
+      }
+    }
+    if (current.length > 0) chunks.push(current.join(" "));
 
-const EP21_NARRATIVE_CAMERA_CUTS: CameraCut[] = [
-  NARRATIVE_CAMERA.hookLock(0, f(21.5)),
-  NARRATIVE_CAMERA.claustrophobicPressure(f(21.5), f(33.4)),
-  NARRATIVE_CAMERA.explainingPan(f(33.4), f(61.2)),
-  NARRATIVE_CAMERA.clarityRelease(f(61.2), EP21_TOTAL_FRAMES),
-];
+    const totalWeight = chunks.reduce((acc, c) => acc + Math.max(4, c.length), 0);
+    const span = Math.max(0.5, beat.endSec - beat.startSec);
+    let cursor = beat.startSec;
+    chunks.forEach((text, idx) => {
+      const share = (Math.max(4, text.length) / totalWeight) * span;
+      const endSec = idx === chunks.length - 1 ? beat.endSec : cursor + share;
+      cues.push({
+        startSec: Number(cursor.toFixed(2)),
+        endSec: Number(Math.max(cursor + 0.35, endSec - 0.04).toFixed(2)),
+        text,
+        emphasis: beat.id === "hook" || beat.id === "sign2" || beat.id === "reframe",
+      });
+      cursor = endSec;
+    });
+  }
+  return cues;
+}
 
-// Character moves across the screen so heart light illuminates the dark gray room & HUD elements
+export const EP21_CAPTION_CUES: CaptionCue[] = buildCaptionCuesFromBeats(
+  HMK_LOCKED_SCRIPT.beats
+);
+
+const getBeatAtSec = (sec: number): HmkScriptBeat => {
+  return (
+    HMK_LOCKED_SCRIPT.beats.find((b) => sec >= b.startSec && sec < b.endSec) ??
+    HMK_LOCKED_SCRIPT.beats[HMK_LOCKED_SCRIPT.beats.length - 1]
+  );
+};
+
+const EP21_NARRATIVE_CAMERA_CUTS: CameraCut[] = (() => {
+  const hook = HMK_LOCKED_SCRIPT.beats[0];
+  const sign1 = HMK_LOCKED_SCRIPT.beats[1];
+  const sign2 = HMK_LOCKED_SCRIPT.beats[2];
+  const sign3 = HMK_LOCKED_SCRIPT.beats[3];
+  const reframe = HMK_LOCKED_SCRIPT.beats[4];
+  return [
+    NARRATIVE_CAMERA.hookLock(f(hook.startSec), f(sign1.startSec)),
+    NARRATIVE_CAMERA.explainingPan(f(sign1.startSec), f(sign2.startSec)),
+    NARRATIVE_CAMERA.claustrophobicPressure(f(sign2.startSec), f(sign3.endSec)),
+    NARRATIVE_CAMERA.clarityRelease(f(reframe.startSec), EP21_TOTAL_FRAMES),
+  ];
+})();
+
 const EP21_ACTOR_KEYFRAMES: ActorV2Keyframe[] = [
-  { frame: 0, emotion: "anxious", stageX: 0, stageY: 0, facingDeg: 0, handPose: "closed", heartGlow: 1.0 },
-  { frame: f(8.23), emotion: "anxious", stageX: 0, stageY: 0, facingDeg: -8, handPose: "temple", heartGlow: 1.0 },
-  { frame: f(21.83), emotion: "explaining", stageX: -145, stageY: -8, facingDeg: 14, handPose: "open", heartGlow: 1.0 },
-  { frame: f(33.63), emotion: "explaining", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 0.96 },
-  { frame: f(38.3), emotion: "clarity", stageX: 150, stageY: 0, facingDeg: -14, handPose: "reach", heartGlow: 1.0 },
-  { frame: f(45.63), emotion: "clarity", stageX: -150, stageY: 0, facingDeg: 14, handPose: "reach", heartGlow: 1.0 },
-  { frame: f(53.67), emotion: "clarity", stageX: 150, stageY: 0, facingDeg: -14, handPose: "reach", heartGlow: 1.0 },
-  { frame: f(61.53), emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "reach", heartGlow: 1.0 },
-  { frame: f(72.33), emotion: "neutral", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 0.95 },
+  { frame: f(0), emotion: "anxious", stageX: 0, stageY: 0, facingDeg: 0, handPose: "closed", heartGlow: 0.95 },
+  { frame: f(4), emotion: "explaining", stageX: -85, stageY: 0, facingDeg: 10, handPose: "open", heartGlow: 0.92 },
+  { frame: f(14), emotion: "anxious", stageX: 90, stageY: -6, facingDeg: -10, handPose: "temple", heartGlow: 1.0 },
+  { frame: f(28), emotion: "explaining", stageX: -70, stageY: 4, facingDeg: 8, handPose: "reach", heartGlow: 0.72 },
+  { frame: f(40), emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 1.0 },
+  { frame: EP21_TOTAL_FRAMES, emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 0.95 },
 ];
 
 function getInterpolatedStagePos(frame: number): { x: number; y: number; color: string } {
@@ -72,288 +113,204 @@ function getInterpolatedStagePos(frame: number): { x: number; y: number; color: 
       break;
     }
   }
-  const color = frame < f(21.83) ? "239, 68, 68" : frame < f(38.3) ? "245, 158, 11" : "251, 191, 36";
+  const sec = frame / EP21_FPS;
+  const beat = getBeatAtSec(sec);
+  const color =
+    beat.emotion === "anxiety" || beat.emotion === "anger"
+      ? "249, 115, 22"
+      : beat.emotion === "depression" || beat.emotion === "despair"
+      ? "59, 130, 246"
+      : "251, 191, 36";
   return { x, y, color };
 }
 
-interface PopItemDef {
-  id: number;
-  badge: string;
-  title: string;
-  subtitle: string;
-  shortLabel: string;
-  popStart: number;
-  holdEnd: number;
-  dockEnd: number;
-}
-
-const POP_ITEMS: PopItemDef[] = [
-  {
-    id: 1,
-    badge: "نشونهٔ ۱ از ۳",
-    title: "جذب به آدم‌هایِ آسیب‌دیده",
-    subtitle: "تا یکی آرومه و سالمه، برات جذاب نیست",
-    shortLabel: "۱. جذب به آسیب‌دیده‌ها",
-    popStart: f(38.2),
-    holdEnd: f(44.6),
-    dockEnd: f(45.5),
-  },
-  {
-    id: 2,
-    badge: "نشونهٔ ۲ از ۳",
-    title: "اضطرابِ بی‌مشتری موندن",
-    subtitle: "تا نتونی نقشِ مشاور بازی کنی، حس می‌کنی اضافی‌ای",
-    shortLabel: "۲. اضطرابِ مشاور نبودن",
-    popStart: f(45.6),
-    holdEnd: f(52.5),
-    dockEnd: f(53.5),
-  },
-  {
-    id: 3,
-    badge: "نشونهٔ ۳ از ۳",
-    title: "خستگیِ وسطِ شلوغی",
-    subtitle: "همه رو تعمیر می‌کنی، اما وقتی خودت می‌شکنی هیشکی نیست",
-    shortLabel: "۳. خستگیِ وسطِ شلوغی",
-    popStart: f(53.6),
-    holdEnd: f(60.2),
-    dockEnd: f(61.2),
-  },
-];
-
-const CentralBoldHook: React.FC<{ frame: number }> = ({ frame }) => {
-  const start = f(0.03);
-  const end = f(21.23);
-  if (frame < start || frame > end) return null;
-  const opacity = interpolate(frame, [start, start + 10, end - 10, end], [0, 1, 1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const scale = interpolate(frame, [start, start + 12], [0.92, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: 235,
-        left: 90,
-        width: 900,
-        padding: "22px 28px",
-        borderRadius: 24,
-        background: "rgba(18, 21, 28, 0.88)",
-        border: "2px solid rgba(239, 68, 68, 0.72)",
-        boxShadow: "0 20px 50px rgba(239, 68, 68, 0.22)",
-        opacity,
-        transform: `scale(${scale})`,
-        direction: "rtl",
-        textAlign: "center",
-        fontFamily: HMK_V2_FONT,
-        pointerEvents: "none",
-      }}
-    >
-      <div style={{ fontSize: 38, fontWeight: 900, color: "#F8FAFC", marginBottom: 6 }}>
-        تلهٔ <span style={{ color: "#EF4444" }}>باج‌دهی</span> به ناجی‌بازی
-      </div>
-      <div style={{ fontSize: 24, fontWeight: 600, color: "#CBD5E1" }}>
-        مهربونی نیست؛ اعتیاد به تعمیرکردنِ آدم‌هاست
-      </div>
-    </div>
+const ThemeMinimalChecklist: React.FC<{ frame: number }> = ({ frame }) => {
+  if (!HMK_THEME.clShow) return null;
+  const sec = frame / EP21_FPS;
+  const signs = HMK_LOCKED_SCRIPT.beats.filter(
+    (b) => b.id === "sign1" || b.id === "sign2" || b.id === "sign3"
   );
-};
+  const showStart = f(signs[0]?.startSec ?? 4) - 8;
+  const showEnd = f(HMK_LOCKED_SCRIPT.durationSec) - 10;
+  if (frame < showStart || frame > showEnd) return null;
 
-const ReframeIlluminatedCard: React.FC<{ frame: number; heartX: number; heartY: number }> = ({
-  frame,
-  heartX,
-  heartY,
-}) => {
-  const start = f(21.83);
-  const end = f(32.93);
-  if (frame < start || frame > end) return null;
-  const opacity = interpolate(frame, [start, start + 10, end - 10, end], [0, 1, 1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const dist = Math.hypot(heartX - 310, heartY - 400);
-  const glowStrength = Math.max(0.25, Math.min(1, 1 - (dist - 200) / 500));
+  const opacity = interpolate(
+    frame,
+    [showStart, showStart + 12, showEnd - 12, showEnd],
+    [0, 1, 1, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+
+  const accentRgb = hexToRgbString(HMK_THEME.cardAccent);
+  const alpha = Math.max(0.18, Math.min(0.9, HMK_THEME.cardAlpha / 100));
+
   return (
     <div
       style={{
         position: "absolute",
-        top: 290,
-        left: 70,
-        width: 490,
-        padding: "22px 26px",
-        borderRadius: 22,
-        background: "rgba(17, 20, 27, 0.9)",
-        border: `2px solid rgba(245, 158, 11, ${0.4 + 0.55 * glowStrength})`,
-        boxShadow: `0 18px 45px rgba(245, 158, 11, ${0.15 + 0.25 * glowStrength})`,
+        left: HMK_THEME.cl.x,
+        top: HMK_THEME.cl.y,
+        width: 445,
+        padding: HMK_THEME.clStyle === "minimal" ? "14px 18px" : "18px 22px",
+        borderRadius: 18,
+        background:
+          HMK_THEME.clStyle === "minimal"
+            ? `rgba(7, 18, 16, ${Math.min(0.55, alpha)})`
+            : `rgba(14, 18, 24, ${Math.max(0.75, alpha)})`,
+        border:
+          HMK_THEME.clStyle === "minimal"
+            ? `1px solid rgba(${accentRgb}, 0.35)`
+            : `1.5px solid rgba(${accentRgb}, 0.65)`,
+        backdropFilter: "blur(10px)",
         opacity,
         direction: "rtl",
         textAlign: "right",
         fontFamily: HMK_V2_FONT,
         pointerEvents: "none",
+        zIndex: 25,
       }}
     >
-      <div style={{ fontSize: 30, fontWeight: 900, color: "#FBBF24", marginBottom: 8 }}>
-        ترس از بی‌ارزش شدن
+      <div
+        style={{
+          fontSize: 20,
+          fontWeight: 800,
+          color: HMK_THEME.cardAccent,
+          marginBottom: 8,
+        }}
+      >
+        ۳ نشونه سرگرمی به جای مواجهه
       </div>
-      <div style={{ fontSize: 22, fontWeight: 500, color: "#E2E8F0", lineHeight: 1.45 }}>
-        فکر می‌کنی اگه محتاجت نباشن، دوستت ندارن.
-      </div>
+      {signs.map((item) => {
+        const active = sec >= item.startSec && sec < item.endSec;
+        const done = sec >= item.endSec;
+        return (
+          <div
+            key={item.id}
+            style={{
+              fontSize: active ? 20 : 17,
+              fontWeight: active || done ? 800 : 500,
+              color: active
+                ? "#FFFFFF"
+                : done
+                ? HMK_THEME.cardAccent
+                : "rgba(226, 232, 240, 0.42)",
+              padding: "4px 0",
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <span>{done ? "✓" : active ? "●" : "○"}</span>
+            <span style={{ lineHeight: 1.35 }}>{item.subtitle}</span>
+          </div>
+        );
+      })}
     </div>
   );
 };
 
-const PopOutAndCornerDockChecklist: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
-  const boxShowStart = f(33.63);
-  const boxHideEnd = f(61.4);
-  if (frame < boxShowStart || frame > boxHideEnd) return null;
+const ThemeSpotlightCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
+  const sec = frame / EP21_FPS;
+  const beat = getBeatAtSec(sec);
+  if (beat.id === "reframe") return null;
 
-  const boxOpacity = interpolate(frame, [boxShowStart, boxShowStart + 10, boxHideEnd - 10, boxHideEnd], [0, 1, 1, 0], {
+  const enterFrame = f(beat.startSec);
+  const exitFrame = f(beat.endSec);
+  const enter = spring({
+    frame: Math.max(0, frame - enterFrame),
+    fps,
+    config: { damping: 16, stiffness: 130 },
+  });
+  const fadeOut = interpolate(frame, [exitFrame - 10, exitFrame], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-
-  const activeItem = POP_ITEMS.find((it) => frame >= it.popStart && frame <= it.dockEnd);
-  const isPopped = Boolean(activeItem);
+  const opacity = Math.min(enter, fadeOut);
+  const accentRgb = hexToRgbString(HMK_THEME.cardAccent);
+  const alpha = Math.max(0.22, Math.min(0.88, HMK_THEME.cardAlpha / 100));
 
   return (
-    <AbsoluteFill style={{ pointerEvents: "none" }}>
+    <div
+      style={{
+        position: "absolute",
+        left: HMK_THEME.sp.x,
+        top: HMK_THEME.sp.y,
+        width: HMK_THEME.spWidth,
+        padding: "18px 24px",
+        borderRadius: 22,
+        background: `rgba(7, 18, 16, ${Math.min(0.72, alpha + 0.18)})`,
+        border: `1.5px solid rgba(${accentRgb}, 0.55)`,
+        boxShadow: `0 18px 46px rgba(0, 0, 0, 0.45), 0 0 28px rgba(${accentRgb}, 0.16)`,
+        backdropFilter: "blur(14px)",
+        opacity,
+        transform: `translateY(${interpolate(enter, [0, 1], [18, 0])}px)`,
+        direction: "rtl",
+        textAlign: "right",
+        fontFamily: HMK_V2_FONT,
+        pointerEvents: "none",
+        zIndex: 30,
+      }}
+    >
       <div
         style={{
-          position: "absolute",
-          top: 205,
-          right: 56,
-          width: 430,
-          padding: "16px 20px",
-          borderRadius: 20,
-          background: "rgba(14, 17, 23, 0.9)",
-          border: isPopped ? "2px solid rgba(251, 191, 36, 0.85)" : "1.5px solid rgba(148, 163, 184, 0.28)",
-          boxShadow: isPopped ? "0 14px 36px rgba(251, 191, 36, 0.22)" : "0 10px 26px rgba(0, 0, 0, 0.5)",
-          transform: `scale(${isPopped ? 1.05 : 1.0})`,
-          transformOrigin: "top right",
-          opacity: boxOpacity,
-          direction: "rtl",
-          fontFamily: HMK_V2_FONT,
+          fontSize: 19,
+          fontWeight: 800,
+          color: HMK_THEME.cardAccent,
+          marginBottom: 4,
         }}
       >
-        <div style={{ fontSize: 21, fontWeight: 800, color: "#FBBF24", marginBottom: 8 }}>
-          سه نشونهٔ تلهٔ ناجی‌بازی
-        </div>
-        {POP_ITEMS.map((item) => {
-          const docked = frame >= item.dockEnd;
-          const active = frame >= item.popStart && frame < item.dockEnd;
-          return (
-            <div
-              key={item.id}
-              style={{
-                fontSize: 19,
-                fontWeight: active || docked ? 700 : 500,
-                color: docked ? "#E2E8F0" : active ? "#FDE68A" : "rgba(148,163,184,0.45)",
-                padding: "4px 0",
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-              }}
-            >
-              <span>{docked ? "✓" : active ? "●" : "○"}</span>
-              <span>{item.shortLabel}</span>
-            </div>
-          );
-        })}
+        {beat.title}
       </div>
-
-      {activeItem && (() => {
-        const enter = spring({
-          frame: frame - activeItem.popStart,
-          fps,
-          config: { damping: 14, stiffness: 140 },
-        });
-        const dockP = frame > activeItem.holdEnd
-          ? interpolate(frame, [activeItem.holdEnd, activeItem.dockEnd], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
-          : 0;
-        const cardScale = interpolate(dockP, [0, 1], [enter, 0.45]);
-        const cardY = interpolate(dockP, [0, 1], [1095, 250]);
-        const cardX = interpolate(dockP, [0, 1], [0, 240]);
-        const cardOpacity = interpolate(dockP, [0, 0.7, 1], [1, 0.8, 0]);
-        return (
-          <div
-            style={{
-              position: "absolute",
-              top: cardY,
-              left: 90 + cardX,
-              width: 900,
-              padding: "26px 32px",
-              borderRadius: 26,
-              background: "rgba(15, 18, 24, 0.95)",
-              border: "2px solid rgba(251, 191, 36, 0.82)",
-              boxShadow: "0 22px 54px rgba(0, 0, 0, 0.68)",
-              transform: `scale(${cardScale})`,
-              opacity: cardOpacity,
-              direction: "rtl",
-              textAlign: "right",
-              fontFamily: HMK_V2_FONT,
-            }}
-          >
-            <div style={{ fontSize: 21, fontWeight: 700, color: "#FBBF24", marginBottom: 6 }}>
-              {activeItem.badge}
-            </div>
-            <div style={{ fontSize: 36, fontWeight: 900, color: "#F8FAFC", marginBottom: 6 }}>
-              {activeItem.title}
-            </div>
-            <div style={{ fontSize: 26, fontWeight: 500, color: "#CBD5E1", lineHeight: 1.4 }}>
-              {activeItem.subtitle}
-            </div>
-          </div>
-        );
-      })()}
-    </AbsoluteFill>
+      <div
+        style={{
+          fontSize: 28,
+          fontWeight: 900,
+          color: "#F8FAFC",
+          lineHeight: 1.38,
+        }}
+      >
+        {beat.subtitle}
+      </div>
+    </div>
   );
 };
 
 export const Ep21_SaviorComplex: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const sec = frame / fps;
+  const activeBeat = getBeatAtSec(sec);
   const pos = getInterpolatedStagePos(frame);
   const heartX = 540 + pos.x;
   const heartY = 760 + pos.y;
 
-  const rescuerStart = f(68.0);
-  const rescuerEnd = f(72.1);
+  const reframeBeat =
+    HMK_LOCKED_SCRIPT.beats.find((b) => b.id === "reframe") ??
+    HMK_LOCKED_SCRIPT.beats[HMK_LOCKED_SCRIPT.beats.length - 1];
+  const rescuerStart = f(reframeBeat.startSec);
+  const rescuerEnd = f(reframeBeat.endSec);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#080A0F" }}>
+    <AbsoluteFill style={{ backgroundColor: HMK_THEME.bgColor }}>
       <style>{HMK_V2_FONT_CSS}</style>
 
       <HmkSceneStageV2
         cameraCuts={EP21_NARRATIVE_CAMERA_CUTS}
         actorKeyframes={EP21_ACTOR_KEYFRAMES}
         cameraMode="gentle_drift"
-        showCompassBackdrop
+        showCompassBackdrop={HMK_THEME.compassShow}
       >
-        {/* Darker & grayer room atmosphere */}
+        {/* Dynamic emotion-colored heart-light cast onto locked dark-emerald room */}
         <AbsoluteFill
           style={{
-            background:
-              "radial-gradient(circle at 50% 42%, rgba(28, 32, 40, 0.42) 0%, rgba(10, 12, 16, 0.82) 72%, rgba(6, 7, 10, 0.94) 100%)",
+            background: `radial-gradient(circle 480px at ${heartX}px ${heartY}px, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(${pos.color}, ${(HMK_THEME.glowStrength / 100) * 0.4}) 44%, rgba(0, 0, 0, 0) 78%)`,
             pointerEvents: "none",
           }}
         />
 
-        {/* Dynamic heart-light cast onto the dark gray room & nearby elements */}
-        <AbsoluteFill
-          style={{
-            background: `radial-gradient(circle 460px at ${heartX}px ${heartY}px, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${(HMK_THEME.glowStrength / 100) * 0.35}) 42%, rgba(0, 0, 0, 0) 78%)`,
-            pointerEvents: "none",
-          }}
-        />
+        <HmkBrandSignatureHook heartCenterY={760} />
 
-        <HmkBrandSignatureHook
-          heartCenterY={760}
-        />
-
-        {/* [L-015] Centered Hero Character with bold central heart & stage movement */}
+        {/* Centered Hero Character synced to locked HMK_THEME */}
         <div
           style={{
             position: "absolute",
@@ -370,7 +327,17 @@ export const Ep21_SaviorComplex: React.FC = () => {
           />
         </div>
 
-        {/* Bold central heart core reinforcement */}
+        {/* Non-verbal SVG visual metaphor above character head */}
+        <HmkVisualMetaphor
+          symbol={activeBeat.visualSymbol}
+          x={420 + pos.x * 0.4}
+          y={148}
+          color={HMK_THEME.cardAccent}
+          size={92}
+          enterFrame={f(activeBeat.startSec)}
+        />
+
+        {/* Emotion-driven central heart core reinforcement */}
         <div
           style={{
             position: "absolute",
@@ -384,21 +351,19 @@ export const Ep21_SaviorComplex: React.FC = () => {
           }}
         />
 
-        <CentralBoldHook frame={frame} />
-        <ReframeIlluminatedCard frame={frame} heartX={heartX} heartY={heartY} />
-        <PopOutAndCornerDockChecklist frame={frame} fps={fps} />
+        <ThemeMinimalChecklist frame={frame} />
+        <ThemeSpotlightCard frame={frame} fps={fps} />
 
         <HmkTherapeuticRescuer
           startFrame={rescuerStart}
           endFrame={rescuerEnd}
           top={1075}
-          question="تو الان داری کی رو به قیمتِ خودت تعمیر می‌کنی؟"
+          question="الان اگر به حس اضطراب بدنت توجه کنی، بهت چیو نشون میده؟"
         />
 
         <HmkCaptionTrack
           cues={EP21_CAPTION_CUES}
           audioEnvelope={envData}
-          bottomOffsetPx={370}
         />
 
         <HmkBrandBadgeV2
