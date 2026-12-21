@@ -1,3 +1,4 @@
+import { HMK_THEME, hexToRgbString } from "./hmkThemeConfig";
 import React from "react";
 import { AbsoluteFill, Composition, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { ActorV2Keyframe, HmkActorRigV2 } from "./HmkActorRigV2";
@@ -343,7 +344,7 @@ export const Ep21_SaviorComplex: React.FC = () => {
         {/* Dynamic heart-light cast onto the dark gray room & nearby elements */}
         <AbsoluteFill
           style={{
-            background: `radial-gradient(circle 460px at ${heartX}px ${heartY}px, rgba(${pos.color}, 0.28) 0%, rgba(${pos.color}, 0.10) 42%, rgba(0, 0, 0, 0) 78%)`,
+            background: `radial-gradient(circle 460px at ${heartX}px ${heartY}px, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${(HMK_THEME.glowStrength / 100) * 0.35}) 42%, rgba(0, 0, 0, 0) 78%)`,
             pointerEvents: "none",
           }}
         />
@@ -356,9 +357,9 @@ export const Ep21_SaviorComplex: React.FC = () => {
         <div
           style={{
             position: "absolute",
-            left: 140,
-            top: 233,
-            transform: "scale(0.78)",
+            left: HMK_THEME.ch.x,
+            top: HMK_THEME.ch.y,
+            transform: `scale(${HMK_THEME.charScale})`,
             transformOrigin: "top left",
             pointerEvents: "none",
           }}
