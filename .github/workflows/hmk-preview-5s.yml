@@ -28,6 +28,14 @@ jobs:
           npm install --no-audit --no-fund --legacy-peer-deps
           npx tsc -p tsconfig.json --noEmit
 
+      - name: Fetch Vazirmatn Persian fonts
+        run: |
+          mkdir -p public/fonts
+          curl -fsSL -o public/fonts/Vazirmatn-Regular.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Regular.woff2"
+          curl -fsSL -o public/fonts/Vazirmatn-Bold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Bold.woff2"
+          curl -fsSL -o public/fonts/Vazirmatn-ExtraBold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-ExtraBold.woff2"
+          ls -lh public/fonts/
+
       - name: Render 5s mid clip + 2 QA stills
         env:
           START_F: ${{ inputs.start_frame }}
