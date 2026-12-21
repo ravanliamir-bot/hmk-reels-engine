@@ -222,10 +222,16 @@ jobs:
           npx remotion render src/index.ts "$COMP_ID" "out/${EPISODE_ID}_raw.mp4" \
             --muted --concurrency=4 --codec=h264
 
+          AUDIO_DUR=$(cat out/audio_duration.txt)
+          VID_DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "out/${EPISODE_ID}_raw.mp4")
+          echo "Mux check: raw_vid=${VID_DUR}s audio=${AUDIO_DUR}s"
+          ATEMPO_FILTER=$(python3 -c "a=float('${AUDIO_DUR}'); v=float('${VID_DUR}'); target=max(1.0, v-0.3); r=a/target; print(f'atempo={min(1.5, r):.4f}' if r>1.005 else 'anull')")
+          echo "Applying audio filter: ${ATEMPO_FILTER}"
           ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav \
+            -filter:a "${ATEMPO_FILTER}" \
             -c:v libx264 -preset fast -crf 22 -pix_fmt yuv420p \
             -c:a aac -b:a 160k -ar 48000 \
-            -shortest -movflags +faststart \
+            -movflags +faststart \
             "out/${EPISODE_ID}_ig.mp4"
 
           ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name -of default=noprint_wrappers=1 "out/${EPISODE_ID}_ig.mp4" > out/qa_report.txt
