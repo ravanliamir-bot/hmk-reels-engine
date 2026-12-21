@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   AbsoluteFill,
   Composition,
@@ -22,12 +22,28 @@ import envData from "./ep21_savior_env.json";
 export const EP21_FPS = 30;
 export const EP21_TOTAL_FRAMES = Math.round(HMK_LOCKED_SCRIPT.durationSec * EP21_FPS);
 
+export interface HmkAlignedBeatTiming {
+  beatIndex: number;
+  startSec: number;
+  endSec: number;
+  text: string;
+}
+
+export interface HmkAlignedData {
+  mode?: string;
+  audioDurationSec?: number;
+  whisperWordCount?: number;
+  beatTimings?: HmkAlignedBeatTiming[];
+  captionCues?: CaptionCue[];
+  envEnvelope?: number[];
+}
+
+export interface Ep21Props {
+  alignedData?: HmkAlignedData;
+}
+
 const f = (sec: number) => Math.round(sec * EP21_FPS);
 
-/**
- * Split a beat's voText into short readable RTL chunks and distribute
- * timestamps proportionally by character count so voiceover and captions stay locked.
- */
 function buildCaptionCuesFromBeats(beats: HmkScriptBeat[]): CaptionCue[] {
   const cues: CaptionCue[] = [];
   for (const beat of beats) {
@@ -37,7 +53,7 @@ function buildCaptionCuesFromBeats(beats: HmkScriptBeat[]): CaptionCue[] {
     for (const w of words) {
       current.push(w);
       const endsPhrase = /[.,،؟!؛…]$/.test(w);
-      if (current.length >= 6 || (endsPhrase && current.length >= 3)) {
+      if (current.length >= 5 || (endsPhrase && current.length >= 2)) {
         chunks.push(current.join(" "));
         current = [];
       }
@@ -52,7 +68,7 @@ function buildCaptionCuesFromBeats(beats: HmkScriptBeat[]): CaptionCue[] {
       const endSec = idx === chunks.length - 1 ? beat.endSec : cursor + share;
       cues.push({
         startSec: Number(cursor.toFixed(2)),
-        endSec: Number(Math.max(cursor + 0.35, endSec - 0.04).toFixed(2)),
+        endSec: Number(Math.max(cursor + 0.30, endSec - 0.03).toFixed(2)),
         text,
         emphasis: beat.id === "hook" || beat.id === "sign2" || beat.id === "reframe",
       });
@@ -62,46 +78,67 @@ function buildCaptionCuesFromBeats(beats: HmkScriptBeat[]): CaptionCue[] {
   return cues;
 }
 
-export const EP21_CAPTION_CUES: CaptionCue[] = buildCaptionCuesFromBeats(
-  HMK_LOCKED_SCRIPT.beats
-);
+function resolveBeats(alignedData?: HmkAlignedData): HmkScriptBeat[] {
+  const timings = alignedData?.beatTimings;
+  if (!timings || timings.length === 0) return HMK_LOCKED_SCRIPT.beats;
+  return HMK_LOCKED_SCRIPT.beats.map((beat, idx) => {
+    const match = timings.find((t) => t.beatIndex === idx);
+    if (!match) return beat;
+    return {
+      ...beat,
+      startSec: match.startSec,
+      endSec: Math.max(match.startSec + 0.5, match.endSec),
+    };
+  });
+}
 
-const getBeatAtSec = (sec: number): HmkScriptBeat => {
+const getBeatAtSec = (beats: HmkScriptBeat[], sec: number): HmkScriptBeat => {
   return (
-    HMK_LOCKED_SCRIPT.beats.find((b) => sec >= b.startSec && sec < b.endSec) ??
-    HMK_LOCKED_SCRIPT.beats[HMK_LOCKED_SCRIPT.beats.length - 1]
+    beats.find((b) => sec >= b.startSec && sec < b.endSec) ??
+    beats[beats.length - 1]
   );
 };
 
-const EP21_NARRATIVE_CAMERA_CUTS: CameraCut[] = (() => {
-  const hook = HMK_LOCKED_SCRIPT.beats[0];
-  const sign1 = HMK_LOCKED_SCRIPT.beats[1];
-  const sign2 = HMK_LOCKED_SCRIPT.beats[2];
-  const sign3 = HMK_LOCKED_SCRIPT.beats[3];
-  const reframe = HMK_LOCKED_SCRIPT.beats[4];
+function buildCameraCuts(beats: HmkScriptBeat[], totalFrames: number): CameraCut[] {
+  const hook = beats[0];
+  const sign1 = beats[1] ?? hook;
+  const sign2 = beats[2] ?? sign1;
+  const sign3 = beats[3] ?? sign2;
+  const reframe = beats[4] ?? sign3;
   return [
     NARRATIVE_CAMERA.hookLock(f(hook.startSec), f(sign1.startSec)),
     NARRATIVE_CAMERA.explainingPan(f(sign1.startSec), f(sign2.startSec)),
     NARRATIVE_CAMERA.claustrophobicPressure(f(sign2.startSec), f(sign3.endSec)),
-    NARRATIVE_CAMERA.clarityRelease(f(reframe.startSec), EP21_TOTAL_FRAMES),
+    NARRATIVE_CAMERA.clarityRelease(f(reframe.startSec), totalFrames),
   ];
-})();
+}
 
-const EP21_ACTOR_KEYFRAMES: ActorV2Keyframe[] = [
-  { frame: f(0), emotion: "anxious", stageX: 0, stageY: 0, facingDeg: 0, handPose: "closed", heartGlow: 0.95 },
-  { frame: f(4), emotion: "explaining", stageX: -85, stageY: 0, facingDeg: 10, handPose: "open", heartGlow: 0.92 },
-  { frame: f(14), emotion: "anxious", stageX: 90, stageY: -6, facingDeg: -10, handPose: "temple", heartGlow: 1.0 },
-  { frame: f(28), emotion: "explaining", stageX: -70, stageY: 4, facingDeg: 8, handPose: "reach", heartGlow: 0.72 },
-  { frame: f(40), emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 1.0 },
-  { frame: EP21_TOTAL_FRAMES, emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 0.95 },
-];
+function buildActorKeyframes(beats: HmkScriptBeat[], totalFrames: number): ActorV2Keyframe[] {
+  const s0 = f(beats[0]?.startSec ?? 0);
+  const s1 = f(beats[1]?.startSec ?? 8);
+  const s2 = f(beats[2]?.startSec ?? 18);
+  const s3 = f(beats[3]?.startSec ?? 30);
+  const s4 = f(beats[4]?.startSec ?? 40);
+  return [
+    { frame: s0, emotion: "anxious", stageX: 0, stageY: 0, facingDeg: 0, handPose: "closed", heartGlow: 0.95 },
+    { frame: Math.max(s0 + 1, s1), emotion: "explaining", stageX: -85, stageY: 0, facingDeg: 10, handPose: "open", heartGlow: 0.92 },
+    { frame: Math.max(s1 + 1, s2), emotion: "anxious", stageX: 90, stageY: -6, facingDeg: -10, handPose: "temple", heartGlow: 1.0 },
+    { frame: Math.max(s2 + 1, s3), emotion: "explaining", stageX: -70, stageY: 4, facingDeg: 8, handPose: "reach", heartGlow: 0.72 },
+    { frame: Math.max(s3 + 1, s4), emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 1.0 },
+    { frame: Math.max(s4 + 1, totalFrames), emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 0.95 },
+  ];
+}
 
-function getInterpolatedStagePos(frame: number): { x: number; y: number; color: string } {
+function getInterpolatedStagePos(
+  frame: number,
+  keyframes: ActorV2Keyframe[],
+  beats: HmkScriptBeat[]
+): { x: number; y: number; color: string } {
   let x = 0;
   let y = 0;
-  for (let i = 0; i < EP21_ACTOR_KEYFRAMES.length - 1; i++) {
-    const a = EP21_ACTOR_KEYFRAMES[i];
-    const b = EP21_ACTOR_KEYFRAMES[i + 1];
+  for (let i = 0; i < keyframes.length - 1; i++) {
+    const a = keyframes[i];
+    const b = keyframes[i + 1];
     if (frame >= a.frame && frame <= b.frame) {
       const p = interpolate(frame, [a.frame, b.frame], [0, 1], {
         easing: Easing.inOut(Easing.cubic),
@@ -114,7 +151,7 @@ function getInterpolatedStagePos(frame: number): { x: number; y: number; color: 
     }
   }
   const sec = frame / EP21_FPS;
-  const beat = getBeatAtSec(sec);
+  const beat = getBeatAtSec(beats, sec);
   const color =
     beat.emotion === "anxiety" || beat.emotion === "anger"
       ? "249, 115, 22"
@@ -124,19 +161,23 @@ function getInterpolatedStagePos(frame: number): { x: number; y: number; color: 
   return { x, y, color };
 }
 
-const ThemeMinimalChecklist: React.FC<{ frame: number }> = ({ frame }) => {
+const ThemeMinimalChecklist: React.FC<{
+  frame: number;
+  beats: HmkScriptBeat[];
+  totalFrames: number;
+}> = ({ frame, beats, totalFrames }) => {
   if (!HMK_THEME.clShow) return null;
   const sec = frame / EP21_FPS;
-  const signs = HMK_LOCKED_SCRIPT.beats.filter(
+  const signs = beats.filter(
     (b) => b.id === "sign1" || b.id === "sign2" || b.id === "sign3"
   );
-  const showStart = f(signs[0]?.startSec ?? 4) - 8;
-  const showEnd = f(HMK_LOCKED_SCRIPT.durationSec) - 10;
+  const showStart = Math.max(0, f(signs[0]?.startSec ?? 4) - 6);
+  const showEnd = totalFrames - 10;
   if (frame < showStart || frame > showEnd) return null;
 
   const opacity = interpolate(
     frame,
-    [showStart, showStart + 12, showEnd - 12, showEnd],
+    [showStart, showStart + 10, showEnd - 12, showEnd],
     [0, 1, 1, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
@@ -209,9 +250,13 @@ const ThemeMinimalChecklist: React.FC<{ frame: number }> = ({ frame }) => {
   );
 };
 
-const ThemeSpotlightCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
+const ThemeSpotlightCard: React.FC<{
+  frame: number;
+  fps: number;
+  beats: HmkScriptBeat[];
+}> = ({ frame, fps, beats }) => {
   const sec = frame / EP21_FPS;
-  const beat = getBeatAtSec(sec);
+  const beat = getBeatAtSec(beats, sec);
   if (beat.id === "reframe") return null;
 
   const enterFrame = f(beat.startSec);
@@ -227,7 +272,6 @@ const ThemeSpotlightCard: React.FC<{ frame: number; fps: number }> = ({ frame, f
   });
   const opacity = Math.min(enter, fadeOut);
   const accentRgb = hexToRgbString(HMK_THEME.cardAccent);
-  const alpha = Math.max(0.22, Math.min(0.88, HMK_THEME.cardAlpha / 100));
 
   return (
     <div
@@ -277,32 +321,52 @@ const ThemeSpotlightCard: React.FC<{ frame: number; fps: number }> = ({ frame, f
   );
 };
 
-export const Ep21_SaviorComplex: React.FC = () => {
+export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
+
+  const beats = useMemo(() => resolveBeats(alignedData), [alignedData]);
+  const captionCues = useMemo<CaptionCue[]>(
+    () =>
+      alignedData?.captionCues && alignedData.captionCues.length > 0
+        ? alignedData.captionCues
+        : buildCaptionCuesFromBeats(beats),
+    [alignedData, beats]
+  );
+  const cameraCuts = useMemo(
+    () => buildCameraCuts(beats, durationInFrames),
+    [beats, durationInFrames]
+  );
+  const actorKeyframes = useMemo(
+    () => buildActorKeyframes(beats, durationInFrames),
+    [beats, durationInFrames]
+  );
+  const liveEnvelope =
+    alignedData?.envEnvelope && alignedData.envEnvelope.length > 0
+      ? alignedData.envEnvelope
+      : envData;
+
   const sec = frame / fps;
-  const activeBeat = getBeatAtSec(sec);
-  const pos = getInterpolatedStagePos(frame);
+  const activeBeat = getBeatAtSec(beats, sec);
+  const pos = getInterpolatedStagePos(frame, actorKeyframes, beats);
   const heartX = 540 + pos.x;
   const heartY = 760 + pos.y;
 
   const reframeBeat =
-    HMK_LOCKED_SCRIPT.beats.find((b) => b.id === "reframe") ??
-    HMK_LOCKED_SCRIPT.beats[HMK_LOCKED_SCRIPT.beats.length - 1];
+    beats.find((b) => b.id === "reframe") ?? beats[beats.length - 1];
   const rescuerStart = f(reframeBeat.startSec);
-  const rescuerEnd = f(reframeBeat.endSec);
+  const rescuerEnd = Math.min(durationInFrames, f(reframeBeat.endSec));
 
   return (
     <AbsoluteFill style={{ backgroundColor: HMK_THEME.bgColor }}>
       <style>{HMK_V2_FONT_CSS}</style>
 
       <HmkSceneStageV2
-        cameraCuts={EP21_NARRATIVE_CAMERA_CUTS}
-        actorKeyframes={EP21_ACTOR_KEYFRAMES}
+        cameraCuts={cameraCuts}
+        actorKeyframes={actorKeyframes}
         cameraMode="gentle_drift"
         showCompassBackdrop={HMK_THEME.compassShow}
       >
-        {/* Dynamic emotion-colored heart-light cast onto locked dark-emerald room */}
         <AbsoluteFill
           style={{
             background: `radial-gradient(circle 480px at ${heartX}px ${heartY}px, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(${pos.color}, ${(HMK_THEME.glowStrength / 100) * 0.4}) 44%, rgba(0, 0, 0, 0) 78%)`,
@@ -312,7 +376,6 @@ export const Ep21_SaviorComplex: React.FC = () => {
 
         <HmkBrandSignatureHook heartCenterY={760} />
 
-        {/* Centered Hero Character synced to locked HMK_THEME */}
         <div
           style={{
             position: "absolute",
@@ -324,12 +387,11 @@ export const Ep21_SaviorComplex: React.FC = () => {
           }}
         >
           <HmkActorRigV2
-            keyframes={EP21_ACTOR_KEYFRAMES}
-            audioEnvelope={envData}
+            keyframes={actorKeyframes}
+            audioEnvelope={liveEnvelope}
           />
         </div>
 
-        {/* Non-verbal SVG visual metaphor above character head */}
         <HmkVisualMetaphor
           symbol={activeBeat.visualSymbol}
           x={420 + pos.x * 0.4}
@@ -339,7 +401,6 @@ export const Ep21_SaviorComplex: React.FC = () => {
           enterFrame={f(activeBeat.startSec)}
         />
 
-        {/* Emotion-driven central heart core reinforcement */}
         <div
           style={{
             position: "absolute",
@@ -353,25 +414,23 @@ export const Ep21_SaviorComplex: React.FC = () => {
           }}
         />
 
-        <ThemeMinimalChecklist frame={frame} />
-        <ThemeSpotlightCard frame={frame} fps={fps} />
+        <ThemeMinimalChecklist
+          frame={frame}
+          beats={beats}
+          totalFrames={durationInFrames}
+        />
+        <ThemeSpotlightCard frame={frame} fps={fps} beats={beats} />
 
         <HmkTherapeuticRescuer
           startFrame={rescuerStart}
           endFrame={rescuerEnd}
           top={1075}
-          question="الان اگر به حس اضطراب بدنت توجه کنی، بهت چیو نشون میده؟"
+          question="الان اگر به حس درونیت توجه کنی، بهت چیو نشون میده؟"
         />
 
-        <HmkCaptionTrack
-          cues={EP21_CAPTION_CUES}
-          audioEnvelope={envData}
-        />
+        <HmkCaptionTrack cues={captionCues} audioEnvelope={liveEnvelope} />
 
-        <HmkBrandBadgeV2
-          position="bottom-center"
-          glow={true}
-        />
+        <HmkBrandBadgeV2 position="bottom-center" glow={true} />
       </HmkSceneStageV2>
     </AbsoluteFill>
   );
