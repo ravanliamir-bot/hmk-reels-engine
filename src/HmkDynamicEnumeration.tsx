@@ -1,3 +1,4 @@
+import { HMK_MOTION } from "./hmkMotionConfig";
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { HMK_EASING, HMK_SPRING } from "./motion/easings";
