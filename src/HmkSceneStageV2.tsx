@@ -1,3 +1,4 @@
+import { HMK_MOTION } from "./hmkMotionConfig";
 import { HMK_THEME, hexToRgbString } from "./hmkThemeConfig";
 import React from "react";
 import {
@@ -278,7 +279,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
     <AbsoluteFill style={{ backgroundColor: HMK_THEME.bgColor, overflow: "hidden" }}>
       <AbsoluteFill
         style={{
-          transform: `translate(${panX}px, ${panY}px) scale(${zoom}) rotate(${tilt}deg)`,
+          transform: `translate(${panX + (HMK_MOTION.cameraMode === 'micro-drift' ? Math.sin(frame / 38) * 12 : 0)}px, ${panY + (HMK_MOTION.cameraMode === 'micro-drift' ? Math.cos(frame / 46) * 8 : 0)}px) scale(${zoom * (HMK_MOTION.cameraMode === 'micro-drift' ? 1.03 : 1)}) rotate(${tilt}deg)`,
           transformOrigin: "50% 42%",
         }}
       >
