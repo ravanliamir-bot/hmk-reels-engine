@@ -322,7 +322,7 @@ jobs:
           EPISODE_ID: ${{ steps.meta.outputs.episode_id }}
         run: |
           npx remotion render src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_raw.mp4"             --props=out/render_props.json --muted --concurrency=4 --codec=h264
-          ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav             -c:v libx264 -preset fast -crf 22 -pix_fmt yuv420p             -c:a aac -b:a 160k -ar 48000 -movflags +faststart             "out/${EPISODE_ID}_ig.mp4"
+          ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav             -c:v libx264 -preset medium -crf 27 -maxrate 1000k -bufsize 2000k -pix_fmt yuv420p             -c:a aac -b:a 160k -ar 48000 -movflags +faststart             "out/${EPISODE_ID}_ig.mp4"
           ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name -of default=noprint_wrappers=1 "out/${EPISODE_ID}_ig.mp4" > out/qa_report.txt
           ffmpeg -nostats -i "out/${EPISODE_ID}_ig.mp4" -filter_complex ebur128=peak=true -f null - 2>&1 | tail -n 15 >> out/qa_report.txt
           F_SIGN1=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[1]['startSec']*30))+8 if len(d)>1 else 240)")
