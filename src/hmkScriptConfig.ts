@@ -49,7 +49,7 @@ export const HMK_LOCKED_SCRIPT: {
       title: "",
       subtitle: "لبخند نصفه و یه جواب آماده",
       voText: "می پرسن چته؟ یه لبخند نصفه می زنی، می گی هیچی، یکم کم خوابیدم. ولی خودت می دونی مسئله خواب نیست.",
-      emotion: "sadness",
+      emotion: "depression",
       intensity: 6,
       sfx: "heartbeat_low",
       visualSymbol: "shield",
