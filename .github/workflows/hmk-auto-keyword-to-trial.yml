@@ -1,16 +1,20 @@
-name: HMK 8-Hour Render-Only (Relay Autopilot)
+name: HMK Fenrir 3-Layer Autopilot (No RVC)
 
 on:
   schedule:
-    # Renders every 8 hours (00:00, 08:00, 16:00 UTC) from current src/hmkScriptConfig.ts & src/hmkThemeConfig.ts
     - cron: "0 */8 * * *"
   workflow_dispatch:
     inputs:
-      episode_id:
-        description: "Optional episode label (blank = timestamped)"
+      keyword:
+        description: "Optional test keyword (blank = next pending/queued from queue/keywords.json)"
         required: false
         default: ""
         type: string
+      dry_run:
+        description: "Skip IG publishing (default true for QA inspection)"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -20,8 +24,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  render_only:
-    name: "Render from hmkScriptConfig.ts (Iapetus -> RVC HMK_v3 -> Whisper -> -14 LUFS)"
+  render_fenrir_3layer:
+    name: "Auto Script (Free Gemini) -> Native Fenrir + SFX + Ducked BGM -> Remotion"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -43,186 +47,282 @@ jobs:
           python3 - << 'PY'
           import json
           cfg = json.load(open("src/v4/config/engine.config.json", encoding="utf-8"))
-          assert cfg["voiceover"]["tts_voice"] == "Iapetus", "TTS voice must be Iapetus"
-          assert cfg["voiceover"]["rvc_model"] == "HMK_v3", "RVC model must be HMK_v3"
+          assert cfg["voiceover"]["tts_voice"] == "Fenrir", f"Expected Fenrir, got {cfg['voiceover']['tts_voice']}"
+          assert cfg["voiceover"]["rvc_model"] == "none", "RVC must be disabled (none)"
           assert cfg["voiceover"]["diacritics_allowed"] is False, "Diacritics disallowed"
           assert cfg["publishing"]["trial_params"]["graduation_strategy"] == "MANUAL", "Trial-only MANUAL locked"
-          print("Config OK:", cfg["engine_version"], cfg["voiceover"]["tts_voice"], "->", cfg["voiceover"]["rvc_model"])
+          print("Config OK:", cfg["engine_version"], cfg["voiceover"]["tts_voice"], "RVC=none")
           PY
 
-      - name: Extract VO script from src/hmkScriptConfig.ts
+      - name: Prepare script, per-beat voiceDirection & rotated theme (Free Gemini API)
         id: meta
         env:
-          INPUT_EP_ID: ${{ inputs.episode_id }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OVERRIDE_KW: ${{ inputs.keyword }}
         run: |
-          mkdir -p out
-          python3 - << 'PY'
-          import datetime, os, re
-          ts = open("src/hmkScriptConfig.ts", encoding="utf-8").read()
-          vo_matches = re.findall(r'voText:\s*"((?:[^"\\]|\\.)*)"', ts)
-          assert len(vo_matches) >= 3, f"Expected >=3 voText beats in src/hmkScriptConfig.ts, got {len(vo_matches)}"
-          cleaned = [re.sub(r"[\u064B-\u0652]", "", s.replace('\\"', '"')).strip() for s in vo_matches]
-          open("out/script_text.txt", "w", encoding="utf-8").write(" ||| ".join(cleaned))
-          ep = os.environ.get("INPUT_EP_ID", "").strip() or f"relay-{datetime.datetime.utcnow().strftime('%Y%m%d-%H%M')}"
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-              f.write(f"episode_id={ep}\n")
-          print(f"Extracted {len(cleaned)} beats for {ep}")
-          PY
+          python3 scripts/auto_keyword_pipeline.py prepare
 
       - name: Install system deps (ffmpeg + Chromium libs)
+        if: steps.meta.outputs.skip != 'true'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
-          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
+          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 ||           sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
 
-      - name: Cache RVC runtime & HMK_v3 weights
-        uses: actions/cache@v4
-        with:
-          path: |
-            rvc_repo
-            rvc_infer_env
-            downloads/rvc_model_v3
-          key: hmk-rvc-v3-${{ runner.os }}-${{ hashFiles('scripts/bootstrap_rvc.sh') }}
-
-      - name: Bootstrap RVC HMK_v3
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash scripts/bootstrap_rvc.sh
-
-      - name: Generate Google Gemini TTS audio (Iapetus, single-call, no diacritics, آ kept) + subtle SFX
+      - name: Generate native Fenrir voice (per-beat acting, NO RVC) + SFX + Ducked BGM -> -14 LUFS
+        if: steps.meta.outputs.skip != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           mkdir -p out
           python3 - << 'PY'
-          import base64, json, math, os, random, re, struct, time, urllib.error, urllib.request, wave
+          import base64, json, math, os, random, re, struct, subprocess, time, urllib.error, urllib.request, wave
 
           api_key = os.environ["GEMINI_API_KEY"]
-          voice = "Iapetus"
-          raw_text = open("out/script_text.txt", encoding="utf-8").read().strip()
-          text = re.sub(r"[\u064B-\u0652]", "", raw_text)
-          segments = [s.strip() for s in text.split("|||") if s.strip()]
-          full_text = "\n\n".join(segments)
-
+          voice = "Fenrir"
           url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
-          payload = {
-              "contents": [{"parts": [{"text": full_text}]}],
-              "generationConfig": {
-                  "responseModalities": ["AUDIO"],
-                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
-              },
-          }
-          data_bytes = json.dumps(payload).encode("utf-8")
-          resp = None
-          for attempt in range(4):
-              try:
-                  req = urllib.request.Request(
-                      url, data=data_bytes,
-                      headers={"Content-Type": "application/json"}, method="POST",
-                  )
-                  resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
-                  break
-              except urllib.error.HTTPError as e:
-                  err_body = ""
-                  try:
-                      err_body = e.read().decode("utf-8", errors="ignore")[:300]
-                  except Exception:
-                      pass
-                  print(f"TTS attempt {attempt+1} HTTP {e.code}: {err_body}")
-                  if e.code in (429, 500, 503) and attempt < 3:
-                      time.sleep(15 * (attempt + 1))
-                  else:
-                      raise
-              except Exception as e:
-                  print(f"TTS attempt {attempt+1} error: {e}")
-                  if attempt < 3:
-                      time.sleep(10 * (attempt + 1))
-                  else:
-                      raise
 
-          b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
-          combined_pcm = base64.b64decode(b64)
-          pcm_sr = 24000
-          total_dur = len(combined_pcm) / (pcm_sr * 2)
-          total_chars = max(1, sum(len(s) for s in segments))
-          beat_timings, cursor_sec = [], 0.0
-          for idx, seg in enumerate(segments):
-              seg_dur = total_dur * (len(seg) / total_chars)
-              beat_timings.append({"beatIndex": idx, "startSec": round(cursor_sec, 2), "endSec": round(cursor_sec + seg_dur, 2), "text": seg})
-              cursor_sec += seg_dur
-          open("out/voice_raw.pcm", "wb").write(combined_pcm)
+          beats = json.load(open("out/beat_directions.json", encoding="utf-8"))
+          assert len(beats) >= 3, f"Expected >=3 beats, got {len(beats)}"
+
+          default_dirs = {
+              "hook": "Dry subtle sarcasm, intimate close-mic spoken Tehran Persian, natural rhythm",
+              "sign1": "Empathetic irony turning into tired honesty, spoken Tehran Persian",
+              "sign2": "Quiet controlled anger and raw emotional weight, tight pace, spoken Tehran Persian",
+              "sign3": "Honest, clear, grounded realization, spoken Tehran Persian",
+              "reframe": "Warm, calm, firm invitation with zero ad tone, quick loop finish",
+          }
+
+          def call_tts(prompt_text):
+              payload = {
+                  "contents": [{"parts": [{"text": prompt_text}]}],
+                  "generationConfig": {
+                      "responseModalities": ["AUDIO"],
+                      "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+                  },
+              }
+              data = json.dumps(payload).encode("utf-8")
+              for attempt in range(4):
+                  try:
+                      req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
+                      resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
+                      b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+                      return base64.b64decode(b64)
+                  except urllib.error.HTTPError as e:
+                      err_body = ""
+                      try:
+                          err_body = e.read().decode("utf-8", errors="ignore")[:250]
+                      except Exception:
+                          pass
+                      print(f"TTS attempt {attempt+1} HTTP {e.code}: {err_body}")
+                      if e.code in (429, 500, 503) and attempt < 3:
+                          time.sleep(15 * (attempt + 1))
+                      else:
+                          raise
+                  except Exception as e:
+                      print(f"TTS attempt {attempt+1} err: {e}")
+                      if attempt < 3:
+                          time.sleep(10 * (attempt + 1))
+                      else:
+                          raise
+
+          def pcm_to_trimmed_wav(pcm_bytes, out_wav):
+              raw_pcm = out_wav + ".pcm"
+              with open(raw_pcm, "wb") as f:
+                  f.write(pcm_bytes)
+              subprocess.run([
+                  "ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", raw_pcm,
+                  "-af", "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,apad=pad_dur=0.05",
+                  "-ar", "48000", "-ac", "2", out_wav
+              ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+              os.remove(raw_pcm)
+              dur = float(subprocess.check_output([
+                  "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                  "-of", "default=noprint_wrappers=1:nokey=1", out_wav
+              ]).decode().strip())
+              return dur
+
+          beat_wavs = []
+          beat_timings = []
+          cursor = 0.0
+          for idx, b in enumerate(beats):
+              bid = b.get("id", f"beat{idx}")
+              vo = re.sub(r"[\u064B-\u0652]", "", b.get("voText", "")).strip()
+              direction = (b.get("voiceDirection") or "").strip() or default_dirs.get(bid, "Natural spoken Tehran Persian")
+              prompt_directed = f"Read only the Persian text below aloud in this exact acting style ({direction}):\n{vo}"
+              pcm = call_tts(prompt_directed)
+              wpath = f"out/vo_beat_{idx}.wav"
+              dur = pcm_to_trimmed_wav(pcm, wpath)
+              max_expected = max(7.0, len(vo) * 0.16)
+              if dur > max_expected:
+                  print(f"Beat {idx} ({bid}) looked too long ({dur:.2f}s > {max_expected:.2f}s), retrying clean voText only")
+                  pcm = call_tts(vo)
+                  dur = pcm_to_trimmed_wav(pcm, wpath)
+              beat_wavs.append(wpath)
+              beat_timings.append({
+                  "beatIndex": idx,
+                  "id": bid,
+                  "startSec": round(cursor, 2),
+                  "endSec": round(cursor + dur, 2),
+                  "emotion": b.get("emotion", "insight"),
+                  "intensity": b.get("intensity", 6),
+                  "voiceDirection": direction,
+                  "text": vo,
+              })
+              cursor += dur
+              print(f"Beat {idx} [{bid}] dur={dur:.2f}s dir={direction[:50]}")
+
+          with open("out/vo_concat.txt", "w", encoding="utf-8") as f:
+              for wp in beat_wavs:
+                  f.write(f"file '{os.path.abspath(wp)}'\n")
+          subprocess.run([
+              "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "out/vo_concat.txt",
+              "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", "out/voice_clean.wav"
+          ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+          total_dur = float(subprocess.check_output([
+              "ffprobe", "-v", "error", "-show_entries", "format=duration",
+              "-of", "default=noprint_wrappers=1:nokey=1", "out/voice_clean.wav"
+          ]).decode().strip())
           json.dump(beat_timings, open("out/beat_timings.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-          print(f"Saved out/voice_raw.pcm ({len(segments)} beats, {total_dur:.2f}s)")
 
           sr = 48000
-          def write_wav(path, samples):
+          def write_stereo_wav(path, samples):
               with wave.open(path, "w") as w:
                   w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr)
-                  frames = bytearray()
+                  buf = bytearray()
                   for s in samples:
                       v = max(-32767, min(32767, int(s * 32767)))
-                      frames += struct.pack("<hh", v, v)
-                  w.writeframes(bytes(frames))
+                      buf += struct.pack("<hh", v, v)
+                  w.writeframes(bytes(buf))
 
-          write_wav("out/sfx_thud.wav", [0.18 * math.exp(-(i/sr)*9.0) * min(1.0, (i/sr)/0.01) * math.sin(2*math.pi*(95.0-45.0*min(1.0,(i/sr)/0.35))*(i/sr)) for i in range(int(sr*0.45))])
-          whoosh, prev = [], 0.0
-          for i in range(int(sr*0.35)):
-              prev = 0.92*prev + 0.08*random.uniform(-1,1)
-              whoosh.append(0.14*(math.sin(math.pi*((i/sr)/0.35))**1.6)*prev)
-          write_wav("out/sfx_whoosh.wav", whoosh)
-          write_wav("out/sfx_tick.wav", [0.06 * math.exp(-(i/sr)*140.0) * math.sin(2*math.pi*1400*(i/sr)) for i in range(int(sr*0.04))])
+          write_stereo_wav("out/sfx_riser.wav", [
+              0.16 * ((i / (sr * 0.9)) ** 1.8) * math.sin(2 * math.pi * (80 + 260 * (i / (sr * 0.9))) * (i / sr))
+              for i in range(int(sr * 0.9))
+          ])
+          write_stereo_wav("out/sfx_tick.wav", [
+              0.10 * math.exp(-(i / sr) * 120.0) * math.sin(2 * math.pi * 1350 * (i / sr))
+              for i in range(int(sr * 0.05))
+          ])
+          hb = []
+          for i in range(int(sr * 0.65)):
+              t = i / sr
+              p1 = math.exp(-((t - 0.05) / 0.045) ** 2) * math.sin(2 * math.pi * 58 * t) if t < 0.25 else 0.0
+              p2 = 0.72 * math.exp(-((t - 0.28) / 0.040) ** 2) * math.sin(2 * math.pi * 52 * t) if t >= 0.2 else 0.0
+              hb.append(0.32 * (p1 + p2))
+          write_stereo_wav("out/sfx_heartbeat.wav", hb)
+          write_stereo_wav("out/sfx_chime.wav", [
+              0.11 * math.exp(-(i / sr) * 2.4) * (
+                  math.sin(2 * math.pi * 440 * (i / sr)) + 0.5 * math.sin(2 * math.pi * 659.25 * (i / sr))
+              )
+              for i in range(int(sr * 1.4))
+          ])
+          wh, prev = [], 0.0
+          for i in range(int(sr * 0.32)):
+              prev = 0.91 * prev + 0.09 * random.uniform(-1, 1)
+              wh.append(0.14 * (math.sin(math.pi * (i / sr) / 0.32) ** 1.5) * prev)
+          write_stereo_wav("out/sfx_whoosh.wav", wh)
+
+          sfx_mix = [0.0] * int(math.ceil(total_dur + 0.5) * sr)
+          def add_wav(path, at_sec, gain=1.0):
+              start = max(0, int(at_sec * sr))
+              with wave.open(path, "r") as w:
+                  raw = w.readframes(w.getnframes())
+              n = len(raw) // 4
+              for k in range(n):
+                  pos = start + k
+                  if pos >= len(sfx_mix):
+                      break
+                  val = struct.unpack_from("<h", raw, k * 4)[0] / 32767.0
+                  sfx_mix[pos] += val * gain
+
+          add_wav("out/sfx_riser.wav", 0.05, 0.75)
+          if len(beat_timings) > 1:
+              add_wav("out/sfx_whoosh.wav", max(0.0, beat_timings[1]["startSec"] - 0.12), 0.7)
+              add_wav("out/sfx_tick.wav", beat_timings[1]["startSec"], 0.9)
+          if len(beat_timings) > 2:
+              add_wav("out/sfx_whoosh.wav", max(0.0, beat_timings[2]["startSec"] - 0.12), 0.8)
+              add_wav("out/sfx_heartbeat.wav", beat_timings[2]["startSec"] + 0.05, 1.0)
+              if beat_timings[2]["endSec"] - beat_timings[2]["startSec"] > 3.0:
+                  add_wav("out/sfx_heartbeat.wav", beat_timings[2]["startSec"] + 2.2, 0.8)
+          if len(beat_timings) > 3:
+              add_wav("out/sfx_chime.wav", beat_timings[3]["startSec"], 0.7)
+          if len(beat_timings) > 4:
+              add_wav("out/sfx_chime.wav", beat_timings[4]["startSec"], 0.55)
+          write_stereo_wav("out/sfx_bed.wav", [max(-0.98, min(0.98, x)) for x in sfx_mix[:int(total_dur * sr)]])
+
+          n_bgm = int(total_dur * sr)
+          bgm = []
+          chords = [
+              (110.0, 164.81, 220.0),
+              (87.31, 130.81, 174.61),
+              (130.81, 196.00, 261.63),
+              (82.41, 123.47, 164.81),
+          ]
+          seg_len = max(1, n_bgm // 4)
+          for i in range(n_bgm):
+              t = i / sr
+              ci = min(3, i // seg_len)
+              f1, f2, f3 = chords[ci]
+              lfo = 0.78 + 0.22 * math.sin(2 * math.pi * 0.18 * t)
+              s = (0.45 * math.sin(2 * math.pi * f1 * t)
+                   + 0.30 * math.sin(2 * math.pi * f2 * t)
+                   + 0.20 * math.sin(2 * math.pi * f3 * t)
+                   + 0.08 * math.sin(2 * math.pi * (f1 * 2.0) * t)) * 0.18 * lfo
+              env = min(1.0, t / 0.8) * min(1.0, (total_dur - t) / 0.5)
+              bgm.append(s * max(0.0, env))
+          write_stereo_wav("out/bgm_raw.wav", bgm)
+
+          filter_complex = (
+              "[0:a]highpass=f=75,equalizer=f=180:width_type=o:width=1.2:g=2.0,"
+              "equalizer=f=3200:width_type=o:width=1.0:g=1.8,acompressor=threshold=-18dB:ratio=2.8:attack=10:release=80:makeup=2.5,asplit=2[vo_main][vo_sc];"
+              "[1:a]highpass=f=95,lowpass=f=2400,volume=0.55[bgm_pre];"
+              "[bgm_pre][vo_sc]sidechaincompress=threshold=0.04:ratio=6:attack=40:release=350:makeup=1[bgm_duck];"
+              "[2:a]volume=0.90[sfx];"
+              "[vo_main][bgm_duck][sfx]amix=inputs=3:duration=first:dropout_transition=0,"
+              "loudnorm=I=-14:TP=-1.2:LRA=11[outa]"
+          )
+          subprocess.run([
+              "ffmpeg", "-y",
+              "-i", "out/voice_clean.wav",
+              "-i", "out/bgm_raw.wav",
+              "-i", "out/sfx_bed.wav",
+              "-filter_complex", filter_complex,
+              "-map", "[outa]", "-ar", "48000", "-ac", "2",
+              "out/audio_master.wav"
+          ], check=True)
+          with open("out/audio_duration.txt", "w") as f:
+              f.write(f"{total_dur:.3f}")
+          print(f"3-layer Fenrir audio_master.wav ready ({total_dur:.2f}s, -14 LUFS)")
           PY
 
-      - name: Convert voice via RVC HMK_v3, trim silence (<=0.06s tail) & master to -14 LUFS
-        run: |
-          python3 scripts/voiceover_pipeline.py \
-            --input-pcm out/voice_raw.pcm \
-            --output-wav out/audio_master.wav \
-            --sfx-dir out \
-            --model-name HMK_v3 \
-            --f0-method rmvpe \
-            --index-rate 0.70 \
-            --filter-radius 3 \
-            --protect 0.33 \
-            --tempo 1.10
-          ffmpeg -y -i out/audio_master.wav \
-            -af "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,apad=pad_dur=0.06" \
-            out/audio_master_trimmed.wav
-          mv out/audio_master_trimmed.wav out/audio_master.wav
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/audio_master.wav > out/audio_duration.txt
-
       - name: Align per-word timestamps with faster-whisper & build RMS envelope
+        if: steps.meta.outputs.skip != 'true'
         run: |
           export SCRIPT_TEXT="$(cat out/script_text.txt)"
           pip install --quiet --no-cache-dir faster-whisper
-          python3 scripts/align_audio.py \
-            --audio out/audio_master.wav \
-            --output out/render_props.json \
-            --model small \
-            --fps 30
+          python3 scripts/align_audio.py             --audio out/audio_master.wav             --output out/render_props.json             --model small             --fps 30
 
       - name: Install dependencies & TypeScript check
+        if: steps.meta.outputs.skip != 'true'
         run: |
           npm install --no-audit --no-fund --legacy-peer-deps
           npx tsc -p tsconfig.json --noEmit
 
       - name: Fetch official Vazirmatn Persian fonts
+        if: steps.meta.outputs.skip != 'true'
         run: |
           mkdir -p public/fonts
           curl -fsSL -o public/fonts/Vazirmatn-Regular.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Regular.woff2"
           curl -fsSL -o public/fonts/Vazirmatn-Bold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Bold.woff2"
           curl -fsSL -o public/fonts/Vazirmatn-ExtraBold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-ExtraBold.woff2"
 
-      - name: Render Remotion composition & mux mastered audio (-14 LUFS)
+      - name: Render Remotion composition & mux 3-layer audio (-14 LUFS)
+        if: steps.meta.outputs.skip != 'true'
         env:
           EPISODE_ID: ${{ steps.meta.outputs.episode_id }}
         run: |
-          npx remotion render src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_raw.mp4" \
-            --props=out/render_props.json --muted --concurrency=4 --codec=h264
-          ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav \
-            -c:v libx264 -preset fast -crf 22 -pix_fmt yuv420p \
-            -c:a aac -b:a 160k -ar 48000 -movflags +faststart \
-            "out/${EPISODE_ID}_ig.mp4"
+          npx remotion render src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_raw.mp4"             --props=out/render_props.json --muted --concurrency=4 --codec=h264
+          ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav             -c:v libx264 -preset fast -crf 22 -pix_fmt yuv420p             -c:a aac -b:a 160k -ar 48000 -movflags +faststart             "out/${EPISODE_ID}_ig.mp4"
           ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name -of default=noprint_wrappers=1 "out/${EPISODE_ID}_ig.mp4" > out/qa_report.txt
           ffmpeg -nostats -i "out/${EPISODE_ID}_ig.mp4" -filter_complex ebur128=peak=true -f null - 2>&1 | tail -n 15 >> out/qa_report.txt
           F_SIGN1=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[1]['startSec']*30))+8 if len(d)>1 else 240)")
@@ -235,13 +335,17 @@ jobs:
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_sign3.png" --props=out/render_props.json --frame="$F_SIGN3"
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_cta.png" --props=out/render_props.json --frame="$F_CTA"
 
-      - name: Upload rendered MP4, QA stills & report
+      - name: Upload rendered MP4, audio, script spec & QA stills
+        if: steps.meta.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: hmk-relay-${{ steps.meta.outputs.episode_id }}
+          name: hmk-fenrir-${{ steps.meta.outputs.episode_id }}
           path: |
             out/${{ steps.meta.outputs.episode_id }}_ig.mp4
             out/${{ steps.meta.outputs.episode_id }}_f*.png
+            out/audio_master.wav
+            out/episode_spec.json
+            out/beat_directions.json
             out/qa_report.txt
             out/render_props.json
           retention-days: 14
