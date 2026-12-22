@@ -79,6 +79,8 @@ jobs:
               assert not re.search(r"[\u064B-\u0652]", vo), f"Diacritic found in beat {b.get('id')}: {vo}"
           with open("out/beat_directions.json", "w", encoding="utf-8") as f:
               json.dump(beats, f, ensure_ascii=False, indent=2)
+          with open("out/script_text.txt", "w", encoding="utf-8") as f:
+              f.write(" ".join(b.get("voText", "").strip() for b in beats))
           ep_id = (os.environ.get("OVERRIDE_KW") or "").strip() or f"locked-{int(time.time())}"
           ep_id = re.sub(r"[^A-Za-z0-9_-]+", "-", ep_id).strip("-")
           spec = {"episode_id": ep_id, "topic": topic, "source": "locked-src-hmkScriptConfig", "beats": beats}
