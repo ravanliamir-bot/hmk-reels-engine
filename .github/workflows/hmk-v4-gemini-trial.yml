@@ -198,6 +198,10 @@ jobs:
             --filter-radius 3 \
             --protect 0.33 \
             --tempo 1.10
+          ffmpeg -y -i out/audio_master.wav \
+            -af "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,apad=pad_dur=0.06" \
+            out/audio_master_trimmed.wav
+          mv out/audio_master_trimmed.wav out/audio_master.wav
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/audio_master.wav > out/audio_duration.txt
           echo "Audio duration: $(cat out/audio_duration.txt)s"
 
