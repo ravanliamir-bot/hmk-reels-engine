@@ -133,5 +133,165 @@
     "pattern_id": "pat-003-micro-story-moment",
     "voice": "Iapetus -> HMK_v3",
     "duration_target_sec": 36
+  },
+  {
+    "id": "kw-p-01",
+    "keyword": "وقتی می‌ترسی پیام بدی و آویزون به نظر برسی",
+    "angle": "fear of double-texting vs honest warmth",
+    "hook": "می‌خوای پیام بدی ولی می‌ترسی بفهمه چقدر منتظرشی",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-02",
+    "keyword": "عادتِ پنهان کردن ناراحتی پشت شوخی",
+    "angle": "hiding hurt behind jokes vs saying it straight",
+    "hook": "می‌خندی ولی ته دلت هنوز از همون حرف می‌سوزه",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-03",
+    "keyword": "سرزنشِ خودت بعد از یک تصمیم معمولی",
+    "angle": "self-blame after normal choices vs self-trust",
+    "hook": "یه تصمیم ساده می‌گیری، بعد سه شب خودتو دادگاه می‌کشی",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-04",
+    "keyword": "ترس از سکوت تو جمع یا رابطه",
+    "angle": "fear of silence vs comfortable pause",
+    "hook": "تا حرف تموم می‌شه سریع یه چیزی می‌گی که فقط سکوت نشه",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-05",
+    "keyword": "مقایسه‌ی پنهانی زندگی خودت با آدم‌های اینستا",
+    "angle": "silent comparison vs owning your pace",
+    "hook": "یه استوری می‌بینی و کل روز حس می‌کنی عقب افتادی",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-06",
+    "keyword": "وقتی با خانوادت خوبی ولی بعدش خالی می‌شی",
+    "angle": "family guilt drain vs calm distance",
+    "hook": "بهش سر می‌زنی ولی موقع برگشتن انگار باتریت صفره",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-07",
+    "keyword": "به تعویق انداختن کار مهم از ترس بد شدنش",
+    "angle": "perfectionism procrastination vs messy start",
+    "hook": "تنبلی نیست، می‌ترسی اگه شروع کنی خوب از آب درنیاد",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-08",
+    "keyword": "جمله‌ی «مهم نیست» وقتی خیلی هم مهمه",
+    "angle": "dismissing own needs vs naming what hurt",
+    "hook": "به زبون می‌گی مهم نیست، ولی بدنت هنوز یادشه",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-09",
+    "keyword": "چرا تو رابطه‌ی سالم حوصله‌ت سر می‌ره",
+    "angle": "confusing calm with boredom vs chaos addiction",
+    "hook": "وقتی کسی باهات دعوا نمی‌کنه یهو دلت شور می‌زنه",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-10",
+    "keyword": "وابستگی به تایید آدم‌هایی که خودت هم قبولشون نداری",
+    "angle": "seeking validation from people you do not respect",
+    "hook": "حتی از کسی که قبولش نداری اگه سرد شه به هم می‌ریزی",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-11",
+    "keyword": "حس گناه موقع استراحت کردن",
+    "angle": "guilt while resting vs earning nothing to breathe",
+    "hook": "روی مبل می‌شینی ولی مغزت نمی‌ذاره یه دقیقه آروم بگیری",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-12",
+    "keyword": "نگه‌داشتن آدم‌های تاریخ‌مصرف‌گذشته تو زندگی",
+    "angle": "keeping expired friendships vs outgrowing guilt",
+    "hook": "فقط چون چند سال پیش باهم خوب بودید هنوز تحملش می‌کنی",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-13",
+    "keyword": "ناراحتی از اینکه چرا بقیه مثل تو مراعات نمی‌کنن",
+    "angle": "unspoken reciprocity resentment vs direct ask",
+    "hook": "همیشه هواشونو داری ولی یه بار هم خودشون نفهمیدن",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-14",
+    "keyword": "ترس از تعریف کردن موفقیت کوچیک برای بقیه",
+    "angle": "shrinking wins to avoid envy vs owning progress",
+    "hook": "یه خبر خوب داری ولی سریع کوچک‌ترش می‌کنی که چشم نخوری",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-15",
+    "keyword": "عشق به کسی که فقط توی ذهن خودت ساخته شده",
+    "angle": "loving potential vs seeing reality",
+    "hook": "عاشق خودِ واقعیش نیستی، عاشق چیزی هستی که قول داده بود",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-16",
+    "keyword": "جواب دادن سریع به همه، ولی جا موندن از خودت",
+    "angle": "instant replies to everyone vs ignoring yourself",
+    "hook": "جواب پیام همه رو تو دو ثانیه می‌دی، ولی کار خودت مونده",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-17",
+    "keyword": "حرف زدن تو سر خودت بعد از یک بحث",
+    "angle": "shower argument rumination vs closing the loop",
+    "hook": "بحث دیروز تموم شده ولی تو سرت هنوز داری ادامه می‌دی",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-18",
+    "keyword": "احساس اینکه همیشه باید آدم خوبه‌ی قصه باشی",
+    "angle": "good-person trap vs being real",
+    "hook": "اون‌قدر حواست هست کسی نرنجه که یادت رفته چی می‌خوای",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-19",
+    "keyword": "صبر کردن تا یه روزی اون عوض شه",
+    "angle": "waiting for someone to change vs deciding today",
+    "hook": "یه ساله داری صبر می‌کنی شاید بالاخره خودش متوجه شه",
+    "status": "queued",
+    "permalink": null
+  },
+  {
+    "id": "kw-p-20",
+    "keyword": "ترس از اینکه اگه خودِ واقعیت باشی ترکت کنن",
+    "angle": "hiding real self to keep someone vs real closeness",
+    "hook": "یه نسخه‌ی سانسورشده از خودتو نشون می‌دی که نره",
+    "status": "queued",
+    "permalink": null
   }
 ]
