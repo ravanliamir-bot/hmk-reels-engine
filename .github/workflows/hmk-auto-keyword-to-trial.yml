@@ -54,13 +54,41 @@ jobs:
           print("Config OK:", cfg["engine_version"], cfg["voiceover"]["tts_voice"], "RVC=none")
           PY
 
-      - name: Prepare script, per-beat voiceDirection & rotated theme (Free Gemini API)
+      - name: Load locked reviewed script from src/hmkScriptConfig.ts (NO free-API overwrite)
         id: meta
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OVERRIDE_KW: ${{ inputs.keyword }}
         run: |
-          python3 scripts/auto_keyword_pipeline.py prepare
+          mkdir -p out
+          python3 - << 'PY'
+          import json, os, re, subprocess, time
+          src = open("src/hmkScriptConfig.ts", encoding="utf-8").read()
+          m_topic = re.search(r'topic:\s*"([^"]+)"', src)
+          topic = m_topic.group(1) if m_topic else "locked-episode"
+          m_beats = re.search(r'beats:\s*(\[.*\]),?\s*\};', src, re.S)
+          assert m_beats, "Could not locate beats array in src/hmkScriptConfig.ts"
+          raw_beats = m_beats.group(1)
+          # Parse TS object literals cleanly via node (already installed in workflow)
+          js = "const beats = " + raw_beats + "; console.log(JSON.stringify(beats));"
+          out = subprocess.check_output(["node", "-e", js], text=True)
+          beats = json.loads(out)
+          assert len(beats) >= 3, f"Expected >=3 beats, got {len(beats)}"
+          # Safety guard: ensure zero diacritics (except real alef-madda U+0622)
+          for b in beats:
+              vo = b.get("voText", "")
+              assert not re.search(r"[\u064B-\u0652]", vo), f"Diacritic found in beat {b.get('id')}: {vo}"
+          with open("out/beat_directions.json", "w", encoding="utf-8") as f:
+              json.dump(beats, f, ensure_ascii=False, indent=2)
+          ep_id = (os.environ.get("OVERRIDE_KW") or "").strip() or f"locked-{int(time.time())}"
+          ep_id = re.sub(r"[^A-Za-z0-9_-]+", "-", ep_id).strip("-")
+          spec = {"episode_id": ep_id, "topic": topic, "source": "locked-src-hmkScriptConfig", "beats": beats}
+          with open("out/episode_spec.json", "w", encoding="utf-8") as f:
+              json.dump(spec, f, ensure_ascii=False, indent=2)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as gh:
+              gh.write(f"episode_id={ep_id}\n")
+              gh.write("skip=false\n")
+          print(f"Loaded locked script: {ep_id} | {topic} | {len(beats)} beats")
+          PY
 
       - name: Install system deps (ffmpeg + Chromium libs)
         if: steps.meta.outputs.skip != 'true'
