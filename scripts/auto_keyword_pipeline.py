@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-TTS_PROVIDER_LOCK = "gemini-iapetus-fa-IR"
+TTS_PROVIDER_LOCK = "gemini-fenrir-native-3layer-fa-IR"
 DIACRITICS_RE = re.compile(r"[\u064B-\u0652]")
 URL_RE = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
 
@@ -200,6 +200,7 @@ def write_script_ts(spec: dict, narrative_name: str) -> None:
             f'      intensity: {intensity},',
             f'      sfx: {ts_str(sfx_defaults[idx])},',
             f'      visualSymbol: {ts_str(sym)},',
+            f'      voiceDirection: {ts_str(b.get("voiceDirection", ""))},',
             '    },',
         ]))
     lines = [
@@ -217,6 +218,7 @@ def write_script_ts(spec: dict, narrative_name: str) -> None:
         '  intensity: number;',
         '  sfx: string;',
         '  visualSymbol: HmkVisualSymbol;',
+        '  voiceDirection?: string;',
         '}',
         '',
         'export const HMK_LOCKED_SCRIPT: {',
@@ -232,7 +234,7 @@ def write_script_ts(spec: dict, narrative_name: str) -> None:
         '  checklistHeader: "",',
         f'  rescuerQuestion: {ts_str(strip_diacritics_keep_alef_madda(spec["rescuerQuestion"]))},',
         '  durationSec: 43,',
-        '  voicePipeline: "Gemini TTS Iapetus (single-call, آ kept) -> RVC HMK_v3 -> silence trim (<=0.06s) -> faster-whisper per-word",',
+        '  voicePipeline: "Gemini TTS Fenrir (native per-beat acting, NO RVC, آ kept) -> 3-layer SFX + ducked BGM -> -14 LUFS",',
         f'  writingStyle: {ts_str("autopilot " + narrative_name + ": natural Tehrani Persian, zero calques, zero homographs, seamless loop")},',
         '  beats: [',
         nl.join(beat_lines),
@@ -292,7 +294,7 @@ def cmd_prepare() -> None:
         "8. برای emotion فقط یکی از این مقدارها مجاز است: anger, anxiety, depression, despair, calm, acceptance, insight\n"
         "9. برای visualSymbol فقط یکی از این مقدارها مجاز است: battery_drain, shield, bandage, anchor, spark, unlocked_gate\n"
         f"10. کلمات ممنوعه: {', '.join(FORBIDDEN_WORDS)}\n\n"
-        "خروجی را فقط به صورت JSON با کلیدهای topic, rescuerQuestion, beats (آرایه 5 تایی با id, subtitle, voText, emotion, intensity, visualSymbol), ig_caption بده."
+        "برای هر بیت یک فیلد کوتاه انگلیسی voiceDirection هم بده (مثلا dry subtle sarcasm, quiet controlled anger, raw tired honesty, intimate firm calm) تا صدای Fenrir احساس واقعی بگیرد. خروجی را فقط به صورت JSON با کلیدهای topic, rescuerQuestion, beats (آرایه 5 تایی با id, subtitle, voText, emotion, intensity, visualSymbol, voiceDirection), ig_caption بده."
     )
 
     resp = post_json(
@@ -338,6 +340,7 @@ def cmd_prepare() -> None:
     write_script_ts(spec, narrative_name)
 
     SCRIPT_TEXT_PATH.write_text(" ||| ".join(vo_segments), encoding="utf-8")
+    Path("out/beat_directions.json").write_text(json.dumps([{"id": b.get("id", ""), "emotion": b.get("emotion", "insight"), "intensity": b.get("intensity", 6), "voiceDirection": b.get("voiceDirection", ""), "voText": b.get("voText", "")} for b in spec["beats"][:5]], ensure_ascii=False, indent=2), encoding="utf-8")
     SPEC_PATH.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
 
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
