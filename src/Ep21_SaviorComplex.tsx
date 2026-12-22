@@ -20,6 +20,7 @@ import { HmkVisualMetaphor } from "./HmkVisualMetaphor";
 import envData from "./ep21_savior_env.json";
 
 export const EP21_FPS = 30;
+const LEAD_FRAMES = 5; // Visual anticipation (~0.17s ahead of audio hit)
 export const EP21_TOTAL_FRAMES = Math.round(HMK_LOCKED_SCRIPT.durationSec * EP21_FPS);
 
 export interface HmkAlignedBeatTiming {
@@ -171,13 +172,13 @@ const ThemeMinimalChecklist: React.FC<{
   const signs = beats.filter(
     (b) => b.id === "sign1" || b.id === "sign2" || b.id === "sign3"
   );
-  const showStart = Math.max(0, f(signs[0]?.startSec ?? 4) - 6);
-  const showEnd = totalFrames - 10;
+  const showStart = Math.max(0, f(signs[0]?.startSec ?? 4) - LEAD_FRAMES);
+  const showEnd = totalFrames - 6;
   if (frame < showStart || frame > showEnd) return null;
 
   const opacity = interpolate(
     frame,
-    [showStart, showStart + 10, showEnd - 12, showEnd],
+    [showStart, showStart + 5, showEnd - 6, showEnd],
     [0, 1, 1, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
@@ -259,14 +260,14 @@ const ThemeSpotlightCard: React.FC<{
   const beat = getBeatAtSec(beats, sec);
   if (beat.id === "reframe") return null;
 
-  const enterFrame = f(beat.startSec);
-  const exitFrame = f(beat.endSec);
+  const enterFrame = Math.max(0, f(beat.startSec) - LEAD_FRAMES);
+  const exitFrame = Math.max(enterFrame + 10, f(beat.endSec) - 2);
   const enter = spring({
     frame: Math.max(0, frame - enterFrame),
     fps,
-    config: { damping: 16, stiffness: 130 },
+    config: { damping: 18, stiffness: 230 },
   });
-  const fadeOut = interpolate(frame, [exitFrame - 10, exitFrame], [1, 0], {
+  const fadeOut = interpolate(frame, [exitFrame - 6, exitFrame], [1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -398,7 +399,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
           y={148}
           color={HMK_THEME.cardAccent}
           size={92}
-          enterFrame={f(activeBeat.startSec)}
+          enterFrame={Math.max(0, f(activeBeat.startSec) - LEAD_FRAMES)}
         />
 
         <div
@@ -422,10 +423,10 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
         <ThemeSpotlightCard frame={frame} fps={fps} beats={beats} />
 
         <HmkTherapeuticRescuer
-          startFrame={rescuerStart}
+          startFrame={Math.max(0, rescuerStart - LEAD_FRAMES)}
           endFrame={rescuerEnd}
           top={1075}
-          question="الان اگر به حس درونیت توجه کنی، بهت چیو نشون میده؟"
+          question={HMK_LOCKED_SCRIPT.rescuerQuestion ?? reframeBeat.subtitle}
         />
 
         <HmkCaptionTrack cues={captionCues} audioEnvelope={liveEnvelope} />
