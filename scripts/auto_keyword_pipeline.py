@@ -170,91 +170,77 @@ def write_theme_ts(preset: dict) -> None:
 
 
 def write_script_ts(spec: dict, narrative_name: str) -> None:
-    beat_ids = ["hook", "sign1", "sign2", "sign3", "reframe"]
+    beat_ids = ['hook', 'sign1', 'sign2', 'sign3', 'reframe']
     ranges = [(0, 8), (8, 17), (17, 26), (26, 35), (35, 43)]
-    sfx_defaults = ["tension_riser", "tick_reveal", "heartbeat_low", "warm_chime_resolve", "warm_chime_resolve"]
-    sym_defaults = ["spark", "shield", "battery_drain", "bandage", "unlocked_gate"]
-    emo_defaults = ["anxiety", "anxiety", "anger", "insight", "insight"]
-
+    sfx_defaults = ['tension_riser', 'tick_reveal', 'heartbeat_low', 'warm_chime_resolve', 'warm_chime_resolve']
+    sym_defaults = ['spark', 'shield', 'battery_drain', 'bandage', 'unlocked_gate']
+    emo_defaults = ['anxiety', 'anxiety', 'anger', 'insight', 'insight']
+    nl = chr(10)
     beat_lines = []
-    for idx, b in enumerate(spec["beats"][:5]):
-        emo = b.get("emotion", emo_defaults[idx])
+    for idx, b in enumerate(spec['beats'][:5]):
+        emo = b.get('emotion', emo_defaults[idx])
         if emo not in VALID_EMOTIONS:
             emo = emo_defaults[idx]
-        sym = b.get("visualSymbol", sym_defaults[idx])
+        sym = b.get('visualSymbol', sym_defaults[idx])
         if sym not in VALID_SYMBOLS:
             sym = sym_defaults[idx]
-        intensity = max(1, min(10, int(b.get("intensity", 6))))
+        intensity = max(1, min(10, int(b.get('intensity', 6))))
         s_sec, e_sec = ranges[idx]
-        vo = strip_diacritics_keep_alef_madda(b.get("voText", ""))
-        sub = strip_diacritics_keep_alef_madda(b.get("subtitle", vo[:60]))
-        beat_lines.append(
-            "    {
-"
-            f"      id: {ts_str(beat_ids[idx])},
-"
-            f"      startSec: {s_sec},
-"
-            f"      endSec: {e_sec},
-"
-            '      title: "",
-'
-            f"      subtitle: {ts_str(sub)},
-"
-            f"      voText: {ts_str(vo)},
-"
-            f"      emotion: {ts_str(emo)},
-"
-            f"      intensity: {intensity},
-"
-            f"      sfx: {ts_str(sfx_defaults[idx])},
-"
-            f"      visualSymbol: {ts_str(sym)},
-"
-            "    },"
-        )
-
+        vo = strip_diacritics_keep_alef_madda(b.get('voText', ''))
+        sub = strip_diacritics_keep_alef_madda(b.get('subtitle', vo[:60]))
+        beat_lines.append(nl.join([
+            '    {',
+            f'      id: {ts_str(beat_ids[idx])},',
+            f'      startSec: {s_sec},',
+            f'      endSec: {e_sec},',
+            '      title: "",',
+            f'      subtitle: {ts_str(sub)},',
+            f'      voText: {ts_str(vo)},',
+            f'      emotion: {ts_str(emo)},',
+            f'      intensity: {intensity},',
+            f'      sfx: {ts_str(sfx_defaults[idx])},',
+            f'      visualSymbol: {ts_str(sym)},',
+            '    },',
+        ]))
     lines = [
         'import type { HmkVisualSymbol } from "./HmkVisualMetaphor";',
         'import type { HmkEmotionCategory } from "./hmkMotionConfig";',
-        "",
-        "export interface HmkScriptBeat {",
+        '',
+        'export interface HmkScriptBeat {',
         '  id: "hook" | "sign1" | "sign2" | "sign3" | "reframe";',
-        "  startSec: number;",
-        "  endSec: number;",
-        "  title: string;",
-        "  subtitle: string;",
-        "  voText: string;",
-        "  emotion: HmkEmotionCategory;",
-        "  intensity: number;",
-        "  sfx: string;",
-        "  visualSymbol: HmkVisualSymbol;",
-        "}",
-        "",
-        "export const HMK_LOCKED_SCRIPT: {",
-        "  topic: string;",
-        "  checklistHeader?: string;",
-        "  rescuerQuestion?: string;",
-        "  durationSec: number;",
-        "  voicePipeline: string;",
-        "  writingStyle: string;",
-        "  beats: HmkScriptBeat[];",
-        "} = {",
-        f"  topic: {ts_str(strip_diacritics_keep_alef_madda(spec['topic']))},",
+        '  startSec: number;',
+        '  endSec: number;',
+        '  title: string;',
+        '  subtitle: string;',
+        '  voText: string;',
+        '  emotion: HmkEmotionCategory;',
+        '  intensity: number;',
+        '  sfx: string;',
+        '  visualSymbol: HmkVisualSymbol;',
+        '}',
+        '',
+        'export const HMK_LOCKED_SCRIPT: {',
+        '  topic: string;',
+        '  checklistHeader?: string;',
+        '  rescuerQuestion?: string;',
+        '  durationSec: number;',
+        '  voicePipeline: string;',
+        '  writingStyle: string;',
+        '  beats: HmkScriptBeat[];',
+        '} = {',
+        f'  topic: {ts_str(strip_diacritics_keep_alef_madda(spec["topic"]))},',
         '  checklistHeader: "",',
-        f"  rescuerQuestion: {ts_str(strip_diacritics_keep_alef_madda(spec['rescuerQuestion']))},",
-        "  durationSec: 43,",
+        f'  rescuerQuestion: {ts_str(strip_diacritics_keep_alef_madda(spec["rescuerQuestion"]))},',
+        '  durationSec: 43,',
         '  voicePipeline: "Gemini TTS Iapetus (single-call, آ kept) -> RVC HMK_v3 -> silence trim (<=0.06s) -> faster-whisper per-word",',
-        f"  writingStyle: {ts_str('autopilot ' + narrative_name + ': natural Tehrani Persian, zero calques, zero homographs, seamless loop')},",
-        "  beats: [",
-        "
-".join(beat_lines),
-        "  ],",
-        "};",
-        "",
+        f'  writingStyle: {ts_str("autopilot " + narrative_name + ": natural Tehrani Persian, zero calques, zero homographs, seamless loop")},',
+        '  beats: [',
+        nl.join(beat_lines),
+        '  ],',
+        '};',
+        '',
     ]
-    SCRIPT_TS_PATH.write_text("
-".join(lines), encoding="utf-8")
+    SCRIPT_TS_PATH.write_text(nl.join(lines), encoding='utf-8')
 
 
 def cmd_prepare() -> None:
