@@ -1,8 +1,9 @@
 {
-  "engine_version": "4.0-v2-locked",
+  "engine_version": "4.1-fenrir-3layer",
   "voiceover": {
-    "tts_voice": "Iapetus",
-    "rvc_model": "HMK_v3",
+    "tts_voice": "Fenrir",
+    "rvc_model": "none",
+    "audio_mode": "3layer-native-fenrir-sfx-bgm",
     "diacritics_allowed": false
   },
   "publishing": {
