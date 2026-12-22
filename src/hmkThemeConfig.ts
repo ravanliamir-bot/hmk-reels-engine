@@ -6,16 +6,16 @@ export type HmkActorPose = "open" | "calm" | "shrug" | "guard";
 export interface HmkThemeConfig {
   bgColor: string;
   glowColor: string;
-  glowStrength: number; // 0..60 (%)
-  vignette: number; // 0..95 (%)
+  glowStrength: number;
+  vignette: number;
   compassShow: boolean;
-  compassOp: number; // 5..100 (%)
+  compassOp: number;
   compassColor: string;
   charFill: string;
   charStroke: string;
   charStrokeWidth: number;
   heartColor: string;
-  heartGlow: number; // 10..100 (%)
+  heartGlow: number;
   pose: HmkActorPose;
   charScale: number;
   clShow: boolean;
@@ -23,7 +23,7 @@ export interface HmkThemeConfig {
   spStyle: HmkSpotlightStyle;
   subStyle: HmkSubtitleStyle;
   cardAccent: string;
-  cardAlpha: number; // 20..98 (%)
+  cardAlpha: number;
   spWidth: number;
   cl: { x: number; y: number };
   ch: { x: number; y: number };
@@ -32,27 +32,27 @@ export interface HmkThemeConfig {
 }
 
 export const HMK_THEME: HmkThemeConfig = {
-  bgColor: "#12110E",
-  glowColor: "#EA580C",
-  glowStrength: 17,
-  vignette: 74,
+  bgColor: "#061519",
+  glowColor: "#14B8A6",
+  glowStrength: 19,
+  vignette: 70,
   compassShow: true,
-  compassOp: 35,
-  compassColor: "#78716C",
-  charFill: "#1C1917",
-  charStroke: "#D6D3D1",
-  charStrokeWidth: 3.0,
-  heartColor: "#FB923C",
-  heartGlow: 72,
-  pose: "guard",
-  charScale: 1.22,
+  compassOp: 24,
+  compassColor: "#334155",
+  charFill: "#0F1E24",
+  charStroke: "#CCFBF1",
+  charStrokeWidth: 2.6,
+  heartColor: "#2DD4BF",
+  heartGlow: 68,
+  pose: "shrug",
+  charScale: 1.16,
   clShow: false,
-  clStyle: "minimal",
-  spStyle: "minimal-badge",
-  subStyle: "clean",
-  cardAccent: "#F59E0B",
-  cardAlpha: 34,
-  spWidth: 660,
+  clStyle: "solid",
+  spStyle: "accent-bar",
+  subStyle: "bar",
+  cardAccent: "#2DD4BF",
+  cardAlpha: 30,
+  spWidth: 640,
   cl: { x: 565, y: 220 },
   ch: { x: 154, y: 285 },
   sp: { x: 40, y: 1125 },
@@ -61,10 +61,7 @@ export const HMK_THEME: HmkThemeConfig = {
 
 export const hexToRgbString = (hex: string): string => {
   const clean = hex.replace("#", "");
-  const full =
-    clean.length === 3
-      ? clean.split("").map((c) => c + c).join("")
-      : clean;
+  const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
   const num = parseInt(full, 16);
   return `${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}`;
 };
