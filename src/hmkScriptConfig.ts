@@ -7,11 +7,12 @@ export interface HmkScriptBeat {
   endSec: number;
   title: string;
   subtitle: string;
-  voText: string; // Unvocalized natural Tehrani Persian (ZERO diacritics except real letter آ)
+  voText: string;
   emotion: HmkEmotionCategory;
-  intensity: number; // 1..10
+  intensity: number;
   sfx: string;
   visualSymbol: HmkVisualSymbol;
+  voiceDirection?: string;
 }
 
 export const HMK_LOCKED_SCRIPT: {
@@ -23,72 +24,77 @@ export const HMK_LOCKED_SCRIPT: {
   writingStyle: string;
   beats: HmkScriptBeat[];
 } = {
-  topic: "چرا با اینکه خیلی آرومی، یهو منفجر می شی؟",
+  topic: "سکوت تنبیهی وسط بحث",
   checklistHeader: "",
-  rescuerQuestion: "کدوم نه گفتنو این هفته قورت دادی؟",
+  rescuerQuestion: "تو داری زمان می خری که آروم شی یا با سکوتت طرفو می سوزونی؟",
   durationSec: 44,
-  voicePipeline: "Gemini TTS Iapetus (single-call, آ kept) -> RVC HMK_v3 -> silence trim (<=0.06s) -> faster-whisper per-word",
-  writingStyle: "copywriting + natural Tehrani concept translation: contrast story, NO 3-signs template, zero calques, seamless loop",
+  voicePipeline: "Gemini TTS Fenrir (native per-beat acting, NO RVC, آ kept) -> 3-layer SFX + ducked BGM -> -14 LUFS",
+  writingStyle: "dialogue_flip: spoken Tehran Persian, zero calques, zero homographs, seamless loop bridge",
   beats: [
     {
       id: "hook",
       startSec: 0,
       endSec: 8,
       title: "",
-      subtitle: "تو جمع صبوری، ولی تو خونه یهو آتیش می گیری",
-      voText: "همیشه تو جمع بهت می گن چقدر صبوری و اصلا عصبانی نمی شی. ولی تو خونه، رو یه لیوان نشسته یهو آتیش می گیری.",
+      subtitle: "اینکه یهو وسط بحث ساکت می شی و می ری",
+      voText: "اینکه یهو وسط بحث ساکت می شی و جواب نمی دی، اسمش متانت نیست. تو داری طرف مقابلتو تو ابهام می سوزونی و اسمشو می ذاری آرامش.",
       emotion: "anger",
-      intensity: 7,
+      intensity: 6,
       sfx: "tension_riser",
-      visualSymbol: "spark",
+      visualSymbol: "shield",
+      voiceDirection: "dry subtle sarcasm, intimate close-mic spoken Tehran Persian",
     },
     {
       id: "sign1",
       startSec: 8,
       endSec: 17,
       title: "",
-      subtitle: "خیلی وقته نه گفتنو قورت دادی",
-      voText: "داستان این نیست که بی منطق شدی. خیلی وقته جاهایی که باید نه می گفتی و حقتو می گرفتی، فقط لبخند زدی و قورتش دادی.",
+      subtitle: "گفتگو تبدیل به بازی سکوت و حدس می شه",
+      voText: "ببین چطور پیش می ره؛ حرفش هنوز تموم نشده که می گی باشه هر چی تو می گی، بعد دو روز سرد می شی و می ذاری خودش حدس بزنه چی شده.",
       emotion: "anxiety",
-      intensity: 6,
+      intensity: 7,
       sfx: "tick_reveal",
-      visualSymbol: "shield",
+      visualSymbol: "battery_drain",
+      voiceDirection: "empathetic irony shifting into quiet honesty, natural spoken cadence",
     },
     {
       id: "sign2",
       startSec: 17,
       endSec: 27,
       title: "",
-      subtitle: "خشم جمع می شه تا یه بهونه ریز پیدا کنه",
-      voText: "وقتی اون نه گفتن های کوچیک رو می ریزی تو خودت، خشم از بین نمی ره. فقط یه گوشه جمع می شه تا یه بهونه ریز پیدا کنه.",
+      subtitle: "سکوت بی خبر فشار رو چند برابر می کنه",
+      voText: "وقتی بی خبر قفل می کنی، بدنت فکر می کنه برنده شدی، ولی اون سمت یه نفر داره با تپش قلب و نگرانی تمام شب تو ذهنش با خودش می جنگه.",
       emotion: "anger",
-      intensity: 8,
+      intensity: 9,
       sfx: "heartbeat_low",
-      visualSymbol: "battery_drain",
+      visualSymbol: "bandage",
+      voiceDirection: "quiet controlled anger, raw emotional weight, tight pace",
     },
     {
       id: "sign3",
       startSec: 27,
       endSec: 36,
       title: "",
-      subtitle: "آروم واقعی حرفشو همون اول صاف می زنه",
-      voText: "آدمی که واقعی آرومه، بی خشم نیست. فقط بلده همون اول، همون جا که ناراحت شد، حرفشو صاف و بی داد و بیداد بزنه.",
-      emotion: "insight",
-      intensity: 7,
+      subtitle: "وقفه ی شفاف با قهر تنبیهی فرق داره",
+      voText: "فرق یه آدم بالغ با قهر تنبیهی فقط یه جمله ست؛ الان داغم و درست نمی تونم حرف بزنم، نیم ساعت دیگه برمی گردم که تمومش کنیم.",
+      emotion: "calm",
+      intensity: 5,
       sfx: "warm_chime_resolve",
-      visualSymbol: "bandage",
+      visualSymbol: "anchor",
+      voiceDirection: "grounded clear calm realization, warm steady tone",
     },
     {
       id: "reframe",
       startSec: 36,
       endSec: 44,
       title: "",
-      subtitle: "اگه می خوای بدون منفجر شدن نه بگی، فالو کن.",
-      voText: "اگه می خوای بدون منفجر شدن نه بگی، فالو کن. چون تا وقتی همه چی رو تو خودت می ریزی،",
+      subtitle: "یه سوال روراست قبل از اینکه دوباره قفل کنی",
+      voText: "اگه می خوای پیجمو گم نکنی فالو کن و راستی، آخرین باری که قهر کردی واقعا خسته بودی یا...",
       emotion: "insight",
       intensity: 6,
       sfx: "warm_chime_resolve",
       visualSymbol: "unlocked_gate",
+      voiceDirection: "warm playful firmness, seamless open-loop ending straight into Beat 1",
     },
   ],
 };
