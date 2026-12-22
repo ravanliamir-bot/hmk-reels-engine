@@ -36,7 +36,7 @@ THEME_PRESETS = [
         "compassShow": True, "compassOp": 28, "compassColor": "#475569",
         "charFill": "#111827", "charStroke": "#E2E8F0", "charStrokeWidth": 2.8,
         "heartColor": "#FBBF24", "heartGlow": 74, "pose": "calm", "charScale": 1.18,
-        "clShow": False, "clStyle": "minimal", "spStyle": "gold-edge", "subStyle": "pill",
+        "clShow": True, "clStyle": "minimal", "spStyle": "gold-edge", "subStyle": "pill",
         "cardAccent": "#FBBF24", "cardAlpha": 36, "spWidth": 650,
     },
     {
@@ -45,7 +45,7 @@ THEME_PRESETS = [
         "compassShow": False, "compassOp": 20, "compassColor": "#64748B",
         "charFill": "#15192B", "charStroke": "#E2E8F0", "charStrokeWidth": 3.0,
         "heartColor": "#F43F5E", "heartGlow": 70, "pose": "open", "charScale": 1.2,
-        "clShow": False, "clStyle": "glass", "spStyle": "glass-clean", "subStyle": "clean",
+        "clShow": True, "clStyle": "glass", "spStyle": "glass-clean", "subStyle": "clean",
         "cardAccent": "#38BDF8", "cardAlpha": 32, "spWidth": 660,
     },
     {
@@ -54,7 +54,7 @@ THEME_PRESETS = [
         "compassShow": True, "compassOp": 35, "compassColor": "#78716C",
         "charFill": "#1C1917", "charStroke": "#D6D3D1", "charStrokeWidth": 3.0,
         "heartColor": "#FB923C", "heartGlow": 72, "pose": "guard", "charScale": 1.22,
-        "clShow": False, "clStyle": "minimal", "spStyle": "minimal-badge", "subStyle": "clean",
+        "clShow": True, "clStyle": "minimal", "spStyle": "minimal-badge", "subStyle": "clean",
         "cardAccent": "#F59E0B", "cardAlpha": 34, "spWidth": 660,
     },
     {
@@ -63,7 +63,7 @@ THEME_PRESETS = [
         "compassShow": True, "compassOp": 24, "compassColor": "#334155",
         "charFill": "#0F1E24", "charStroke": "#CCFBF1", "charStrokeWidth": 2.6,
         "heartColor": "#2DD4BF", "heartGlow": 68, "pose": "shrug", "charScale": 1.16,
-        "clShow": False, "clStyle": "solid", "spStyle": "accent-bar", "subStyle": "bar",
+        "clShow": True, "clStyle": "solid", "spStyle": "accent-bar", "subStyle": "bar",
         "cardAccent": "#2DD4BF", "cardAlpha": 30, "spWidth": 640,
     },
     {
@@ -72,7 +72,7 @@ THEME_PRESETS = [
         "compassShow": False, "compassOp": 18, "compassColor": "#6B7280",
         "charFill": "#1E1626", "charStroke": "#F3E8FF", "charStrokeWidth": 2.8,
         "heartColor": "#E879F9", "heartGlow": 66, "pose": "calm", "charScale": 1.2,
-        "clShow": False, "clStyle": "glass", "spStyle": "gold-edge", "subStyle": "pill",
+        "clShow": True, "clStyle": "glass", "spStyle": "gold-edge", "subStyle": "pill",
         "cardAccent": "#F5D0FE", "cardAlpha": 30, "spWidth": 655,
     },
 ]
