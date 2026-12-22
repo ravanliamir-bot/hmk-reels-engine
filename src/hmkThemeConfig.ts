@@ -46,7 +46,7 @@ export const HMK_THEME: HmkThemeConfig = {
   heartGlow: 68,
   pose: "shrug",
   charScale: 1.16,
-  clShow: false,
+  clShow: true,
   clStyle: "solid",
   spStyle: "accent-bar",
   subStyle: "bar",
