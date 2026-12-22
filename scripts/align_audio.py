@@ -185,29 +185,35 @@ def align_script_to_whisper(beat_texts: list[str], w_words: list[dict], total_du
         beat_timings[i]["endSec"] = mid
         beat_timings[i + 1]["startSec"] = mid
 
-    # Build readable RTL caption cues (4-6 words, breaking at punctuation)
+    # Build crisp RTL kinetic caption cues (2-4 words, breaking at punctuation) WITH per-word timestamps
+    def _make_cue(items, beat_idx):
+        return {
+            "startSec": round(float(items[0]["start"]), 3),
+            "endSec": round(float(max(items[0]["start"] + 0.28, items[-1]["end"])), 3),
+            "text": " ".join(x["word"] for x in items),
+            "emphasis": beat_idx in (0, 2, 4),
+            "words": [
+                {
+                    "word": x["word"],
+                    "startSec": round(float(x["start"]), 3),
+                    "endSec": round(float(max(x["start"] + 0.06, x["end"])), 3),
+                }
+                for x in items
+            ],
+        }
+
     cues = []
     for b_idx in range(len(beat_texts)):
         bwords = [sw for sw in script_words if sw["beatIndex"] == b_idx]
         chunk = []
         for sw in bwords:
             chunk.append(sw)
-            ends_phrase = bool(re.search(r"[.,،؟!؛…]$", sw["word"]))
-            if len(chunk) >= 5 or (ends_phrase and len(chunk) >= 2):
-                cues.append({
-                    "startSec": round(float(chunk[0]["start"]), 2),
-                    "endSec": round(float(max(chunk[0]["start"] + 0.30, chunk[-1]["end"])), 2),
-                    "text": " ".join(x["word"] for x in chunk),
-                    "emphasis": b_idx in (0, 2, 4),
-                })
+            ends_phrase = bool(re.search(r"[.,،؟!؛…:]$", sw["word"]))
+            if len(chunk) >= 4 or (ends_phrase and len(chunk) >= 2):
+                cues.append(_make_cue(chunk, b_idx))
                 chunk = []
         if chunk:
-            cues.append({
-                "startSec": round(float(chunk[0]["start"]), 2),
-                "endSec": round(float(max(chunk[0]["start"] + 0.30, chunk[-1]["end"])), 2),
-                "text": " ".join(x["word"] for x in chunk),
-                "emphasis": b_idx in (0, 2, 4),
-            })
+            cues.append(_make_cue(chunk, b_idx))
 
     # Enforce non-overlapping cue starts/ends
     for i in range(len(cues) - 1):
