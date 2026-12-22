@@ -17,6 +17,7 @@ export interface HmkScriptBeat {
 export const HMK_LOCKED_SCRIPT: {
   topic: string;
   checklistHeader?: string;
+  rescuerQuestion?: string;
   durationSec: number;
   voicePipeline: string;
   writingStyle: string;
@@ -24,17 +25,18 @@ export const HMK_LOCKED_SCRIPT: {
 } = {
   topic: "تکنیک داریم، ولی عشق نه! (عشق و اراده - فصل ۱)",
   checklistHeader: "۳ نشونه رابطه مکانیکی",
-  durationSec: 50,
-  voicePipeline: "Gemini TTS Iapetus (single-call, آ kept) -> RVC HMK_v3 -> faster-whisper alignment",
-  writingStyle: "hamid-reel-voice: 4th-wall hook + ironic empathy + somatic present-tense + playful CTA + open loop",
+  rescuerQuestion: "آخرین باری که واقعی حاضر بودی کی بود؟",
+  durationSec: 46,
+  voicePipeline: "Gemini TTS Iapetus (single-call, آ kept) -> RVC HMK_v3 -> silence trim (<=0.06s) -> faster-whisper per-word",
+  writingStyle: "copywriting + hmk-reels-director V3.1: concrete scenes, short punchy clauses, isolated crisp CTA, seamless loop bridge",
   beats: [
     {
       id: "hook",
       startSec: 0,
-      endSec: 8,
+      endSec: 7.5,
       title: "",
-      subtitle: "انگار از روی دفترچه راهنما بغلش میکنی؟",
-      voText: "صبر کن ببینم. یه جوری همه تکنیکای رابطه رو بلدی که انگار داری از روی دفترچه راهنما بغلش میکنی؟",
+      subtitle: "تا حالا شده تو اوج یه رابطه، هیچی حس نکنی؟",
+      voText: "صبر کن ببینم. تا حالا شده تو اوج یه رابطه، یهو حس کنی هیچ چی حس نمی کنی؟",
       emotion: "anxiety",
       intensity: 7,
       sfx: "tension_riser",
@@ -42,11 +44,11 @@ export const HMK_LOCKED_SCRIPT: {
     },
     {
       id: "sign1",
-      startSec: 8,
-      endSec: 18,
+      startSec: 7.5,
+      endSec: 17,
       title: "نشونه اول",
-      subtitle: "مکالمه مودبانه، اما فاصله واقعی",
-      voText: "نشونه اول، دقیقا میدونی چی بگی که بحث نشه؛ ولی تو همون مکالمه مودبانه، هردوتون فرسنگها از هم دورین.",
+      subtitle: "تکرار فرمول به جای حضور واقعی",
+      voText: "نشونه اول. وسط بحث یا نزدیکی، به جای اینکه طرف مقابلتو ببینی، تو ذهنت داری فکر می کنی الان چه جمله ای بگم که بحث جمع بشه.",
       emotion: "anxiety",
       intensity: 6,
       sfx: "tick_reveal",
@@ -54,11 +56,11 @@ export const HMK_LOCKED_SCRIPT: {
     },
     {
       id: "sign2",
-      startSec: 18,
-      endSec: 30,
+      startSec: 17,
+      endSec: 27,
       title: "نشونه دوم",
-      subtitle: "حس خالی بودن وسط نقش بازی کردن",
-      voText: "دومیش سردتره؛ همون لحظه که دستشو میگیری یا گوش میکنی، یه خالی بودن یخ میاد وسط سینت، انگار داری نقش یه شریک خوب رو بازی میکنی.",
+      subtitle: "دلت دنبال کارنامه است، نه لمس لحظه",
+      voText: "نشونه دوم. بعد از یه قرار خوب، اولین حست آرامش نیست. یواشکی چک می کنی ببینی چقدر خوب عمل کردی و امتیازت چند شد.",
       emotion: "anxiety",
       intensity: 8,
       sfx: "heartbeat_low",
@@ -66,11 +68,11 @@ export const HMK_LOCKED_SCRIPT: {
     },
     {
       id: "sign3",
-      startSec: 30,
-      endSec: 40,
+      startSec: 27,
+      endSec: 36,
       title: "نشونه سوم",
-      subtitle: "همه کارا درسته، ولی هیچ شوقی نیست",
-      voText: "سومین نشونه، از اینهمه مراقبت و کنترل خسته ای؛ همه کارا درسته ولی هیچ شوقی تو خونتون نفس نمیکشه.",
+      subtitle: "خستگی بعد از یه رابطه به ظاهر بی نقص",
+      voText: "نشونه سوم. همه چی ظاهرا مرتبه و دعوایی هم نبوده، ولی وقتی برمی گردی خونه، اونقدر خسته ای انگار دو ساعت روی صحنه تئاتر اجرا کردی.",
       emotion: "depression",
       intensity: 7,
       sfx: "tension_riser",
@@ -78,11 +80,11 @@ export const HMK_LOCKED_SCRIPT: {
     },
     {
       id: "reframe",
-      startSec: 40,
-      endSec: 50,
+      startSec: 36,
+      endSec: 46,
       title: "",
-      subtitle: "دنبال عشقی یا یه فرمول امن؟",
-      voText: "الان راستشو بگو: دنبال عشق واقعی هستی، یا فقط دنبال یه فرمول امن که هیچوقت ضربه نخوری؟ بیا تو پیج که بیشتر بهمت بریزم. راستی اون بی حسی آخری...",
+      subtitle: "اگه می خوای پیجمو گم نکنی، فالو کن.",
+      voText: "مشکل از آدم کنارت نیست. یاد گرفتی به جای تجربه کردن، فقط اجرا کنی. اگه می خوای پیجمو گم نکنی، فالو کن. راستی قبل اینکه بری،",
       emotion: "insight",
       intensity: 6,
       sfx: "warm_chime_resolve",
