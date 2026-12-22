@@ -1,7 +1,12 @@
 import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { HMK_THEME } from './hmkThemeConfig';
-import { HMK_MOTION } from './hmkMotionConfig';
+
+export interface CaptionWord {
+  word: string;
+  startSec: number;
+  endSec: number;
+}
 
 export interface CaptionCue {
   startSec: number;
@@ -10,6 +15,7 @@ export interface CaptionCue {
   emphasis?: boolean;
   xOffsetPx?: number;
   topPx?: number;
+  words?: CaptionWord[];
 }
 
 interface HmkCaptionTrackProps {
@@ -17,18 +23,17 @@ interface HmkCaptionTrackProps {
   audioEnvelope?: number[];
   fontFamily?: string;
   bottomOffsetPx?: number;
+  leadFrames?: number;
 }
 
 /**
- * Multi-stage silky reflow envelope (0 -> 1 -> 1 -> 0):
- * Stage 1 (0%..22%): smooth anticipation & expand
- * Stage 2 (22%..78%): gentle breathing hold
- * Stage 3 (78%..100%): silky ease-back so neighboring words glide smoothly back
+ * Snappy kinetic word curve (0 -> 1 -> 0.85 -> 0) aligned directly to spoken hit.
+ * Avoids sluggish uniform fades and avoids messy layout-reflow jumps.
  */
-const multiStageCurve = (p: number): number => {
+const activeWordCurve = (p: number): number => {
   const c = Math.max(0, Math.min(1, p));
-  if (c < 0.22) {
-    return interpolate(c, [0, 0.22], [0, 1], { easing: Easing.bezier(0.22, 1, 0.36, 1) });
+  if (c < 0.20) {
+    return interpolate(c, [0, 0.20], [0, 1], { easing: Easing.bezier(0.22, 1, 0.36, 1) });
   }
   if (c <= 0.78) {
     return 1;
@@ -36,44 +41,67 @@ const multiStageCurve = (p: number): number => {
   return interpolate(c, [0.78, 1], [1, 0], { easing: Easing.bezier(0.4, 0, 0.2, 1) });
 };
 
+function resolveWordsForCue(cue: CaptionCue): CaptionWord[] {
+  if (cue.words && cue.words.length > 0) {
+    return cue.words;
+  }
+  // Character-weighted fallback only if Whisper word timestamps were not supplied
+  const rawWords = cue.text.trim().split(/\s+/).filter(Boolean);
+  const totalChars = Math.max(1, rawWords.reduce((acc, w) => acc + Math.max(1, w.length), 0));
+  const dur = Math.max(0.25, cue.endSec - cue.startSec);
+  let cursor = cue.startSec;
+  return rawWords.map((w, idx) => {
+    const share = (Math.max(1, w.length) / totalChars) * dur;
+    const endSec = idx === rawWords.length - 1 ? cue.endSec : cursor + share;
+    const item = { word: w, startSec: cursor, endSec: Math.max(cursor + 0.06, endSec) };
+    cursor = endSec;
+    return item;
+  });
+}
+
 export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
   cues,
   audioEnvelope,
   fontFamily = "'VazirmatnLocal', 'Vazirmatn', sans-serif",
+  leadFrames = 5,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const currentSec = frame / fps;
+  const leadSec = leadFrames / fps;
+  // Advance visual perception by leadFrames (~0.17s) so eye meets spoken hit effortlessly
+  const visualSec = frame / fps + leadSec;
 
   const activeCue = cues.find(
-    (c) => currentSec >= c.startSec && currentSec <= c.endSec
+    (c) => visualSec >= c.startSec && visualSec <= c.endSec
   );
   if (!activeCue) return null;
 
   const duration = Math.max(0.25, activeCue.endSec - activeCue.startSec);
-  const cueProgress = Math.max(0, Math.min(1, (currentSec - activeCue.startSec) / duration));
-  const cueOpacity = interpolate(cueProgress, [0, 0.08, 0.9, 1], [0, 1, 1, 0], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const cueTranslateY = interpolate(cueProgress, [0, 0.12], [16, 0], {
+  const elapsedSec = Math.max(0, visualSec - activeCue.startSec);
+  const remainingSec = Math.max(0, activeCue.endSec - visualSec);
+
+  // Snappy 5-frame entrance (lift + unblur) and clean 4-frame exit
+  const enterP = Math.min(1, elapsedSec / (5 / fps));
+  const exitP = Math.min(1, remainingSec / (4 / fps));
+  const cueOpacity = Math.min(enterP, exitP);
+  const cueTranslateY = interpolate(enterP, [0, 1], [14, 0], {
     easing: Easing.bezier(0.22, 1, 0.36, 1),
     extrapolateRight: 'clamp',
   });
+  const cueBlur = interpolate(enterP, [0, 1], [4, 0], {
+    extrapolateRight: 'clamp',
+  });
 
-  const voiceEnergy = audioEnvelope ? (audioEnvelope[frame] ?? 0.35) : 0.4;
-  const words = activeCue.text.trim().split(/\s+/);
-  const wordDuration = duration / Math.max(1, words.length);
-
-  const baseFontPx = 32;
-  const maxFontPx = Math.round(baseFontPx * HMK_MOTION.captionActiveScale); // ~72px (~2.25x)
+  const voiceEnergy = audioEnvelope ? (audioEnvelope[frame] ?? 0.38) : 0.42;
+  const wordTimings = resolveWordsForCue(activeCue);
+  const baseFontPx = activeCue.emphasis ? 46 : 42;
 
   return (
     <div
       style={{
         position: 'absolute',
         left: HMK_THEME.sub.x + (activeCue.xOffsetPx ?? 0),
-        right: 90,
+        right: 76,
         top: activeCue.topPx ?? HMK_THEME.sub.y,
         display: 'flex',
         justifyContent: 'center',
@@ -87,56 +115,58 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
         style={{
           fontFamily,
           fontWeight: 800,
-          lineHeight: 1.35,
+          fontSize: `${baseFontPx}px`,
+          lineHeight: 1.42,
           textAlign: 'center',
           background: 'transparent',
           border: 'none',
           opacity: cueOpacity,
-          transform: `translateY(${cueTranslateY}px)`,
+          transform: `translateY(${cueTranslateY.toFixed(1)}px)`,
+          filter: cueBlur > 0.15 ? `blur(${cueBlur.toFixed(1)}px)` : 'none',
           maxWidth: '100%',
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'center',
-          alignItems: 'baseline',
+          alignItems: 'center',
           rowGap: 10,
-          columnGap: 14,
-          textShadow: '0 6px 24px rgba(0, 0, 0, 0.95)',
+          columnGap: 16,
+          textShadow: '0 6px 24px rgba(0, 0, 0, 0.96)',
         }}
       >
-        {words.map((word, idx) => {
-          const wStart = activeCue.startSec + idx * wordDuration;
-          const wEnd = wStart + wordDuration;
-          const isSpoken = currentSec > wEnd;
-          const isActive = currentSec >= wStart && currentSec <= wEnd;
-          const wProgress = isActive ? (currentSec - wStart) / Math.max(0.05, wordDuration) : 0;
-          const weight = isActive ? multiStageCurve(wProgress) : 0;
+        {wordTimings.map((wt, idx) => {
+          const wDur = Math.max(0.06, wt.endSec - wt.startSec);
+          const isSpoken = visualSec > wt.endSec;
+          const isActive = visualSec >= wt.startSec && visualSec <= wt.endSec;
+          const wProgress = isActive
+            ? Math.max(0, Math.min(1, (visualSec - wt.startSec) / wDur))
+            : 0;
+          const weight = isActive ? activeWordCurve(wProgress) : 0;
 
-          // TRUE LAYOUT REFLOW: animate fontSize & marginInline so sibling words glide aside smoothly!
-          const fontSize = interpolate(weight, [0, 1], [baseFontPx, maxFontPx]);
-          const marginInline = interpolate(weight, [0, 1], [0, 10]);
+          // Transform-based kinetic scale (no chaotic line reflow!) + subtle lift
+          const scale = interpolate(weight, [0, 1], [1.0, activeCue.emphasis ? 1.28 : 1.22]);
+          const liftY = interpolate(weight, [0, 1], [0, -6]);
           const color = weight > 0.12
             ? HMK_THEME.cardAccent
             : isSpoken
-            ? '#FFFFFF'
-            : 'rgba(226, 232, 240, 0.65)';
-          const glowAlpha = Math.min(0.92, (0.45 + voiceEnergy * 0.45) * weight);
+            ? '#F8FAFC'
+            : 'rgba(226, 232, 240, 0.48)';
+          const glowAlpha = Math.min(0.95, (0.48 + voiceEnergy * 0.44) * weight);
 
           return (
             <span
-              key={`${idx}-${word}`}
+              key={`${idx}-${wt.word}`}
               style={{
                 display: 'inline-block',
-                fontSize: `${fontSize.toFixed(1)}px`,
-                marginLeft: `${marginInline.toFixed(1)}px`,
-                marginRight: `${marginInline.toFixed(1)}px`,
+                transform: `translateY(${liftY.toFixed(1)}px) scale(${scale.toFixed(3)})`,
+                transformOrigin: 'center bottom',
                 color,
-                verticalAlign: 'baseline',
+                willChange: 'transform, color',
                 textShadow: weight > 0.08
-                  ? `0 0 22px rgba(245, 185, 66, ${glowAlpha.toFixed(2)}), 0 8px 28px rgba(0, 0, 0, 0.96)`
-                  : '0 6px 20px rgba(0, 0, 0, 0.92)',
+                  ? `0 0 20px rgba(245, 185, 66, ${glowAlpha.toFixed(2)}), 0 6px 24px rgba(0, 0, 0, 0.96)`
+                  : '0 5px 18px rgba(0, 0, 0, 0.94)',
               }}
             >
-              {word}
+              {wt.word}
             </span>
           );
         })}
