@@ -73,7 +73,7 @@ export const HMK_LOCKED_SCRIPT: {
       title: "",
       subtitle: "آروم واقعی حرفشو همون اول صاف می زنه",
       voText: "آدمی که واقعی آرومه، بی خشم نیست. فقط بلده همون اول، همون جا که ناراحت شد، حرفشو صاف و بی داد و بیداد بزنه.",
-      emotion: "clarity",
+      emotion: "insight",
       intensity: 7,
       sfx: "warm_chime_resolve",
       visualSymbol: "bandage",
