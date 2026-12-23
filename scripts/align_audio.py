@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
 """
-Real word-level audio alignment + RMS envelope generator for HMK Reels Engine.
-Uses faster-whisper (CPU int8, language="fa", word_timestamps=True) to attach
-real millisecond timestamps from out/audio_master.wav onto the clean Persian script
-(NEVER replacing on-screen script spelling with Whisper transcripts).
+Persian-hardened word-level audio alignment + RMS envelope generator for HMK Reels Engine.
+
+Key fixes for spoken Tehran Persian (eliminates greedy Whisper jumping & 0.05s crushed cues):
+1. Passes exact script text as `initial_prompt` to faster-whisper (much higher Persian recall).
+2. Uses global monotonic difflib.SequenceMatcher alignment (NOT greedy wi+14 jumping on common words like که/از/تو).
+3. Prunes any anchor that implies impossible speech rate (< 0.12s per word).
+4. Uses character-weighted monotonic interpolation across unmatched spans so long words get proportionally more time.
+5. Enforces smooth, non-overlapping cue durations across the full audioDurationSec so NO cue is ever crushed into 0.05s.
 """
 import argparse
+import difflib
 import json
 import math
 import os
 import re
 import struct
 import wave
+
+
+STOPWORDS_FA = {"و", "که", "از", "به", "با", "در", "رو", "را", "این", "اون", "هم", "یه", "یا", "نه", "تا", "بر", "تو"}
 
 
 def norm_fa(text: str) -> str:
@@ -60,7 +68,7 @@ def load_16k_mono_float32(wav_path: str):
     return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
 
-def whisper_word_timestamps(wav_path: str, model_size: str = "small") -> list[dict]:
+def whisper_word_timestamps(wav_path: str, model_size: str = "small", initial_prompt: str = "") -> list[dict]:
     from faster_whisper import WhisperModel
     audio_16k = load_16k_mono_float32(wav_path)
     model = WhisperModel(model_size, device="cpu", compute_type="int8")
@@ -68,8 +76,10 @@ def whisper_word_timestamps(wav_path: str, model_size: str = "small") -> list[di
         audio_16k,
         language="fa",
         word_timestamps=True,
-        beam_size=1,
+        beam_size=2,
         vad_filter=False,
+        condition_on_previous_text=True,
+        initial_prompt=(initial_prompt[:500] if initial_prompt else None),
     )
     words = []
     for seg in segments:
@@ -81,91 +91,126 @@ def whisper_word_timestamps(wav_path: str, model_size: str = "small") -> list[di
     return words
 
 
+def char_weight(word: str) -> float:
+    base = max(1, len(norm_fa(word)))
+    # Slight extra weight for punctuation pauses at end of phrase
+    pause_bonus = 0.0
+    if re.search(r"[.؟!…]$", word):
+        pause_bonus = 3.2
+    elif re.search(r"[،؛:,]$", word):
+        pause_bonus = 1.6
+    return base + pause_bonus
+
+
 def align_script_to_whisper(beat_texts: list[str], w_words: list[dict], total_dur: float) -> tuple[list[dict], list[dict]]:
-    """
-    Monotonic proportional mapping using Whisper word anchors:
-    1. Build clean script word list with beat indices.
-    2. Anchor matching normalized words to Whisper timestamps (greedy forward window).
-    3. Linearly interpolate any unmatched script words between nearest matched anchors.
-    """
     script_words = []
     for b_idx, btext in enumerate(beat_texts):
         for w in btext.strip().split():
             if w:
-                script_words.append({"word": w, "norm": norm_fa(w), "beatIndex": b_idx, "start": None, "end": None})
+                script_words.append({
+                    "word": w,
+                    "norm": norm_fa(w),
+                    "weight": char_weight(w),
+                    "beatIndex": b_idx,
+                    "start": None,
+                    "end": None,
+                })
 
     n = len(script_words)
     if n == 0:
         return [], []
 
+    # 1. Global monotonic SequenceMatcher alignment (prevents greedy jumping on common Persian words)
+    anchors = []
     if w_words:
+        s_norms = [sw["norm"] for sw in script_words]
         w_norms = [norm_fa(x["word"]) for x in w_words]
-        wi = 0
-        for si, sw in enumerate(script_words):
-            sn = sw["norm"]
-            if not sn:
+        sm = difflib.SequenceMatcher(None, s_norms, w_norms, autojunk=False)
+        for block in sm.get_matching_blocks():
+            if block.size == 0:
                 continue
-            search_end = min(len(w_words), wi + 14)
-            found = None
-            for k in range(wi, search_end):
-                wn = w_norms[k]
-                if not wn:
+            for offset in range(block.size):
+                si = block.a + offset
+                wi = block.b + offset
+                sn = s_norms[si]
+                # Require either multi-word block or distinctive non-stopword
+                if block.size == 1 and (len(sn) < 3 or sn in STOPWORDS_FA):
                     continue
-                if sn == wn or (len(sn) >= 3 and (sn in wn or wn in sn)):
-                    found = k
-                    break
-            if found is not None:
-                sw["start"] = w_words[found]["start"]
-                sw["end"] = max(w_words[found]["start"] + 0.08, w_words[found]["end"])
-                wi = found + 1
+                st = float(w_words[wi]["start"])
+                en = max(st + 0.08, float(w_words[wi]["end"]))
+                if 0.0 <= st < total_dur:
+                    anchors.append((si, st, min(total_dur, en)))
 
-    # Interpolate gaps monotonically
+    # 2. Prune anchors that violate realistic speaking pace (prevents bunching/crushing!)
+    MIN_SEC_PER_WORD = 0.14
+    clean_anchors = []
+    for si, st, en in anchors:
+        # Must stay consistent with global timeline (within ±35% of proportional position)
+        prop_t = total_dur * (sum(x["weight"] for x in script_words[:si]) / max(1.0, sum(x["weight"] for x in script_words)))
+        if abs(st - prop_t) > max(6.0, total_dur * 0.25):
+            continue
+        if clean_anchors:
+            prev_si, prev_st, prev_en = clean_anchors[-1]
+            word_gap = si - prev_si
+            if word_gap <= 0:
+                continue
+            if (st - prev_st) < word_gap * MIN_SEC_PER_WORD:
+                continue
+        clean_anchors.append((si, st, en))
+
+    for si, st, en in clean_anchors:
+        script_words[si]["start"] = st
+        script_words[si]["end"] = en
+
     matched_idx = [i for i, sw in enumerate(script_words) if sw["start"] is not None]
-    if not matched_idx:
-        # Pure character-weighted fallback if Whisper returned nothing
-        total_chars = max(1, sum(max(1, len(sw["word"])) for sw in script_words))
-        cur = 0.0
-        for sw in script_words:
-            d = total_dur * (max(1, len(sw["word"])) / total_chars)
-            sw["start"] = round(cur, 3)
-            sw["end"] = round(min(total_dur, cur + d), 3)
+    print(f"SequenceMatcher kept {len(matched_idx)}/{n} clean monotonic Persian anchors")
+
+    # 3. Character-weighted monotonic interpolation across all gaps
+    def fill_span(indices: list[int], t0: float, t1: float):
+        if not indices:
+            return
+        span = max(0.05 * len(indices), t1 - t0)
+        total_w = max(1e-6, sum(script_words[i]["weight"] for i in indices))
+        cur = t0
+        for i in indices:
+            d = span * (script_words[i]["weight"] / total_w)
+            script_words[i]["start"] = cur
+            script_words[i]["end"] = cur + d
             cur += d
+
+    if len(matched_idx) < max(6, n // 10):
+        # Safety fallback: pure character/pause-weighted timing across whole audio (NEVER crushes!)
+        print("Too few clean Whisper anchors; using full pause-weighted Persian alignment")
+        fill_span(list(range(n)), 0.0, total_dur)
     else:
-        # Before first anchor
         first = matched_idx[0]
         if first > 0:
-            span = max(0.05, script_words[first]["start"])
-            for i in range(first):
-                s = span * (i / first)
-                e = span * ((i + 1) / first)
-                script_words[i]["start"] = round(s, 3)
-                script_words[i]["end"] = round(max(s + 0.05, e), 3)
-        # Between anchors
+            fill_span(list(range(0, first)), 0.0, max(0.15 * first, script_words[first]["start"]))
         for a, b in zip(matched_idx, matched_idx[1:]):
-            gap = b - a
-            if gap > 1:
-                t0 = script_words[a]["end"]
-                t1 = max(t0 + 0.05, script_words[b]["start"])
-                step = (t1 - t0) / gap
-                for k in range(1, gap):
-                    s = t0 + step * (k - 1)
-                    e = t0 + step * k
-                    script_words[a + k]["start"] = round(s, 3)
-                    script_words[a + k]["end"] = round(max(s + 0.05, e), 3)
-        # After last anchor
+            if b - a > 1:
+                fill_span(list(range(a + 1, b)), script_words[a]["end"], script_words[b]["start"])
         last = matched_idx[-1]
         if last < n - 1:
-            t0 = script_words[last]["end"]
-            rem = max(0.05, total_dur - t0)
-            count = n - 1 - last
-            step = rem / count
-            for k in range(1, count + 1):
-                s = t0 + step * (k - 1)
-                e = min(total_dur, t0 + step * k)
-                script_words[last + k]["start"] = round(s, 3)
-                script_words[last + k]["end"] = round(max(s + 0.05, e), 3)
+            rem_start = script_words[last]["end"]
+            rem_end = total_dur
+            if rem_end - rem_start < (n - 1 - last) * MIN_SEC_PER_WORD:
+                # Re-balance entire tail proportionally if Whisper stopped early
+                print("Whisper ended early; smoothly rebalancing tail with pause-weighted timing")
+                fill_span(list(range(n)), 0.0, total_dur)
+            else:
+                fill_span(list(range(last + 1, n)), rem_start, rem_end)
 
-    # Compute exact beat timings
+    # Final clamp & monotonic pass
+    for i in range(n):
+        script_words[i]["start"] = round(max(0.0, min(total_dur - 0.05, float(script_words[i]["start"]))), 3)
+        script_words[i]["end"] = round(max(script_words[i]["start"] + 0.05, min(total_dur, float(script_words[i]["end"]))), 3)
+        if i > 0 and script_words[i]["start"] < script_words[i - 1]["end"]:
+            mid = round((script_words[i]["start"] + script_words[i - 1]["end"]) / 2.0, 3)
+            script_words[i - 1]["end"] = max(script_words[i - 1]["start"] + 0.05, mid)
+            script_words[i]["start"] = script_words[i - 1]["end"]
+            script_words[i]["end"] = max(script_words[i]["start"] + 0.05, script_words[i]["end"])
+
+    # 4. Exact beat timings
     beat_timings = []
     for b_idx in range(len(beat_texts)):
         bwords = [sw for sw in script_words if sw["beatIndex"] == b_idx]
@@ -179,17 +224,16 @@ def align_script_to_whisper(beat_texts: list[str], w_words: list[dict], total_du
             "endSec": round(float(max(start_s + 0.5, end_s)), 2),
             "text": beat_texts[b_idx],
         })
-    # Ensure contiguous beat boundaries (no flickering gaps)
     for i in range(len(beat_timings) - 1):
         mid = round((beat_timings[i]["endSec"] + beat_timings[i + 1]["startSec"]) / 2.0, 2)
         beat_timings[i]["endSec"] = mid
         beat_timings[i + 1]["startSec"] = mid
 
-    # Build crisp RTL kinetic caption cues (2-4 words, breaking at punctuation) WITH per-word timestamps
+    # 5. Build crisp RTL kinetic caption cues (2-4 words, breaking at punctuation)
     def _make_cue(items, beat_idx):
         return {
             "startSec": round(float(items[0]["start"]), 3),
-            "endSec": round(float(max(items[0]["start"] + 0.28, items[-1]["end"])), 3),
+            "endSec": round(float(max(items[0]["start"] + 0.35, items[-1]["end"])), 3),
             "text": " ".join(x["word"] for x in items),
             "emphasis": beat_idx in (0, 2, 4),
             "words": [
@@ -215,10 +259,9 @@ def align_script_to_whisper(beat_texts: list[str], w_words: list[dict], total_du
         if chunk:
             cues.append(_make_cue(chunk, b_idx))
 
-    # Enforce non-overlapping cue starts/ends
     for i in range(len(cues) - 1):
         if cues[i]["endSec"] > cues[i + 1]["startSec"]:
-            cues[i]["endSec"] = max(cues[i]["startSec"] + 0.25, round(cues[i + 1]["startSec"] - 0.02, 2))
+            cues[i]["endSec"] = max(cues[i]["startSec"] + 0.25, round(cues[i + 1]["startSec"] - 0.01, 3))
 
     return beat_timings, cues
 
@@ -243,13 +286,23 @@ def main():
     w_words = []
     aligned_mode = "whisper"
     try:
-        w_words = whisper_word_timestamps(args.audio, model_size=args.model)
+        prompt_hint = " ".join(beat_texts)
+        w_words = whisper_word_timestamps(args.audio, model_size=args.model, initial_prompt=prompt_hint)
         print(f"Whisper returned {len(w_words)} word timestamps")
     except Exception as e:
         aligned_mode = "fallback"
-        print(f"WARNING: faster-whisper failed ({e}); using proportional fallback")
+        print(f"WARNING: faster-whisper failed ({e}); using pause-weighted fallback")
 
     beat_timings, caption_cues = align_script_to_whisper(beat_texts, w_words, total_dur)
+    if len(beat_timings) != len(beat_texts):
+        raise RuntimeError(f"Beat alignment mismatch: expected {len(beat_texts)} beats, got {len(beat_timings)}")
+
+    # Diagnostic sanity check: print min cue duration
+    min_cue = min((c["endSec"] - c["startSec"] for c in caption_cues), default=0.0)
+    print(f"Wrote {args.output} (mode={aligned_mode}, beats={len(beat_timings)}, cues={len(caption_cues)}, minCue={min_cue:.2f}s)")
+    for bt in beat_timings:
+        print(f"  beat {bt['beatIndex']}: {bt['startSec']:.2f}s -> {bt['endSec']:.2f}s")
+
     out_obj = {
         "alignedData": {
             "mode": aligned_mode,
@@ -263,11 +316,6 @@ def main():
     os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
     with open(args.output, "w", encoding="utf-8") as f:
         json.dump(out_obj, f, ensure_ascii=False, indent=2)
-    if len(beat_timings) != len(beat_texts):
-        raise RuntimeError(f"Beat alignment mismatch: expected {len(beat_texts)} beats, got {len(beat_timings)}")
-    print(f"Wrote {args.output} (mode={aligned_mode}, beats={len(beat_timings)}, cues={len(caption_cues)})")
-    for bt in beat_timings:
-        print(f"  beat {bt['beatIndex']}: {bt['startSec']:.2f}s -> {bt['endSec']:.2f}s")
 
 
 if __name__ == "__main__":
