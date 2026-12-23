@@ -32,13 +32,13 @@ interface HmkCaptionTrackProps {
  */
 const activeWordCurve = (p: number): number => {
   const c = Math.max(0, Math.min(1, p));
-  if (c < 0.20) {
-    return interpolate(c, [0, 0.20], [0, 1], { easing: Easing.bezier(0.22, 1, 0.36, 1) });
+  if (c < 0.16) {
+    return interpolate(c, [0, 0.16], [0, 1], { easing: Easing.bezier(0.22, 1, 0.36, 1) });
   }
-  if (c <= 0.78) {
+  if (c <= 0.82) {
     return 1;
   }
-  return interpolate(c, [0.78, 1], [1, 0], { easing: Easing.bezier(0.4, 0, 0.2, 1) });
+  return interpolate(c, [0.82, 1], [1, 0], { easing: Easing.bezier(0.4, 0, 0.2, 1) });
 };
 
 function resolveWordsForCue(cue: CaptionCue): CaptionWord[] {
@@ -63,7 +63,7 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
   cues,
   audioEnvelope,
   fontFamily = "'VazirmatnLocal', 'Vazirmatn', sans-serif",
-  leadFrames = 5,
+  leadFrames = 2,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -167,6 +167,21 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
               }}
             >
               {wt.word}
+              {weight > 0.12 && (
+                <span
+                  style={{
+                    display: 'block',
+                    height: 3,
+                    marginTop: 2,
+                    borderRadius: 99,
+                    background: HMK_THEME.cardAccent,
+                    transform: `scaleX(${Math.min(1, weight * 1.15).toFixed(3)})`,
+                    transformOrigin: 'center',
+                    opacity: Math.min(0.92, weight * 0.95),
+                    boxShadow: `0 0 10px rgba(245, 185, 66, ${(glowAlpha * 0.8).toFixed(2)})`,
+                  }}
+                />
+              )}
             </span>
           );
         })}
