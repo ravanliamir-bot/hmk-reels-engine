@@ -10,6 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { noise2D } from "@remotion/noise";
 import { ActorEmotion, ActorV2Keyframe } from "./HmkActorRigV2";
 
 export interface CameraCut {
@@ -249,11 +250,9 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
     emotion === "clarity" ? 0.14 : emotion === "anxious" || emotion === "angry" ? 0.56 : 0.3;
 
   // V2.6 Organic candle flicker & emotional pulse synced with heart
-  const candleWave =
-    0.58 +
-    0.26 * Math.sin(frame * 0.16) +
-    0.12 * Math.sin(frame * 0.41 + 1.3) +
-    0.06 * Math.cos(frame * 0.73);
+  const candleNoise = noise2D("hmk-candle", frame * 0.022, 0);
+  const candleMicro = noise2D("hmk-candle-micro", frame * 0.065, 1.7);
+  const candleWave = 0.58 + 0.24 * candleNoise + 0.10 * candleMicro;
   const pulse =
     emotion === "anxious" || emotion === "angry"
       ? 0.09 * Math.sin(frame * 0.55)
@@ -453,8 +452,8 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
           {PARTICLES.map((p) => {
             const dir = emotion === "depressed" || emotion === "numb" ? 1 : -1;
             const py = (p.y + dir * frame * p.speedY + 1920) % 1920;
-            const px = p.x + Math.sin(frame * 0.045 + p.phase) * 16;
-            const op = 0.22 + 0.22 * Math.sin(frame * 0.07 + p.phase);
+            const px = p.x + noise2D(`hmk-px-${p.id}`, frame * 0.012, p.phase) * 28;
+            const op = 0.24 + 0.24 * ((noise2D(`hmk-op-${p.id}`, frame * 0.018, p.phase) + 1) / 2);
             return (
               <div
                 key={p.id}
