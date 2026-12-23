@@ -105,7 +105,7 @@ def align_script_to_whisper(beat_texts: list[str], w_words: list[dict], total_du
             sn = sw["norm"]
             if not sn:
                 continue
-            search_end = min(len(w_words), wi + 6)
+            search_end = min(len(w_words), wi + 14)
             found = None
             for k in range(wi, search_end):
                 wn = w_norms[k]
@@ -263,6 +263,8 @@ def main():
     os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
     with open(args.output, "w", encoding="utf-8") as f:
         json.dump(out_obj, f, ensure_ascii=False, indent=2)
+    if len(beat_timings) != len(beat_texts):
+        raise RuntimeError(f"Beat alignment mismatch: expected {len(beat_texts)} beats, got {len(beat_timings)}")
     print(f"Wrote {args.output} (mode={aligned_mode}, beats={len(beat_timings)}, cues={len(caption_cues)})")
     for bt in beat_timings:
         print(f"  beat {bt['beatIndex']}: {bt['startSec']:.2f}s -> {bt['endSec']:.2f}s")
