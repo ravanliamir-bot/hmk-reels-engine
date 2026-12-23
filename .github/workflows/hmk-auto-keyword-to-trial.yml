@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       keyword:
-        description: "Optional test keyword (blank = next pending/queued from queue/keywords.json)"
+        description: "Optional episode/test ID (blank = locked-<timestamp>)"
         required: false
         default: ""
         type: string
@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   render_fenrir_3layer:
-    name: "Auto Script (Free Gemini) -> Native Fenrir (1-call) + SFX + Ducked BGM -> Remotion"
+    name: "Locked Script -> Stable Fenrir (clean) -> Whisper Sync Gate -> SFX/BGM (-14 LUFS) -> Remotion"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -68,19 +68,20 @@ jobs:
           m_beats = re.search(r'beats:\s*(\[.*\]),?\s*\};', src, re.S)
           assert m_beats, "Could not locate beats array in src/hmkScriptConfig.ts"
           raw_beats = m_beats.group(1)
-          # Parse TS object literals cleanly via node (already installed in workflow)
           js = "const beats = " + raw_beats + "; console.log(JSON.stringify(beats));"
           out = subprocess.check_output(["node", "-e", js], text=True)
           beats = json.loads(out)
           assert len(beats) >= 3, f"Expected >=3 beats, got {len(beats)}"
-          # Safety guard: ensure zero diacritics (except real alef-madda U+0622)
           for b in beats:
               vo = b.get("voText", "")
               assert not re.search(r"[\u064B-\u0652]", vo), f"Diacritic found in beat {b.get('id')}: {vo}"
           with open("out/beat_directions.json", "w", encoding="utf-8") as f:
               json.dump(beats, f, ensure_ascii=False, indent=2)
+          # CRITICAL: Preserve ||| delimiter so scripts/align_audio.py aligns EVERY beat individually
+          joined = "|||".join(b.get("voText", "").strip() for b in beats)
+          assert joined.count("|||") == len(beats) - 1, "Beat delimiter integrity check failed"
           with open("out/script_text.txt", "w", encoding="utf-8") as f:
-              f.write(" ".join(b.get("voText", "").strip() for b in beats))
+              f.write(joined)
           ep_id = (os.environ.get("OVERRIDE_KW") or "").strip() or f"locked-{int(time.time())}"
           ep_id = re.sub(r"[^A-Za-z0-9_-]+", "-", ep_id).strip("-")
           spec = {"episode_id": ep_id, "topic": topic, "source": "locked-src-hmkScriptConfig", "beats": beats}
@@ -89,7 +90,7 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as gh:
               gh.write(f"episode_id={ep_id}\n")
               gh.write("skip=false\n")
-          print(f"Loaded locked script: {ep_id} | {topic} | {len(beats)} beats")
+          print(f"Loaded locked script: {ep_id} | {topic} | {len(beats)} beats | delim={joined.count('|||')}")
           PY
 
       - name: Install system deps (ffmpeg + Chromium libs)
@@ -98,7 +99,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 ||           sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
 
-      - name: Generate native Fenrir voice (single-call + key failover, NO RVC) + SFX + Ducked BGM -> -14 LUFS
+      - name: Generate stable native Fenrir clean voice (locked style prompt, NO RVC)
         if: steps.meta.outputs.skip != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -108,7 +109,7 @@ jobs:
         run: |
           mkdir -p out
           python3 - << 'PY'
-          import base64, json, math, os, random, re, struct, subprocess, time, urllib.error, urllib.request, wave
+          import base64, json, os, re, subprocess, time, urllib.error, urllib.request
 
           keys = []
           for env_name in ("GEMINI_API_KEY", "GEMINI_KEY_ALT1", "GEMINI_KEY_ALT2", "GEMINI_KEY_ALT3"):
@@ -120,17 +121,15 @@ jobs:
 
           voice = "Fenrir"
           beats = json.load(open("out/beat_directions.json", encoding="utf-8"))
-          assert len(beats) >= 3, f"Expected >=3 beats, got {len(beats)}"
-
           clean_vos = [re.sub(r"[\u064B-\u0652]", "", b.get("voText", "")).strip() for b in beats]
           full_vo = "\n\n".join(clean_vos)
-          directions_summary = "; ".join(
-              f"Beat {i+1}: {(b.get('voiceDirection') or b.get('emotion') or 'natural').strip()}"
-              for i, b in enumerate(beats)
-          )
-          prompt_directed = (
-              f"Perform only the Persian lines below aloud as a spoken Tehran Persian psychological reel "
-              f"with this exact emotional arc ({directions_summary}). Intimate close-mic delivery, real pauses, zero robotic newsreader tone:\n\n{full_vo}"
+
+          # Locked stable voice prompt: prevents Fenrir timbre mutation and runaway 72s+ slow drags
+          prompt_stable = (
+              "Read only the Persian lines below aloud in a consistent, natural, crisp spoken Tehran Persian voice. "
+              "Close-mic calm confidence with light dry irony, brisk conversational pace (about 2.5 words per second), "
+              "short natural breaths between paragraphs, zero slow theatrical dragging:\n\n"
+              f"{full_vo}"
           )
 
           def call_tts_with_failover(text_prompt):
@@ -154,14 +153,13 @@ jobs:
                           return base64.b64decode(b64)
                       except urllib.error.HTTPError as e:
                           last_err = e
-                          err_body = ""
                           try:
                               err_body = e.read().decode("utf-8", errors="ignore")[:220]
                           except Exception:
-                              pass
+                              err_body = ""
                           print(f"Key #{k_idx+1} attempt {attempt+1} HTTP {e.code}: {err_body}")
                           if e.code == 429:
-                              break  # move immediately to next key
+                              break
                           if e.code in (500, 503) and attempt == 0:
                               time.sleep(8)
                           else:
@@ -188,34 +186,66 @@ jobs:
                   "-of", "default=noprint_wrappers=1:nokey=1", out_wav
               ]).decode().strip())
 
-          pcm = call_tts_with_failover(prompt_directed)
+          pcm = call_tts_with_failover(prompt_stable)
           total_dur = save_trimmed_wav(pcm, "out/voice_clean.wav")
           total_chars = max(1, sum(len(v) for v in clean_vos))
-          max_expected = max(55.0, total_chars * 0.16)
+          max_expected = max(52.0, total_chars * 0.10)
           if total_dur > max_expected:
-              print(f"Single-call audio looked long ({total_dur:.2f}s > {max_expected:.2f}s), retrying clean text only")
-              pcm = call_tts_with_failover(full_vo)
-              total_dur = save_trimmed_wav(pcm, "out/voice_clean.wav")
+              print(f"Voice ran slow ({total_dur:.2f}s > {max_expected:.2f}s); retrying clean text only")
+              pcm_retry = call_tts_with_failover(full_vo)
+              dur_retry = save_trimmed_wav(pcm_retry, "out/voice_clean_retry.wav")
+              if dur_retry < total_dur:
+                  os.replace("out/voice_clean_retry.wav", "out/voice_clean.wav")
+                  total_dur = dur_retry
+                  print(f"Kept faster clean retry: {total_dur:.2f}s")
+              else:
+                  os.remove("out/voice_clean_retry.wav")
+                  print(f"Kept original take: {total_dur:.2f}s")
 
-          beat_timings = []
-          cursor = 0.0
-          for idx, (b, vo) in enumerate(zip(beats, clean_vos)):
-              seg_dur = total_dur * (len(vo) / total_chars)
-              beat_timings.append({
-                  "beatIndex": idx,
-                  "id": b.get("id", f"beat{idx}"),
-                  "startSec": round(cursor, 2),
-                  "endSec": round(cursor + seg_dur, 2),
-                  "emotion": b.get("emotion", "insight"),
-                  "intensity": b.get("intensity", 6),
-                  "voiceDirection": b.get("voiceDirection", ""),
-                  "text": vo,
-              })
-              cursor += seg_dur
-          json.dump(beat_timings, open("out/beat_timings.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-          print(f"Single-call Fenrir voice ready: {total_dur:.2f}s ({len(beat_timings)} beats)")
+          with open("out/audio_duration.txt", "w") as f:
+              f.write(f"{total_dur:.3f}")
+          print(f"Clean stable Fenrir voice ready: {total_dur:.2f}s (chars={total_chars}, max_expected={max_expected:.2f}s)")
+          PY
 
+      - name: Align words & beats on CLEAN voice (faster-whisper) + Hard Sync QA Gate
+        if: steps.meta.outputs.skip != 'true'
+        run: |
+          export SCRIPT_TEXT="$(cat out/script_text.txt)"
+          pip install --quiet --no-cache-dir faster-whisper
+          python3 scripts/align_audio.py --audio out/voice_clean.wav --output out/render_props.json --model small --fps 30
+          python3 - << 'PY'
+          import json
+          beats_expected = json.load(open("out/beat_directions.json", encoding="utf-8"))
+          props = json.load(open("out/render_props.json", encoding="utf-8"))["alignedData"]
+          bt = props.get("beatTimings", [])
+          cues = props.get("captionCues", [])
+          dur = float(props.get("audioDurationSec", 0))
+          mode = props.get("mode")
+          print(f"SYNC GATE: mode={mode} | beats={len(bt)}/{len(beats_expected)} | cues={len(cues)} | dur={dur:.2f}s")
+          for b in bt:
+              print(f"  beat {b['beatIndex']}: {b['startSec']:.2f}s -> {b['endSec']:.2f}s")
+          assert mode == "whisper", f"Expected whisper alignment, got {mode}"
+          assert len(bt) == len(beats_expected), f"Beat count mismatch: {len(bt)} != {len(beats_expected)}"
+          assert len(cues) >= len(beats_expected) * 3, f"Too few caption cues: {len(cues)}"
+          assert 20.0 <= dur <= 78.0, f"Unexpected audio duration: {dur:.2f}s"
+          with open("out/sync_qa.txt", "w", encoding="utf-8") as f:
+              f.write(f"mode={mode}\nbeats={len(bt)}/{len(beats_expected)}\ncues={len(cues)}\nduration={dur:.3f}\n")
+              for b in bt:
+                  f.write(f"beat_{b['beatIndex']}={b['startSec']:.2f}->{b['endSec']:.2f}\n")
+          print("SYNC QA GATE PASSED")
+          PY
+
+      - name: Build Whisper-locked SFX + sidechain-ducked BGM -> audio_master.wav (-14 LUFS)
+        if: steps.meta.outputs.skip != 'true'
+        run: |
+          python3 - << 'PY'
+          import json, math, random, struct, subprocess, wave
+
+          props = json.load(open("out/render_props.json", encoding="utf-8"))["alignedData"]
+          beat_timings = props["beatTimings"]
+          total_dur = float(props["audioDurationSec"])
           sr = 48000
+
           def write_stereo_wav(path, samples):
               with wave.open(path, "w") as w:
                   w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr)
@@ -265,17 +295,18 @@ jobs:
                   val = struct.unpack_from("<h", raw, k * 4)[0] / 32767.0
                   sfx_mix[pos] += val * gain
 
-          add_wav("out/sfx_riser.wav", 0.05, 0.75)
+          # Every SFX is now locked to REAL Whisper beatTimings from clean voice
+          add_wav("out/sfx_riser.wav", 0.05, 0.72)
           if len(beat_timings) > 1:
-              add_wav("out/sfx_whoosh.wav", max(0.0, beat_timings[1]["startSec"] - 0.12), 0.7)
-              add_wav("out/sfx_tick.wav", beat_timings[1]["startSec"], 0.9)
+              add_wav("out/sfx_whoosh.wav", max(0.0, beat_timings[1]["startSec"] - 0.12), 0.70)
+              add_wav("out/sfx_tick.wav", beat_timings[1]["startSec"], 0.90)
           if len(beat_timings) > 2:
-              add_wav("out/sfx_whoosh.wav", max(0.0, beat_timings[2]["startSec"] - 0.12), 0.8)
-              add_wav("out/sfx_heartbeat.wav", beat_timings[2]["startSec"] + 0.05, 1.0)
-              if beat_timings[2]["endSec"] - beat_timings[2]["startSec"] > 3.0:
-                  add_wav("out/sfx_heartbeat.wav", beat_timings[2]["startSec"] + 2.2, 0.8)
+              add_wav("out/sfx_whoosh.wav", max(0.0, beat_timings[2]["startSec"] - 0.12), 0.80)
+              add_wav("out/sfx_heartbeat.wav", beat_timings[2]["startSec"] + 0.04, 1.00)
+              if beat_timings[2]["endSec"] - beat_timings[2]["startSec"] > 3.2:
+                  add_wav("out/sfx_heartbeat.wav", beat_timings[2]["startSec"] + 2.2, 0.78)
           if len(beat_timings) > 3:
-              add_wav("out/sfx_chime.wav", beat_timings[3]["startSec"], 0.7)
+              add_wav("out/sfx_chime.wav", beat_timings[3]["startSec"], 0.70)
           if len(beat_timings) > 4:
               add_wav("out/sfx_chime.wav", beat_timings[4]["startSec"], 0.55)
           write_stereo_wav("out/sfx_bed.wav", [max(-0.98, min(0.98, x)) for x in sfx_mix[:int(total_dur * sr)]])
@@ -320,17 +351,8 @@ jobs:
               "-map", "[outa]", "-ar", "48000", "-ac", "2",
               "out/audio_master.wav"
           ], check=True)
-          with open("out/audio_duration.txt", "w") as f:
-              f.write(f"{total_dur:.3f}")
-          print(f"3-layer Fenrir audio_master.wav ready ({total_dur:.2f}s, -14 LUFS)")
+          print(f"Whisper-locked 3-layer audio_master.wav ready ({total_dur:.2f}s, -14 LUFS)")
           PY
-
-      - name: Align per-word timestamps with faster-whisper & build RMS envelope
-        if: steps.meta.outputs.skip != 'true'
-        run: |
-          export SCRIPT_TEXT="$(cat out/script_text.txt)"
-          pip install --quiet --no-cache-dir faster-whisper
-          python3 scripts/align_audio.py             --audio out/audio_master.wav             --output out/render_props.json             --model small             --fps 30
 
       - name: Install dependencies & TypeScript check
         if: steps.meta.outputs.skip != 'true'
@@ -351,10 +373,11 @@ jobs:
         env:
           EPISODE_ID: ${{ steps.meta.outputs.episode_id }}
         run: |
-          npx remotion render src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_raw.mp4"             --props=out/render_props.json --muted --concurrency=4 --codec=h264
-          ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav             -c:v libx264 -preset medium -crf 27 -maxrate 1000k -bufsize 2000k -pix_fmt yuv420p             -c:a aac -b:a 160k -ar 48000 -movflags +faststart             "out/${EPISODE_ID}_ig.mp4"
+          npx remotion render src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_raw.mp4" --props=out/render_props.json --muted --concurrency=4 --codec=h264
+          ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav -c:v libx264 -preset medium -crf 27 -maxrate 1000k -bufsize 2000k -pix_fmt yuv420p -c:a aac -b:a 160k -ar 48000 -movflags +faststart "out/${EPISODE_ID}_ig.mp4"
           ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name -of default=noprint_wrappers=1 "out/${EPISODE_ID}_ig.mp4" > out/qa_report.txt
           ffmpeg -nostats -i "out/${EPISODE_ID}_ig.mp4" -filter_complex ebur128=peak=true -f null - 2>&1 | tail -n 15 >> out/qa_report.txt
+          cat out/sync_qa.txt >> out/qa_report.txt
           F_SIGN1=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[1]['startSec']*30))+8 if len(d)>1 else 240)")
           F_SIGN2=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[2]['startSec']*30))+8 if len(d)>2 else 540)")
           F_SIGN3=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[3]['startSec']*30))+8 if len(d)>3 else 840)")
@@ -377,5 +400,6 @@ jobs:
             out/episode_spec.json
             out/beat_directions.json
             out/qa_report.txt
+            out/sync_qa.txt
             out/render_props.json
           retention-days: 14
