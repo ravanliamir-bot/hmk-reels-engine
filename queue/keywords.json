@@ -347,8 +347,21 @@
     "id": "kw-abuse-03-reactive-abuse",
     "slug": "reactive-abuse",
     "title_fa": "عصبانی کردنت تا تو بد ماجرا بشی",
+    "status": "published",
+    "voice": "Fenrir (native, stable prompt)",
+    "commit_sha": "188e606dca6a92a851e6c99d1d71f62261106c1b",
+    "ig_media_id": "17970377064231395",
+    "ig_url": "https://www.instagram.com/reel/DhTbZ71vUp8/",
+    "drive_url": "https://drive.google.com/file/d/1q4F1sNQSIOid4hu5z4dxUMdRY6ZjrvhN/view",
+    "github_run_id": 51400601427,
+    "published_at": "2026-12-23T19:56:08Z"
+  },
+  {
+    "id": "kw-abuse-04-trauma-bonding",
+    "slug": "trauma-bonding",
+    "title_fa": "محبت قطره چکانی در رابطه",
     "status": "rendering",
     "voice": "Fenrir (native, stable prompt)",
-    "commit_sha": "188e606dca6a92a851e6c99d1d71f62261106c1b"
+    "commit_sha": "ee823436"
   }
 ]
