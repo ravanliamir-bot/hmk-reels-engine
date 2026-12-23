@@ -334,8 +334,21 @@
     "id": "kw-abuse-02-darvo",
     "slug": "darvo",
     "title_fa": "مظلوم نمایی متجاوز",
+    "status": "published",
+    "voice": "Fenrir (native, stable prompt)",
+    "commit_sha": "67b12f4eb9c285c4705963759ae2d647d1fac692",
+    "ig_media_id": "17961951117335242",
+    "ig_url": "https://www.instagram.com/reel/DhTNxPFBmW1/",
+    "drive_url": "https://drive.google.com/file/d/12SCLRHHncgtWLTcQcCZrA2-eeX3IFRaX/view",
+    "github_run_id": 51389547862,
+    "published_at": "2026-12-23T17:57:19Z"
+  },
+  {
+    "id": "kw-abuse-03-reactive-abuse",
+    "slug": "reactive-abuse",
+    "title_fa": "عصبانی کردنت تا تو بد ماجرا بشی",
     "status": "rendering",
     "voice": "Fenrir (native, stable prompt)",
-    "commit_sha": "67b12f4eb9c285c4705963759ae2d647d1fac692"
+    "commit_sha": "188e606dca6a92a851e6c99d1d71f62261106c1b"
   }
 ]
