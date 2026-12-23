@@ -185,14 +185,16 @@ function getEmotion(frame: number, keyframes: ActorV2Keyframe[]): ActorEmotion {
   return active;
 }
 
-const PARTICLES = Array.from({ length: 10 }, (_, i) => ({
+const PARTICLES = Array.from({ length: 22 }, (_, i) => ({
   id: i,
-  x: ((i * 193) % 980) + 50,
-  y: ((i * 317) % 1700) + 110,
-  size: 2.4 + (i % 4) * 1.3,
-  speedY: 0.35 + (i % 5) * 0.2,
-  phase: i * 0.85,
+  x: ((i * 179 + 41) % 980) + 50,
+  y: ((i * 293 + 73) % 1720) + 100,
+  size: i < 14 ? 1.8 + (i % 3) * 0.9 : 3.2 + (i % 3) * 1.1,
+  speedY: 0.28 + (i % 6) * 0.16,
+  phase: i * 0.67,
+  isSpark: i >= 14,
 }));
+const COMPASS_TICKS = Array.from({ length: 24 }, (_, i) => i * 15);
 
 export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
   cameraCuts,
@@ -313,6 +315,19 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
               <circle cx="0" cy="0" r="490" fill="none" stroke={HMK_THEME.compassColor} strokeWidth="1.2" strokeDasharray="10 18" opacity="0.65" />
               <line x1="-540" y1="0" x2="540" y2="0" stroke="#475569" strokeWidth="0.6" opacity="0.4" />
               <line x1="0" y1="-540" x2="0" y2="540" stroke="#475569" strokeWidth="0.6" opacity="0.4" />
+              {COMPASS_TICKS.map((deg) => (
+                <line
+                  key={deg}
+                  x1="0"
+                  y1={deg % 90 === 0 ? -382 : -370}
+                  x2="0"
+                  y2="-350"
+                  stroke={HMK_THEME.compassColor}
+                  strokeWidth={deg % 90 === 0 ? 2.2 : 1.1}
+                  opacity={deg % 90 === 0 ? 0.78 : 0.36}
+                  transform={`rotate(${deg})`}
+                />
+              ))}
             </g>
           </svg>
         </AbsoluteFill>
@@ -467,6 +482,33 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
             );
           })}
         </AbsoluteFill>
+      </AbsoluteFill>
+
+      {/* Subtle Editorial Corner Micro-Brackets */}
+      <AbsoluteFill style={{ pointerEvents: "none", opacity: 0.22 + Math.max(0, pulse) * 0.25 }}>
+        {[
+          { top: 148, left: 56, bt: 1.5, bl: 1.5 },
+          { top: 148, right: 56, bt: 1.5, br: 1.5 },
+          { bottom: 168, left: 56, bb: 1.5, bl: 1.5 },
+          { bottom: 168, right: 56, bb: 1.5, br: 1.5 },
+        ].map((c, idx) => (
+          <div
+            key={idx}
+            style={{
+              position: "absolute",
+              top: c.top,
+              bottom: c.bottom,
+              left: c.left,
+              right: c.right,
+              width: 24,
+              height: 24,
+              borderTop: c.bt ? `${c.bt}px solid ${HMK_THEME.cardAccent}` : undefined,
+              borderBottom: c.bb ? `${c.bb}px solid ${HMK_THEME.cardAccent}` : undefined,
+              borderLeft: c.bl ? `${c.bl}px solid ${HMK_THEME.cardAccent}` : undefined,
+              borderRight: c.br ? `${c.br}px solid ${HMK_THEME.cardAccent}` : undefined,
+            }}
+          />
+        ))}
       </AbsoluteFill>
 
       {/* Breathing Mood Vignette */}
