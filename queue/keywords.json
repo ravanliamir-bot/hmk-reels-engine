@@ -55,10 +55,14 @@
     "slug": "hyper-vigilance",
     "title_fa": "گوش‌به‌زنگی عاطفی",
     "hook": "از لحنِ «سلام»ش می‌فهمی دعوا در راهه",
-    "status": "queued",
+    "status": "published",
     "pattern_id": "pat-003-micro-story-moment",
     "voice": "Iapetus -> HMK_v3",
-    "duration_target_sec": 36
+    "duration_target_sec": 36,
+    "permalink": "https://www.instagram.com/reel/DhSsMIrhWjs/",
+    "media_id": "18106081958426558",
+    "drive_url": "https://drive.google.com/file/d/1hb4ssfj6ywOeCs5Lad-dVsWDhWsxEwsJ/view",
+    "published_at": "2026-12-23T13:03:54Z"
   },
   {
     "id": "kw-v4-02-emotional-burnout",
