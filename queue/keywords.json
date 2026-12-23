@@ -317,5 +317,25 @@
     "hook": "یه نسخه‌ی سانسورشده از خودتو نشون می‌دی که نره",
     "status": "queued",
     "permalink": null
+  },
+  {
+    "id": "kw-abuse-01-gaslighting",
+    "slug": "gaslighting",
+    "title_fa": "گسلایت در رابطه",
+    "status": "published",
+    "voice": "Fenrir (native, stable prompt)",
+    "ig_media_id": "18154122823482979",
+    "ig_url": "https://www.instagram.com/reel/DhTHrgWxXwa/",
+    "drive_url": "https://drive.google.com/file/d/11wqtcHM0qnDy5M2RNEvF_n1_Q43Eg5aX/view",
+    "github_run_id": 51385088930,
+    "published_at": "2026-12-23T17:04:07Z"
+  },
+  {
+    "id": "kw-abuse-02-darvo",
+    "slug": "darvo",
+    "title_fa": "مظلوم نمایی متجاوز",
+    "status": "rendering",
+    "voice": "Fenrir (native, stable prompt)",
+    "commit_sha": "67b12f4eb9c285c4705963759ae2d647d1fac692"
   }
 ]
