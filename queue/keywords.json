@@ -69,10 +69,14 @@
     "slug": "emotional-burnout",
     "title_fa": "خستگی از فهمیدن",
     "hook": "همیشه تو کوتاه اومدی، واسه همین دیگه هیچی حس نمی‌کنی",
-    "status": "queued",
+    "status": "published",
     "pattern_id": "pat-003-micro-story-moment",
     "voice": "Iapetus -> HMK_v3",
-    "duration_target_sec": 36
+    "duration_target_sec": 36,
+    "ig_media_id": "18100003943164796",
+    "ig_url": "https://www.instagram.com/reel/DhTDKxzq-LB/",
+    "drive_url": "https://drive.google.com/file/d/14xmYIp0JuwPfd0o6zr8OqregvCrs_GzG/view",
+    "github_run_id": 51378262084
   },
   {
     "id": "kw-v4-03-breadcrumbing-vs-busy",
