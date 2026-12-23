@@ -126,7 +126,8 @@ function buildActorKeyframes(beats: HmkScriptBeat[], totalFrames: number): Actor
     { frame: Math.max(s1 + 1, s2), emotion: "anxious", stageX: 90, stageY: -6, facingDeg: -10, handPose: "temple", heartGlow: 1.0 },
     { frame: Math.max(s2 + 1, s3), emotion: "explaining", stageX: -70, stageY: 4, facingDeg: 8, handPose: "reach", heartGlow: 0.72 },
     { frame: Math.max(s3 + 1, s4), emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 1.0 },
-    { frame: Math.max(s4 + 1, totalFrames), emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 0.95 },
+    { frame: Math.max(s4 + 1, totalFrames - Math.round(EP21_FPS * 0.4)), emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 0.95 },
+    { frame: Math.max(s4 + 2, totalFrames), emotion: "anxious", stageX: 0, stageY: 0, facingDeg: 0, handPose: "closed", heartGlow: 0.95 },
   ];
 }
 
@@ -349,7 +350,35 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
 
   const sec = frame / fps;
   const activeBeat = getBeatAtSec(beats, sec);
-  const pos = getInterpolatedStagePos(frame, actorKeyframes, beats);
+  const rawPos = getInterpolatedStagePos(frame, actorKeyframes, beats);
+  // Seamless visual loop return over the final 0.4s back to frame 0 state
+  const loopWindowFrames = Math.max(6, Math.round(fps * 0.4));
+  const loopBlend = interpolate(
+    frame,
+    [Math.max(0, durationInFrames - loopWindowFrames), durationInFrames - 1],
+    [0, 1],
+    {
+      easing: Easing.inOut(Easing.cubic),
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
+  );
+  const parseRgb = (rgb: string): [number, number, number] => {
+    const parts = rgb.split(",").map((v) => Number(v.trim()));
+    return [parts[0] || 251, parts[1] || 191, parts[2] || 36];
+  };
+  const hookRgb = parseRgb(getInterpolatedStagePos(0, actorKeyframes, beats).color);
+  const curRgb = parseRgb(rawPos.color);
+  const blendedColor = [
+    Math.round(interpolate(loopBlend, [0, 1], [curRgb[0], hookRgb[0]])),
+    Math.round(interpolate(loopBlend, [0, 1], [curRgb[1], hookRgb[1]])),
+    Math.round(interpolate(loopBlend, [0, 1], [curRgb[2], hookRgb[2]])),
+  ].join(", ");
+  const pos = {
+    x: interpolate(loopBlend, [0, 1], [rawPos.x, 0]),
+    y: interpolate(loopBlend, [0, 1], [rawPos.y, 0]),
+    color: blendedColor,
+  };
   const heartX = 540 + pos.x;
   const heartY = 760 + pos.y;
 
