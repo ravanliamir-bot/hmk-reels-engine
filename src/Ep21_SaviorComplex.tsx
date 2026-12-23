@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { evolvePath } from "@remotion/paths";
 import {
   AbsoluteFill,
   Composition,
@@ -243,7 +244,60 @@ const ThemeMinimalChecklist: React.FC<{
               gap: 8,
             }}
           >
-            <span>{done ? "✓" : active ? "●" : "○"}</span>
+            <svg
+              width={24}
+              height={24}
+              viewBox="0 0 22 22"
+              style={{ flexShrink: 0 }}
+            >
+              <circle
+                cx="11"
+                cy="11"
+                r="9"
+                fill={done ? `rgba(${accentRgb}, 0.16)` : "none"}
+                stroke={
+                  done || active
+                    ? HMK_THEME.cardAccent
+                    : "rgba(226, 232, 240, 0.35)"
+                }
+                strokeWidth="1.8"
+              />
+              {active && !done && (
+                <circle
+                  cx="11"
+                  cy="11"
+                  r={3.2 + 0.8 * Math.sin(frame * 0.2)}
+                  fill="#FFFFFF"
+                />
+              )}
+              {done && (() => {
+                const tickD = "M 6.2 11.4 L 9.6 14.8 L 16.0 7.4";
+                const doneFrame = f(item.endSec);
+                const tickProgress = interpolate(
+                  frame,
+                  [doneFrame, doneFrame + 12],
+                  [0, 1],
+                  {
+                    easing: Easing.bezier(0.22, 1, 0.36, 1),
+                    extrapolateLeft: "clamp",
+                    extrapolateRight: "clamp",
+                  }
+                );
+                const evo = evolvePath(tickProgress, tickD);
+                return (
+                  <path
+                    d={tickD}
+                    fill="none"
+                    stroke={HMK_THEME.cardAccent}
+                    strokeWidth="2.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray={evo.strokeDasharray}
+                    strokeDashoffset={evo.strokeDashoffset}
+                  />
+                );
+              })()}
+            </svg>
             <span style={{ lineHeight: 1.35 }}>{item.subtitle}</span>
           </div>
         );
