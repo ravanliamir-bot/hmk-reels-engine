@@ -360,8 +360,13 @@
     "id": "kw-abuse-04-trauma-bonding",
     "slug": "trauma-bonding",
     "title_fa": "محبت قطره چکانی در رابطه",
-    "status": "rendering",
+    "status": "published",
     "voice": "Fenrir (native, stable prompt)",
-    "commit_sha": "ee823436"
+    "commit_sha": "ee823436",
+    "ig_media_id": "17984425580919558",
+    "ig_url": "https://www.instagram.com/reel/DhTfBf-BcWN/",
+    "drive_url": "https://drive.google.com/file/d/1rN30kFEnw3bmX1RxojgUnxghiHxM77TS/view",
+    "github_run_id": 51424629069,
+    "published_at": "2026-12-23T20:27:45Z"
   }
 ]
