@@ -143,10 +143,15 @@
     "slug": "reactive-abuse",
     "title_fa": "انفجارِ بعد از صبوری",
     "hook": "آن‌قدر تحت فشارت می‌ذاره تا داد بزنی، بعد می‌گه تو عصبی‌ای",
-    "status": "queued",
+    "status": "published",
     "pattern_id": "pat-003-micro-story-moment",
     "voice": "Iapetus -> HMK_v3",
-    "duration_target_sec": 36
+    "duration_target_sec": 36,
+    "ig_media_id": "18109407905569669",
+    "ig_permalink": "https://www.instagram.com/reel/DhWBL9hArKo/",
+    "drive_mp4_id": "1YUgu6Mj1khkLxo8iCTVHGgrK2SVMbgWg",
+    "drive_cover_id": "1-CHVsW6kWL2WKLCvwqdOerQA2u3icGej",
+    "template": "B"
   },
   {
     "id": "kw-v4-08-weaponized-incompetence",
