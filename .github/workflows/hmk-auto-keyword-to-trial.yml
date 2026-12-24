@@ -235,6 +235,24 @@ jobs:
           print("SYNC QA GATE PASSED")
           PY
 
+      - name: Trim dead inter-beat pauses safely (tightcut + 0.10s frame_margin)
+        if: steps.meta.outputs.skip != 'true'
+        run: |
+          python3 scripts/tightcut_pauses.py \
+            --audio out/voice_clean.wav \
+            --props out/render_props.json \
+            --report out/tightcut_report.txt \
+            --min-gap 0.48 \
+            --target-gap 0.22 \
+            --frame-margin 0.10 \
+            --silence-db -38.0 \
+            --max-single-cut 0.65 \
+            --fade-ms 12.0 \
+            --fps 30
+          if [ -f out/tightcut_report.txt ]; then
+            cat out/tightcut_report.txt >> out/sync_qa.txt
+          fi
+
       - name: Build Whisper-locked SFX + sidechain-ducked BGM -> audio_master.wav (-14 LUFS)
         if: steps.meta.outputs.skip != 'true'
         run: |
