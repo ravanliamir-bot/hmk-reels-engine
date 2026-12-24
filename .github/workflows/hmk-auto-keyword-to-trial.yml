@@ -440,6 +440,7 @@ jobs:
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_sign2.png" --props=out/render_props.json --frame="$F_SIGN2"
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_sign3.png" --props=out/render_props.json --frame="$F_SIGN3"
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_cta.png" --props=out/render_props.json --frame="$F_CTA"
+          npx remotion still src/index.ts "HmkCoverStill" "out/${EPISODE_ID}_cover.png" --props=out/render_props.json
 
       - name: Upload rendered MP4, audio, script spec & QA stills
         if: steps.meta.outputs.skip != 'true'
@@ -449,6 +450,7 @@ jobs:
           path: |
             out/${{ steps.meta.outputs.episode_id }}_ig.mp4
             out/${{ steps.meta.outputs.episode_id }}_f*.png
+            out/${{ steps.meta.outputs.episode_id }}_cover.png
             out/audio_master.wav
             out/episode_spec.json
             out/beat_directions.json
