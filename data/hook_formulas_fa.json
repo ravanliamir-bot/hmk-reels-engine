@@ -1,0 +1,359 @@
+{
+  "version": "1.0.0",
+  "brand": "hamidhmk.ir",
+  "voice": "tehrani-spoken-warm-sharp",
+  "rules": {
+    "max_hook_words": 15,
+    "dual_hook_pairing": "Pair 1 stop_scroll hook with 1 retention hook or beat-2 re-hook at 5-7s",
+    "forbidden_calques": [
+      "آیا تا به حال",
+      "در این ویدیو",
+      "در این ریل",
+      "این ویدیو برای شماست",
+      "حقیقت شگفت‌انگیز",
+      "بیایید بررسی کنیم",
+      "نکته‌ای که باید بدانید",
+      "شما نیاز دارید که",
+      "در پایان این ویدیو",
+      "بسیار مهم است که",
+      "مهم‌ترین چیز این است که",
+      "رازی که هیچکس به تو نمی‌گوید"
+    ],
+    "tts_homograph_banlist": {
+      "گله": "شکایت",
+      "سر": "موضوع یا کله (بسته به بافت)",
+      "بر": "لبه یا سمت"
+    }
+  },
+  "formulas": [
+    {
+      "id": "hk-neg-01",
+      "trigger": "negation",
+      "hook_role": "stop_scroll",
+      "template_fa": "نه، اون {رفتار_غلط} نیست؛ {واقعیت_تلخ}.",
+      "example_fa": "نه، اون بی‌حوصله نیست؛ داره کم‌کم می‌ذارتت تو حالت انتظار.",
+      "best_for": [
+        "ghosting",
+        "coldness",
+        "slow_fade"
+      ]
+    },
+    {
+      "id": "hk-neg-02",
+      "trigger": "negation",
+      "hook_role": "stop_scroll",
+      "template_fa": "دیگه {کار_اشتباه} نکن، چون دقیقاً همینه که {نتیجه_معکوس}.",
+      "example_fa": "دیگه با مهربونی اضافه جواب سردیشو نده، چون دقیقاً همینه که ازت دورترش می‌کنه.",
+      "best_for": [
+        "savior",
+        "fawning",
+        "boundaries"
+      ]
+    },
+    {
+      "id": "hk-neg-03",
+      "trigger": "negation",
+      "hook_role": "stop_scroll",
+      "template_fa": "اسمش {برچسب_ملایم} نیست، اسمش {نام_دقیق_الگو}عه.",
+      "example_fa": "اسمش حساسیت تو نیست، اسمش برعکس‌کردن نقش مقصر و شاکیه.",
+      "best_for": [
+        "gaslighting",
+        "darvo"
+      ]
+    },
+    {
+      "id": "hk-neg-04",
+      "trigger": "negation",
+      "hook_role": "stop_scroll",
+      "template_fa": "مشکل تو {برداشت_غلط} نیست، مشکل {ریشه_اصلی}عه.",
+      "example_fa": "مشکل تو وابستگی زیاد نیست، مشکل اینه که یه روز بهت گرما میدن و سه روز قحطی.",
+      "best_for": [
+        "trauma_bonding",
+        "love_bombing"
+      ]
+    },
+    {
+      "id": "hk-con-01",
+      "trigger": "contrarian",
+      "hook_role": "stop_scroll",
+      "template_fa": "هرچی بیشتر {تلاش_ظاهری}، بیشتر {ضربه_پنهان}.",
+      "example_fa": "هرچی بیشتر سعی کنی بی‌گناهیتو ثابت کنی، بیشتر بازی میفته دست اون.",
+      "best_for": [
+        "darvo",
+        "reactive_abuse"
+      ]
+    },
+    {
+      "id": "hk-con-02",
+      "trigger": "contrarian",
+      "hook_role": "stop_scroll",
+      "template_fa": "اون {رفتار_خوب_ظاهری} اول رابطه، {هشدار_واقعی} بود.",
+      "example_fa": "اون همه توجه یه‌هویی هفتهٔ اول، نشونهٔ عشق نبود؛ قلاب بود.",
+      "best_for": [
+        "love_bombing",
+        "narcissism"
+      ]
+    },
+    {
+      "id": "hk-con-03",
+      "trigger": "contrarian",
+      "hook_role": "stop_scroll",
+      "template_fa": "جملهٔ «{جمله_روزمره}» از دهن بعضی آدما یعنی {ترجمه_واقعی}.",
+      "example_fa": "جملهٔ «تو خیلی حساس شدی» وقتی درست بعد از کار اشتباهش میاد، یعنی بحثو ببند.",
+      "best_for": [
+        "gaslighting",
+        "manipulation"
+      ]
+    },
+    {
+      "id": "hk-con-04",
+      "trigger": "contrarian",
+      "hook_role": "stop_scroll",
+      "template_fa": "گاهی {حالت_معمول} نشونهٔ {برداشت_مثبت} نیست، نشونهٔ {زنگ_خطر}عه.",
+      "example_fa": "گاهی اون آرامش بعد از دعوا نشونهٔ حل‌شدن نیست، نشونهٔ اینه که یاد گرفتی خودتو خفه کنی.",
+      "best_for": [
+        "emotional_abuse",
+        "silence"
+      ]
+    },
+    {
+      "id": "hk-cur-01",
+      "trigger": "curiosity",
+      "hook_role": "stop_scroll",
+      "template_fa": "یه {نشونه_کوچیک} تو {موقعیت} هست که همه از کنارش رد میشن.",
+      "example_fa": "یه نشونهٔ خیلی ریز تو پیاماش هست که قبل از غیب‌شدنش لو میده قراره برگرده یا نه.",
+      "best_for": [
+        "ghosting",
+        "hoovering"
+      ]
+    },
+    {
+      "id": "hk-cur-02",
+      "trigger": "curiosity",
+      "hook_role": "stop_scroll",
+      "template_fa": "دقیقاً تو همون {لحظه_کوتاه}عه که می‌فهمی {حقیقت}.",
+      "example_fa": "دقیقاً تو همون مکث ده‌ثانیه‌ای بعد از شکایتت می‌فهمی طرفت شنونده‌ست یا دفاعی.",
+      "best_for": [
+        "communication",
+        "gaslighting"
+      ]
+    },
+    {
+      "id": "hk-cur-03",
+      "trigger": "curiosity",
+      "hook_role": "stop_scroll",
+      "template_fa": "این یه جملهٔ ساده رو بگو، ببین {واکنش_طرف} چطور خودشو لو میده.",
+      "example_fa": "این یه جملهٔ کوتاهو بگو، ببین اون آدمی که میگه دوستت داره چطور جا می‌زنه.",
+      "best_for": [
+        "boundaries",
+        "testing"
+      ]
+    },
+    {
+      "id": "hk-cur-04",
+      "trigger": "curiosity",
+      "hook_role": "stop_scroll",
+      "template_fa": "پشت {رفتار_عجیب} یه دلیل ساده‌تر از چیزی که فکر می‌کنی هست.",
+      "example_fa": "پشت اون برگشتن یه‌هویی بعد از دو ماه، نه دلتنگی هست نه پشیمونی.",
+      "best_for": [
+        "hoovering",
+        "ghosting"
+      ]
+    },
+    {
+      "id": "hk-qst-01",
+      "trigger": "question",
+      "hook_role": "stop_scroll",
+      "template_fa": "شده یهویی {حس_یا_عمل_عجیب}، بعد آخرش خودت عذرخواهی کنی؟",
+      "example_fa": "شده از یه رفتارش دلت بشکنه، ولی ده دقیقه بعد خودت بابت ناراحتیت عذرخواهی کنی؟",
+      "best_for": [
+        "gaslighting",
+        "darvo"
+      ]
+    },
+    {
+      "id": "hk-qst-02",
+      "trigger": "question",
+      "hook_role": "stop_scroll",
+      "template_fa": "چرا هر بار می‌خوای تمومش کنی، {مانع_احساسی}؟",
+      "example_fa": "چرا هر بار آماده میشی بری، یهویی همون آدمی میشه که روز اول عاشقش شدی؟",
+      "best_for": [
+        "trauma_bonding",
+        "hoovering"
+      ]
+    },
+    {
+      "id": "hk-qst-03",
+      "trigger": "question",
+      "hook_role": "stop_scroll",
+      "template_fa": "فکر می‌کنی {رفتار_منفی} یعنی دیگه براش مهم نیستی؟",
+      "example_fa": "فکر می‌کنی وقتی جوابتو دیر میده، واقعاً سرش شلوغه؟",
+      "best_for": [
+        "slow_fade",
+        "coldness"
+      ]
+    },
+    {
+      "id": "hk-emo-01",
+      "trigger": "emotional_mirror",
+      "hook_role": "retention",
+      "template_fa": "از اون حسایی که {توصیف_بدنی_یا_ذهنی}، ولی حتی نمی‌تونی توضیحش بدی.",
+      "example_fa": "از اون خستگی‌هایی که نه از کاره نه از بی‌خوابی؛ از اینه که همه‌ش باید حواست باشه چی میگی.",
+      "best_for": [
+        "emotional_abuse",
+        "walking_on_eggshells"
+      ]
+    },
+    {
+      "id": "hk-emo-02",
+      "trigger": "emotional_mirror",
+      "hook_role": "retention",
+      "template_fa": "بدتر از {درد_آشکار}، اون لحظه‌ست که {درد_پنهان}.",
+      "example_fa": "بدتر از دعوا، اون سکوتیه که تو نمیدونی الان باید حرف بزنی یا بذاری بگذره.",
+      "best_for": [
+        "silent_treatment",
+        "ghosting"
+      ]
+    },
+    {
+      "id": "hk-emo-03",
+      "trigger": "emotional_mirror",
+      "hook_role": "retention",
+      "template_fa": "اونقدر {توضیح_یا_تحمل} کردی که دیگه خودت هم یادت رفته {حق_طبیعی}.",
+      "example_fa": "اونقدر همه‌چیو توجیه کردی که دیگه یادت رفته اصلاً حق داشتی ناراحت بشی.",
+      "best_for": [
+        "self_doubt",
+        "gaslighting"
+      ]
+    },
+    {
+      "id": "hk-emo-04",
+      "trigger": "emotional_mirror",
+      "hook_role": "retention",
+      "template_fa": "دلت برای {شخص_یا_رابطه} تنگ نشده، دلت برای {تصویر_قبلی} تنگ شده.",
+      "example_fa": "دلت برای خود اون آدم تنگ نشده؛ دلت برای اون نسخه‌ای تنگ شده که فقط دو هفته نشونت داد.",
+      "best_for": [
+        "love_bombing",
+        "breakup"
+      ]
+    },
+    {
+      "id": "hk-sty-01",
+      "trigger": "story",
+      "hook_role": "retention",
+      "template_fa": "ساعت {زمان} شب بود و {صحنه_ریز}...",
+      "example_fa": "ساعت دو نصفه‌شب بود، تیک دوم خورده بود ولی هنوز ننوشته بود «در حال تایپ».",
+      "best_for": [
+        "ghosting",
+        "anxiety"
+      ]
+    },
+    {
+      "id": "hk-sty-02",
+      "trigger": "story",
+      "hook_role": "retention",
+      "template_fa": "یه جملهٔ کوتاه وسط {موقعیت} کافیه تا بفهمی {حقیقت}.",
+      "example_fa": "یه «خب که چی؟» ساده وسط درددل کافیه تا بفهمی با کی طرفی.",
+      "best_for": [
+        "dismissiveness",
+        "coldness"
+      ]
+    },
+    {
+      "id": "hk-sty-03",
+      "trigger": "story",
+      "hook_role": "retention",
+      "template_fa": "از همون روزی که {اتفاق_ریز}، دیگه {تغییر_اصلی}.",
+      "example_fa": "از همون شبی که برای اولین بار شکایتتو برد زیر سؤال، دیگه هیچ‌چیز مثل قبل نشد.",
+      "best_for": [
+        "gaslighting",
+        "reactive_abuse"
+      ]
+    },
+    {
+      "id": "hk-spc-01",
+      "trigger": "specificity",
+      "hook_role": "retention",
+      "template_fa": "تو کمتر از {عدد_کوتاه}، دقیقاً {اتفاق_دقیق} میفته.",
+      "example_fa": "تو سه روز اول همهٔ توجهو می‌ریزه پات، هفتهٔ سوم یهو میاد زیر صفر.",
+      "best_for": [
+        "love_bombing",
+        "intermittent_reinforcement"
+      ]
+    },
+    {
+      "id": "hk-spc-02",
+      "trigger": "specificity",
+      "hook_role": "retention",
+      "template_fa": "فقط به {عدد} تا {واحد} دقت کن، بقیهٔ حرفا همه‌ش {حاشیه}عه.",
+      "example_fa": "فقط به این سه تا جملهٔ بعد از عصبانیتش دقت کن، بقیهٔ معذرت‌خواهیا همه‌ش نمایشه.",
+      "best_for": [
+        "manipulation",
+        "apology"
+      ]
+    },
+    {
+      "id": "hk-spc-03",
+      "trigger": "specificity",
+      "hook_role": "retention",
+      "template_fa": "ده ثانیه صبر کن و فقط {آزمایش_ذهنی}.",
+      "example_fa": "ده ثانیه صبر کن و ببین اگه جای تو بود، خودش همین رفتاری رو که از تو توقع داره انجام می‌داد یا نه.",
+      "best_for": [
+        "double_standard",
+        "boundaries"
+      ]
+    },
+    {
+      "id": "hk-cnf-01",
+      "trigger": "confession",
+      "hook_role": "retention",
+      "template_fa": "راستش رو بخوای، خودِ آدمِ عاقل هم تو {موقعیت} گیر می‌کنه.",
+      "example_fa": "راستش رو بخوای، تو این تله آدم‌های ساده‌لوح گیر نمی‌کنن؛ آدم‌هایی گیر می‌کنن که زیادی دل می‌سوزونن.",
+      "best_for": [
+        "savior",
+        "trauma_bonding"
+      ]
+    },
+    {
+      "id": "hk-cnf-02",
+      "trigger": "confession",
+      "hook_role": "retention",
+      "template_fa": "سخت‌ترین بخشش این نیست که {بخش_ظاهری}؛ اینه که {بخش_واقعی}.",
+      "example_fa": "سخت‌ترین بخشش این نیست که رفت؛ اینه که هنوز خودت هم باورت شده تقصیر تو بود.",
+      "best_for": [
+        "self_blame",
+        "breakup"
+      ]
+    },
+    {
+      "id": "hk-re-01",
+      "trigger": "re_hook",
+      "hook_role": "retention",
+      "template_fa": "ولی دقیقاً اینجاست که داستان برمی‌گرده.",
+      "example_fa": "ولی دقیقاً اینجاست که داستان برمی‌گرده.",
+      "best_for": [
+        "all"
+      ]
+    },
+    {
+      "id": "hk-re-02",
+      "trigger": "re_hook",
+      "hook_role": "retention",
+      "template_fa": "و قسمت بدترش؟ اون اصلاً حواسش به {X} نیست.",
+      "example_fa": "و قسمت بدترش؟ حتی وقتی ساکت میشی هم خودش راضی نمیشه.",
+      "best_for": [
+        "all"
+      ]
+    },
+    {
+      "id": "hk-re-03",
+      "trigger": "re_hook",
+      "hook_role": "retention",
+      "template_fa": "منظورم فقط {مورد_ساده} نیست؛ یه لایه عمیق‌تر داره.",
+      "example_fa": "منظورم فقط جواب ندادن پیام نیست؛ این یه چرخه‌ست که مغزتو شرطی می‌کنه.",
+      "best_for": [
+        "all"
+      ]
+    }
+  ]
+}
