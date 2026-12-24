@@ -126,9 +126,12 @@ jobs:
 
           # Locked stable voice prompt: prevents Fenrir timbre mutation and runaway 72s+ slow drags
           prompt_stable = (
-              "Read only the Persian lines below aloud in a consistent, natural, crisp spoken Tehran Persian voice. "
-              "Close-mic calm confidence with light dry irony, brisk conversational pace (about 2.5 words per second), "
-              "short natural breaths between paragraphs, zero slow theatrical dragging:\n\n"
+              "Read only the Persian lines below aloud in ONE single steady, balanced mid-register warm adult male voice "
+              "(natural calm baritone-tenor, neither overly deep/boomy nor high-pitched/feminine). "
+              "Keep the exact same pitch range, vocal timbre, and speaker identity from the first word to the last "
+              "with zero gender drift, zero theatrical pitch swings, crisp spoken Tehran Persian pronunciation, "
+              "close-mic calm confidence, brisk conversational pace (about 2.5 words per second), "
+              "and short natural breaths between paragraphs:\n\n"
               f"{full_vo}"
           )
 
@@ -137,6 +140,7 @@ jobs:
               payload = {
                   "contents": [{"parts": [{"text": text_prompt}]}],
                   "generationConfig": {
+                      "temperature": 0.25,
                       "responseModalities": ["AUDIO"],
                       "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
                   },
@@ -191,8 +195,8 @@ jobs:
           total_chars = max(1, sum(len(v) for v in clean_vos))
           max_expected = max(52.0, total_chars * 0.10)
           if total_dur > max_expected:
-              print(f"Voice ran slow ({total_dur:.2f}s > {max_expected:.2f}s); retrying clean text only")
-              pcm_retry = call_tts_with_failover(full_vo)
+              print(f"Voice ran slow ({total_dur:.2f}s > {max_expected:.2f}s); retrying with locked mid-register prompt")
+              pcm_retry = call_tts_with_failover(prompt_stable)
               dur_retry = save_trimmed_wav(pcm_retry, "out/voice_clean_retry.wav")
               if dur_retry < total_dur:
                   os.replace("out/voice_clean_retry.wav", "out/voice_clean.wav")
