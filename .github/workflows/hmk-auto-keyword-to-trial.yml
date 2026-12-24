@@ -140,7 +140,7 @@ jobs:
               payload = {
                   "contents": [{"parts": [{"text": text_prompt}]}],
                   "generationConfig": {
-                      "temperature": 0.25,
+                      "temperature": 0.45,
                       "responseModalities": ["AUDIO"],
                       "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
                   },
@@ -193,18 +193,21 @@ jobs:
           pcm = call_tts_with_failover(prompt_stable)
           total_dur = save_trimmed_wav(pcm, "out/voice_clean.wav")
           total_chars = max(1, sum(len(v) for v in clean_vos))
+          min_expected = 22.0
           max_expected = max(52.0, total_chars * 0.10)
-          if total_dur > max_expected:
-              print(f"Voice ran slow ({total_dur:.2f}s > {max_expected:.2f}s); retrying with locked mid-register prompt")
+          for retry_idx in range(3):
+              if min_expected <= total_dur <= max_expected:
+                  break
+              print(f"Voice duration out of bounds ({total_dur:.2f}s, want {min_expected:.1f}-{max_expected:.1f}s); retry #{retry_idx+1} with locked mid-register prompt")
               pcm_retry = call_tts_with_failover(prompt_stable)
               dur_retry = save_trimmed_wav(pcm_retry, "out/voice_clean_retry.wav")
-              if dur_retry < total_dur:
+              if min_expected <= dur_retry <= max_expected or (total_dur < min_expected and dur_retry > total_dur) or (total_dur > max_expected and dur_retry < total_dur):
                   os.replace("out/voice_clean_retry.wav", "out/voice_clean.wav")
                   total_dur = dur_retry
-                  print(f"Kept faster clean retry: {total_dur:.2f}s")
+                  print(f"Kept retry #{retry_idx+1}: {total_dur:.2f}s")
               else:
                   os.remove("out/voice_clean_retry.wav")
-                  print(f"Kept original take: {total_dur:.2f}s")
+                  print(f"Kept previous take: {total_dur:.2f}s")
 
           with open("out/audio_duration.txt", "w") as f:
               f.write(f"{total_dur:.3f}")
