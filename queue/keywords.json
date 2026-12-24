@@ -128,10 +128,15 @@
     "slug": "darvo",
     "title_fa": "جا‌به‌جاییِ شاکی و متهم",
     "hook": "دردِ خودت رو گفتی، آخرش باید دلداریش می‌دادی",
-    "status": "queued",
+    "status": "published",
     "pattern_id": "pat-003-micro-story-moment",
     "voice": "Iapetus -> HMK_v3",
-    "duration_target_sec": 36
+    "duration_target_sec": 36,
+    "ig_media_id": "18151573672578310",
+    "ig_permalink": "https://www.instagram.com/reel/DhV7aXcNtBB/",
+    "drive_mp4_id": "1BAjinAchcr3r2Ny7AiiHbQrdI9bXgjrC",
+    "drive_cover_id": "1Z_ClLRXz-0MR8mHPid6pWcF9BgCPTQBj",
+    "template": "A"
   },
   {
     "id": "kw-v4-07-reactive-abuse",
