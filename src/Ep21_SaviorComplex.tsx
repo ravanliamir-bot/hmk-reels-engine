@@ -472,6 +472,12 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
   };
   const heartX = 540 + pos.x;
   const heartY = 760 + pos.y;
+  // 2.88s (f86) subtle pattern-interrupt pulse before first cut to lower 3s skip rate
+  const hookPulse = interpolate(frame, [80, 86, 94], [1, 1.032, 1], {
+    easing: Easing.out(Easing.cubic),
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
 
   const reframeBeat =
     beats.find((b) => b.id === "reframe") ?? beats[beats.length - 1];
@@ -502,7 +508,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
             position: "absolute",
             left: HMK_THEME.ch.x,
             top: HMK_THEME.ch.y,
-            transform: `scale(${HMK_THEME.charScale})`,
+            transform: `scale(${(HMK_THEME.charScale * hookPulse).toFixed(4)})`,
             transformOrigin: "top left",
             pointerEvents: "none",
           }}
