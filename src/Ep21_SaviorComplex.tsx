@@ -13,6 +13,7 @@ import { HMK_THEME, hexToRgbString } from "./hmkThemeConfig";
 import { HMK_LOCKED_SCRIPT, type HmkScriptBeat } from "./hmkScriptConfig";
 import { ActorV2Keyframe, HmkActorRigV2 } from "./HmkActorRigV2";
 import { HmkBrandSignatureHook } from "./HmkBrandSignatureHook";
+import { HmkCoverOverlay } from "./HmkCoverStill";
 import { CaptionCue, HmkCaptionTrack } from "./HmkCaptionTrack";
 import { HMK_V2_FONT, HMK_V2_FONT_CSS, HmkBrandBadgeV2 } from "./HmkKineticTypeV2";
 import { CameraCut, HmkSceneStageV2, NARRATIVE_CAMERA } from "./HmkSceneStageV2";
@@ -115,20 +116,45 @@ function buildCameraCuts(beats: HmkScriptBeat[], totalFrames: number): CameraCut
   ];
 }
 
+function mapBeatEmotionToActor(emotion: HmkScriptBeat["emotion"]): ActorV2Keyframe["emotion"] {
+  if (emotion === "anger") return "angry";
+  if (emotion === "depression") return "depressed";
+  if (emotion === "despair") return "numb";
+  if (emotion === "insight") return "clarity";
+  if (emotion === "calm" || emotion === "acceptance") return "explaining";
+  return "anxious";
+}
+
 function buildActorKeyframes(beats: HmkScriptBeat[], totalFrames: number): ActorV2Keyframe[] {
   const s0 = f(beats[0]?.startSec ?? 0);
   const s1 = f(beats[1]?.startSec ?? 8);
   const s2 = f(beats[2]?.startSec ?? 18);
   const s3 = f(beats[3]?.startSec ?? 30);
   const s4 = f(beats[4]?.startSec ?? 40);
+
+  const e0 = mapBeatEmotionToActor(beats[0]?.emotion ?? "anxiety");
+  const e1 = mapBeatEmotionToActor(beats[1]?.emotion ?? "calm");
+  const e2 = mapBeatEmotionToActor(beats[2]?.emotion ?? "anger");
+  const e3 = mapBeatEmotionToActor(beats[3]?.emotion ?? "despair");
+  const e4 = mapBeatEmotionToActor(beats[4]?.emotion ?? "insight");
+
+  const mid1 = Math.round((s0 + s1) / 2);
+  const mid2 = Math.round((s1 + s2) / 2);
+  const mid3 = Math.round((s2 + s3) / 2);
+  const mid4 = Math.round((s3 + s4) / 2);
+
   return [
-    { frame: s0, emotion: "anxious", stageX: 0, stageY: 0, facingDeg: 0, handPose: "closed", heartGlow: 0.95 },
-    { frame: Math.max(s0 + 1, s1), emotion: "explaining", stageX: -85, stageY: 0, facingDeg: 10, handPose: "open", heartGlow: 0.92 },
-    { frame: Math.max(s1 + 1, s2), emotion: "anxious", stageX: 90, stageY: -6, facingDeg: -10, handPose: "temple", heartGlow: 1.0 },
-    { frame: Math.max(s2 + 1, s3), emotion: "explaining", stageX: -70, stageY: 4, facingDeg: 8, handPose: "reach", heartGlow: 0.72 },
-    { frame: Math.max(s3 + 1, s4), emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 1.0 },
-    { frame: Math.max(s4 + 1, totalFrames - Math.round(EP21_FPS * 0.4)), emotion: "clarity", stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", heartGlow: 0.95 },
-    { frame: Math.max(s4 + 2, totalFrames), emotion: "anxious", stageX: 0, stageY: 0, facingDeg: 0, handPose: "closed", heartGlow: 0.95 },
+    { frame: s0, emotion: e0, stageX: 0, stageY: 0, facingDeg: -10, handPose: "closed", spineBendDeg: 8, headPitchDeg: 6, leftArmDeg: 28, rightArmDeg: -42, heartGlow: 0.96 },
+    { frame: Math.max(s0 + 1, mid1), emotion: e0, stageX: 46, stageY: -8, facingDeg: 12, handPose: "reach", spineBendDeg: -4, headPitchDeg: -4, leftArmDeg: 46, rightArmDeg: -22, heartGlow: 0.92 },
+    { frame: Math.max(mid1 + 1, s1), emotion: e1, stageX: -125, stageY: 8, facingDeg: 18, handPose: "open", spineBendDeg: 10, headPitchDeg: 8, leftArmDeg: 22, rightArmDeg: -66, heartGlow: 0.88 },
+    { frame: Math.max(s1 + 1, mid2), emotion: e1, stageX: -75, stageY: -6, facingDeg: 6, handPose: "reach", spineBendDeg: -2, headPitchDeg: -3, leftArmDeg: 52, rightArmDeg: -34, heartGlow: 0.84 },
+    { frame: Math.max(mid2 + 1, s2), emotion: e2, stageX: 125, stageY: -10, facingDeg: -18, handPose: "fist", spineBendDeg: -10, headPitchDeg: -8, leftArmDeg: 58, rightArmDeg: -58, heartGlow: 1.0 },
+    { frame: Math.max(s2 + 1, mid3), emotion: e2, stageX: 60, stageY: 6, facingDeg: -8, handPose: "temple", spineBendDeg: 12, headPitchDeg: 10, leftArmDeg: 38, rightArmDeg: -72, heartGlow: 0.95 },
+    { frame: Math.max(mid3 + 1, s3), emotion: e3, stageX: -95, stageY: 16, facingDeg: 14, handPose: "temple", spineBendDeg: 20, headPitchDeg: 22, leftArmDeg: 16, rightArmDeg: -18, heartGlow: 0.68 },
+    { frame: Math.max(s3 + 1, mid4), emotion: e3, stageX: -35, stageY: 10, facingDeg: 4, handPose: "reach", spineBendDeg: 14, headPitchDeg: 12, leftArmDeg: 34, rightArmDeg: -48, heartGlow: 0.74 },
+    { frame: Math.max(mid4 + 1, s4), emotion: e4, stageX: 0, stageY: -8, facingDeg: 0, handPose: "open", spineBendDeg: -8, headPitchDeg: -10, leftArmDeg: 42, rightArmDeg: -42, heartGlow: 1.0 },
+    { frame: Math.max(s4 + 1, totalFrames - Math.round(EP21_FPS * 0.4)), emotion: e4, stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", spineBendDeg: -4, headPitchDeg: -6, leftArmDeg: 32, rightArmDeg: -32, heartGlow: 0.96 },
+    { frame: Math.max(s4 + 2, totalFrames), emotion: e0, stageX: 0, stageY: 0, facingDeg: 0, handPose: "closed", heartGlow: 0.95 },
   ];
 }
 
@@ -516,6 +542,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
 
         <HmkBrandBadgeV2 position="bottom-center" glow={true} />
       </HmkSceneStageV2>
+      <HmkCoverOverlay holdFrames={20} />
     </AbsoluteFill>
   );
 };
