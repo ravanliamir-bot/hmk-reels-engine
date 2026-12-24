@@ -158,10 +158,16 @@
     "slug": "intermittent-affection",
     "title_fa": "مهربانیِ گاه‌به‌گاه",
     "hook": "یه روز عاشقانه‌ست، یه روز غریبه؛ همینه که قفلت می‌کنه",
-    "status": "queued",
+    "status": "published",
     "pattern_id": "pat-003-micro-story-moment",
     "voice": "Iapetus -> HMK_v3",
-    "duration_target_sec": 36
+    "duration_target_sec": 36,
+    "published_url": "https://www.instagram.com/reel/DhVRY-hzha7/",
+    "ig_media_id": "18140098075661069",
+    "drive_mp4_url": "https://drive.google.com/file/d/1WXwGNrOsSwY1s6ymMO5BNHy01hyIlnpM/view",
+    "drive_cover_url": "https://drive.google.com/file/d/1Jev8lEVk8j7rSDegVaIOXbvG98bppr-C/view",
+    "run_id": 51583963393,
+    "template": "B"
   },
   {
     "id": "kw-v4-10-resentment-buildup",
