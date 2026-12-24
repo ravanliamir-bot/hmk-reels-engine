@@ -378,6 +378,41 @@ jobs:
           ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name -of default=noprint_wrappers=1 "out/${EPISODE_ID}_ig.mp4" > out/qa_report.txt
           ffmpeg -nostats -i "out/${EPISODE_ID}_ig.mp4" -filter_complex ebur128=peak=true -f null - 2>&1 | tail -n 15 >> out/qa_report.txt
           cat out/sync_qa.txt >> out/qa_report.txt
+          python3 - << 'PY' >> out/qa_report.txt
+          import json, re, subprocess
+          props = json.load(open("out/render_props.json"))
+          ad = props.get("alignedData", {})
+          beats = ad.get("beatTimings") or []
+          dur = float(ad.get("audioDurationSec") or (beats[-1]["endSec"] if beats else 0.0) or 1.0)
+          words = sum(len((b.get("text") or "").split()) for b in beats)
+          wpm = (words / dur) * 60.0 if dur > 0 else 0.0
+          # Hook leading silence check (0..3s)
+          sil = subprocess.run(
+              ["ffmpeg", "-hide_banner", "-t", "3", "-i", f"out/{__import__('os').environ['EPISODE_ID']}_ig.mp4",
+               "-af", "silencedetect=noise=-35dB:d=0.15", "-f", "null", "-"],
+              capture_output=True, text=True
+          ).stderr
+          m_start = re.search(r"silence_start:\s*([0-9.]+)", sil)
+          m_end = re.search(r"silence_end:\s*([0-9.]+)", sil)
+          lead_sil = 0.0
+          if m_start and float(m_start.group(1)) <= 0.15 and m_end:
+              lead_sil = float(m_end.group(1)) - float(m_start.group(1))
+          # Hook visual motion delta check (0..3s)
+          vid_p = f"out/{__import__('os').environ['EPISODE_ID']}_ig.mp4"
+          mot = subprocess.run(
+              ["ffmpeg", "-hide_banner", "-t", "3", "-i", vid_p,
+               "-vf", "tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG",
+               "-an", "-f", "null", "-"],
+              capture_output=True, text=True
+          ).stderr
+          vals = [float(x) for x in re.findall(r"YAVG=([0-9.]+)", mot)]
+          avg_motion = sum(vals) / len(vals) if vals else 0.0
+          print("--- retention_signals ---")
+          print(f"words={words}")
+          print(f"wpm={wpm:.1f}")
+          print(f"hook_lead_silence_sec={lead_sil:.2f}")
+          print(f"hook_motion_yavg={avg_motion:.2f}")
+          PY
           F_SIGN1=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[1]['startSec']*30))+8 if len(d)>1 else 240)")
           F_SIGN2=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[2]['startSec']*30))+8 if len(d)>2 else 540)")
           F_SIGN3=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[3]['startSec']*30))+8 if len(d)>3 else 840)")
