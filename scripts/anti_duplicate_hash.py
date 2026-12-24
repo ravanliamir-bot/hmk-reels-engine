@@ -2,13 +2,13 @@
 """
 HMK Anti-Duplicate Visual Hash Gate (pure ffmpeg + stdlib).
 Computes 64-bit dHash fingerprints for key opening frames (0.0s, 1.5s, 3.0s)
-and checks Hamming distance against queue/videohashes.json to block near-duplicate
-Instagram Trial Reels before publishing.
+and checks both cover distance (t0_0) and 3-frame average Hamming distance
+against queue/videohashes.json to block near-duplicate Instagram Trial Reels
+without false-positiving on shared dark-brand frames at t3_0.
 """
 import argparse
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 def dhash_frame(video_path: str, timestamp_sec: float) -> str:
@@ -36,6 +36,7 @@ def main():
     ap.add_argument("--episode-id", required=True)
     ap.add_argument("--registry", default="queue/videohashes.json")
     ap.add_argument("--min-distance", type=int, default=10)
+    ap.add_argument("--min-avg-distance", type=float, default=12.0)
     ap.add_argument("--out", default="")
     args = ap.parse_args()
 
@@ -46,7 +47,9 @@ def main():
     records = json.loads(reg_path.read_text(encoding="utf-8")) if reg_path.exists() else []
     recent = records[-10:]
 
-    min_found = 64
+    min_t0 = 64
+    min_avg = 64.0
+    min_frame = 64
     closest_id = "none"
     for rec in recent:
         if rec.get("episode_id") == args.episode_id:
@@ -54,16 +57,21 @@ def main():
         other = rec.get("hashes", {})
         dists = [hamming(hashes[k], other[k]) for k in hashes if k in other]
         if dists:
-            avg_d = min(dists)
-            if avg_d < min_found:
-                min_found = avg_d
+            t0_d = hamming(hashes["t0_0"], other["t0_0"]) if "t0_0" in other else min(dists)
+            avg_d = sum(dists) / len(dists)
+            if avg_d < min_avg or (avg_d == min_avg and t0_d < min_t0):
+                min_avg = avg_d
+                min_t0 = t0_d
+                min_frame = min(dists)
                 closest_id = rec.get("episode_id", "unknown")
 
-    dup_risk = min_found < args.min_distance
+    dup_risk = (min_t0 < args.min_distance) or (min_avg < args.min_avg_distance)
     lines = [
         f"anti_dup_episode={args.episode_id}",
         f"anti_dup_hashes={json.dumps(hashes)}",
-        f"anti_dup_min_hamming={min_found}",
+        f"anti_dup_t0_hamming={min_t0}",
+        f"anti_dup_avg_hamming={min_avg:.2f}",
+        f"anti_dup_min_hamming={min_frame}",
         f"anti_dup_closest={closest_id}",
         f"anti_dup_risk={'TRUE' if dup_risk else 'FALSE'}",
     ]
@@ -73,7 +81,7 @@ def main():
         with open(args.out, "a", encoding="utf-8") as fh:
             fh.write(report)
     if dup_risk:
-        print(f"::warning::Visual similarity risk detected vs {closest_id} (hamming={min_found} < {args.min_distance})")
+        print(f"::warning::Visual similarity risk detected vs {closest_id} (t0={min_t0}, avg={min_avg:.2f})")
 
 if __name__ == "__main__":
     main()
