@@ -148,10 +148,15 @@
     "slug": "weaponized-incompetence",
     "title_fa": "نابلدیِ عمدی",
     "hook": "بلد نیست، یا فقط می‌دونه تو آخرش انجامش می‌دی؟",
-    "status": "queued",
+    "status": "published",
     "pattern_id": "pat-003-micro-story-moment",
     "voice": "Iapetus -> HMK_v3",
-    "duration_target_sec": 36
+    "duration_target_sec": 36,
+    "ig_media_id": "18120807443520459",
+    "ig_permalink": "https://www.instagram.com/reel/DhV29AEhlsU/",
+    "drive_mp4_id": "1_1ajTla1G7xi3cPwfT1DRuxvfpfiCBXc",
+    "drive_cover_id": "1xnLQLuhGTQ0d-LCR1BLMDsFSLhr1B_0X",
+    "template": "D"
   },
   {
     "id": "kw-v4-09-intermittent-affection",
