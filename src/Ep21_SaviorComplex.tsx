@@ -478,6 +478,34 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+  // Distinct visual framing shift on Beat 2 (sign1) & Beat 3 (sign2) to stop 6-15s drop-off
+  const b1 = beats[1];
+  const b2 = beats[2];
+  const sign1StartF = b1 ? f(b1.startSec) : Math.round(fps * 4);
+  const sign1EndF = b1 ? f(b1.endSec) : Math.round(fps * 11);
+  const sign2StartF = b2 ? f(b2.startSec) : sign1EndF;
+  const sign2EndF = b2 ? f(b2.endSec) : Math.round(fps * 19);
+  const smoothWin = (startF: number, endF: number, ramp = 10) => {
+    if (endF <= startF + 2) return 0;
+    const r = Math.min(ramp, Math.floor((endF - startF) / 2));
+    return interpolate(
+      frame,
+      [startF, startF + r, endF - r, endF],
+      [0, 1, 1, 0],
+      {
+        easing: Easing.inOut(Easing.cubic),
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      }
+    );
+  };
+  const sign1Weight = smoothWin(sign1StartF, sign1EndF, 10);
+  const sign2Weight = smoothWin(sign2StartF, sign2EndF, 10);
+  const beatShiftX = (-76 * sign1Weight + 88 * sign2Weight) * (1 - loopBlend);
+  const beatShiftY = (-18 * sign1Weight - 34 * sign2Weight) * (1 - loopBlend);
+  const beatScaleBoost = 1 + (0.06 * sign1Weight + 0.13 * sign2Weight) * (1 - loopBlend);
+  const tensionTintOp = Number(((0.22 * sign2Weight) * (1 - loopBlend)).toFixed(3));
+  const amberShiftOp = Number(((0.18 * sign1Weight) * (1 - loopBlend)).toFixed(3));
 
   const reframeBeat =
     beats.find((b) => b.id === "reframe") ?? beats[beats.length - 1];
@@ -500,6 +528,22 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
             pointerEvents: "none",
           }}
         />
+        {amberShiftOp > 0.005 && (
+          <AbsoluteFill
+            style={{
+              background: `radial-gradient(circle 620px at 84% 34%, rgba(251, 191, 36, ${amberShiftOp}) 0%, rgba(217, 119, 6, ${(amberShiftOp * 0.45).toFixed(3)}) 45%, rgba(0, 0, 0, 0) 78%)`,
+              pointerEvents: "none",
+            }}
+          />
+        )}
+        {tensionTintOp > 0.005 && (
+          <AbsoluteFill
+            style={{
+              background: `radial-gradient(circle 680px at 18% 48%, rgba(225, 29, 72, ${tensionTintOp}) 0%, rgba(15, 5, 10, ${(tensionTintOp * 0.35).toFixed(3)}) 68%, rgba(0, 0, 0, 0) 100%)`,
+              pointerEvents: "none",
+            }}
+          />
+        )}
 
         <HmkBrandSignatureHook heartCenterY={760} />
 
@@ -508,7 +552,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
             position: "absolute",
             left: HMK_THEME.ch.x,
             top: HMK_THEME.ch.y,
-            transform: `scale(${(HMK_THEME.charScale * hookPulse).toFixed(4)})`,
+            transform: `translate3d(${beatShiftX.toFixed(1)}px, ${beatShiftY.toFixed(1)}px, 0) scale(${(HMK_THEME.charScale * hookPulse * beatScaleBoost).toFixed(4)})`,
             transformOrigin: "top left",
             pointerEvents: "none",
           }}
