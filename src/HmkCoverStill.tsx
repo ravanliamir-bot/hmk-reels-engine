@@ -218,7 +218,7 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
             }}
           >
             <div style={{ fontSize: 44, fontWeight: 800, color: "#FFFFFF", lineHeight: 1.48 }}>
-              «{hook?.voText ?? hook?.subtitle}»
+              «{hook?.subtitle ?? hook?.title}»
             </div>
             <div
               style={{
@@ -494,7 +494,7 @@ export const HmkCoverStill: React.FC = () => <HmkCoverContent opacity={1} animFr
 export const HmkCoverOverlay: React.FC<{ holdFrames?: number }> = ({ holdFrames }) => {
   const frame = useCurrentFrame();
   const tpl = resolveTemplate();
-  const effectiveHold = holdFrames ?? (tpl === "A" ? 22 : 58);
+  const effectiveHold = holdFrames ?? (tpl === "A" ? 20 : 26);
   if (frame > effectiveHold) return null;
   const opacity = interpolate(
     frame,
@@ -506,5 +506,14 @@ export const HmkCoverOverlay: React.FC<{ holdFrames?: number }> = ({ holdFrames 
       extrapolateRight: "clamp",
     }
   );
-  return <HmkCoverContent opacity={opacity} templateOverride={tpl} animFrame={frame} />;
+  const introScale = interpolate(frame, [0, effectiveHold], [1.045, 1.0], {
+    easing: Easing.out(Easing.cubic),
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  return (
+    <AbsoluteFill style={{ transform: `scale(${introScale})`, pointerEvents: "none", zIndex: 90 }}>
+      <HmkCoverContent opacity={opacity} templateOverride={tpl} animFrame={frame} />
+    </AbsoluteFill>
+  );
 };
