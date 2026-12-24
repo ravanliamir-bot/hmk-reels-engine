@@ -174,10 +174,16 @@
     "slug": "resentment-buildup",
     "title_fa": "خشمِ انباشته‌شده",
     "hook": "سرِ یه لیوان آب منفجر نشدی؛ سرِ یک سال سکوت بود",
-    "status": "queued",
+    "status": "published",
     "pattern_id": "pat-003-micro-story-moment",
     "voice": "Iapetus -> HMK_v3",
-    "duration_target_sec": 36
+    "duration_target_sec": 36,
+    "published_url": "https://www.instagram.com/reel/DhVgdf6hxZO/",
+    "ig_media_id": "18006553722019505",
+    "drive_mp4_id": "14JGtuBvej4PCcNdNP3Q7VpF4ajp3jRSv",
+    "drive_cover_id": "1IExAtIkWlVfMHNnEyH6NQR4WRaHQ_h_V",
+    "run_id": 51602348477,
+    "template": "C"
   },
   {
     "id": "kw-p-01",
