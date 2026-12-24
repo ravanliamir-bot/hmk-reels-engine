@@ -24,9 +24,9 @@ export const HMK_LOCKED_SCRIPT: {
   writingStyle: string;
   beats: HmkScriptBeat[];
 } = {
-  topic: "معذرت‌خواهیِ بی‌جا",
+  topic: "معذرت‌خواهی بی‌جا",
   checklistHeader: "سه نشونه معذرت‌خواهی از روی ترس:",
-  rescuerQuestion: "الان واقعاً اشتباهی کردی یا فقط می‌ترسی طرف ناراحت شه؟",
+  rescuerQuestion: "الان واقعا اشتباهی کردی یا فقط می‌ترسی طرف ناراحت شه؟",
   durationSec: 42,
   voicePipeline: "gemini-tts-fenrir-stable-no-rvc",
   writingStyle: "tehrani-raw-sarcastic-loop",
@@ -88,8 +88,8 @@ export const HMK_LOCKED_SCRIPT: {
       startSec: 33,
       endSec: 42,
       title: "دو ثانیه مکث کن",
-      subtitle: "واقعاً کاری کردی یا فقط عادته؟",
-      voText: "یه بار امتحان کن: قبل از اینکه باز بگی ببخشید، دو ثانیه سکوت کن و ببین واقعاً کاری کردی یا نه. اگه نکرده بودی، یه سوال از خودت بپرس:",
+      subtitle: "واقعا کاری کردی یا فقط عادته؟",
+      voText: "یه بار امتحان کن: قبل از اینکه باز بگی ببخشید، دو ثانیه سکوت کن و ببین واقعا کاری کردی یا نه. اگه نکرده بودی، یه سوال از خودت بپرس:",
       emotion: "insight",
       intensity: 0.94,
       sfx: "chime",
