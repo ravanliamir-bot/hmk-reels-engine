@@ -1,11 +1,12 @@
 import React from "react";
-import { Composition } from "remotion";
+import { Composition, Still } from "remotion";
 import {
   EP21_FPS,
   EP21_TOTAL_FRAMES,
   Ep21_SaviorComplex,
   type Ep21Props,
 } from "./Ep21_SaviorComplex";
+import { HmkCoverStill } from "./HmkCoverStill";
 
 type RootCompProps = Ep21Props & Record<string, unknown>;
 
@@ -29,6 +30,12 @@ export const RemotionRoot: React.FC = () => {
           }
           return { durationInFrames: EP21_TOTAL_FRAMES };
         }}
+      />
+      <Still
+        id="HmkCoverStill"
+        component={HmkCoverStill}
+        width={1080}
+        height={1920}
       />
     </>
   );
