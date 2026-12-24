@@ -19,8 +19,8 @@ const TICKS = Array.from({ length: 60 }, (_, i) => i);
 export const HmkBrandSignatureHook: React.FC<HmkBrandSignatureHookProps> = ({
   brandText = "HAMIDHMK.IR",
   accentChars = 5,
-  hookFrames = 42,
-  outroFrames = 36,
+  hookFrames = 0,
+  outroFrames = 30,
   heartCenterY = 465,
 }) => {
   const frame = useCurrentFrame();
