@@ -83,10 +83,15 @@
     "slug": "breadcrumbing-vs-busy",
     "title_fa": "شلوغه یا بی‌تفاوت؟",
     "hook": "آدمِ شلوغ وقتش کمه، نه حوصله‌ی تو",
-    "status": "queued",
+    "status": "published",
     "pattern_id": "pat-003-micro-story-moment",
-    "voice": "Iapetus -> HMK_v3",
-    "duration_target_sec": 36
+    "voice": "Fenrir (native, NO RVC)",
+    "duration_target_sec": 36,
+    "ig_media_id": "18104958233087585",
+    "ig_url": "https://www.instagram.com/reel/DhUJ1xLNkow/",
+    "drive_url": "https://drive.google.com/file/d/1OJVLkcYWduY80VaCRwGVBlXX6HTZQNw_/view",
+    "github_run_id": 51491187402,
+    "published_at": "2026-12-24T02:41:51+0000"
   },
   {
     "id": "kw-v4-04-over-apologizing",
