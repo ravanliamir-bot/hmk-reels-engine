@@ -11,7 +11,7 @@ import os
 import re
 import sys
 
-DIACRITIC_RE = re.compile(r"[\u064B-\u0652]")
+DIACRITIC_RE = re.compile(r"[\u064C-\u0652]")
 FORBIDDEN_CALQUES = [
     "آیا تا به حال",
     "در این ویدیو",
@@ -25,6 +25,10 @@ FORBIDDEN_CALQUES = [
     "بسیار مهم است که",
     "مهم‌ترین چیز این است که",
     "رازی که هیچکس به تو نمی‌گوید",
+    "دقیقاً اینجاست که خیلی‌ها",
+    "گوشی رو بذار زمین و از خودت بپرس",
+    "داستان برمی‌گرده",
+    "قسمت بدترش؟",
 ]
 HOMOGRAPH_BAN = {
     "گله": "شکایت",
