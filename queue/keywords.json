@@ -113,10 +113,15 @@
     "slug": "moving-the-goalposts",
     "title_fa": "عوض‌کردنِ معیار",
     "hook": "هرچی بهتر می‌شی، باز یه ایراد تازه پیدا می‌کنه",
-    "status": "queued",
+    "status": "published",
     "pattern_id": "pat-003-micro-story-moment",
-    "voice": "Iapetus -> HMK_v3",
-    "duration_target_sec": 36
+    "voice": "Fenrir (native, NO RVC)",
+    "duration_target_sec": 36,
+    "ig_media_id": "18123206657174144",
+    "ig_url": "https://www.instagram.com/reel/DhUYdGFqNic/",
+    "drive_url": "https://drive.google.com/file/d/1FzdsxmDuPw5ZihjnV3eBWKFRib_dc-KF/view",
+    "github_run_id": 51505331498,
+    "published_at": "2026-12-24T04:49:36+0000"
   },
   {
     "id": "kw-v4-06-darvo",
