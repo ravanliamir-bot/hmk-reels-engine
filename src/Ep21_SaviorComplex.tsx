@@ -138,23 +138,34 @@ function buildActorKeyframes(beats: HmkScriptBeat[], totalFrames: number): Actor
   const e3 = mapBeatEmotionToActor(beats[3]?.emotion ?? "despair");
   const e4 = mapBeatEmotionToActor(beats[4]?.emotion ?? "insight");
 
-  const mid1 = Math.round((s0 + s1) / 2);
-  const mid2 = Math.round((s1 + s2) / 2);
-  const mid3 = Math.round((s2 + s3) / 2);
-  const mid4 = Math.round((s3 + s4) / 2);
+  const pt = (a: number, b: number, r: number) => Math.round(a + (b - a) * r);
 
   return [
-    { frame: s0, emotion: e0, stageX: 0, stageY: 0, facingDeg: -10, handPose: "closed", spineBendDeg: 8, headPitchDeg: 6, leftArmDeg: 28, rightArmDeg: -42, heartGlow: 0.96 },
-    { frame: Math.max(s0 + 1, mid1), emotion: e0, stageX: 46, stageY: -8, facingDeg: 12, handPose: "reach", spineBendDeg: -4, headPitchDeg: -4, leftArmDeg: 46, rightArmDeg: -22, heartGlow: 0.92 },
-    { frame: Math.max(mid1 + 1, s1), emotion: e1, stageX: -125, stageY: 8, facingDeg: 18, handPose: "open", spineBendDeg: 10, headPitchDeg: 8, leftArmDeg: 22, rightArmDeg: -66, heartGlow: 0.88 },
-    { frame: Math.max(s1 + 1, mid2), emotion: e1, stageX: -75, stageY: -6, facingDeg: 6, handPose: "reach", spineBendDeg: -2, headPitchDeg: -3, leftArmDeg: 52, rightArmDeg: -34, heartGlow: 0.84 },
-    { frame: Math.max(mid2 + 1, s2), emotion: e2, stageX: 125, stageY: -10, facingDeg: -18, handPose: "fist", spineBendDeg: -10, headPitchDeg: -8, leftArmDeg: 58, rightArmDeg: -58, heartGlow: 1.0 },
-    { frame: Math.max(s2 + 1, mid3), emotion: e2, stageX: 60, stageY: 6, facingDeg: -8, handPose: "temple", spineBendDeg: 12, headPitchDeg: 10, leftArmDeg: 38, rightArmDeg: -72, heartGlow: 0.95 },
-    { frame: Math.max(mid3 + 1, s3), emotion: e3, stageX: -95, stageY: 16, facingDeg: 14, handPose: "temple", spineBendDeg: 20, headPitchDeg: 22, leftArmDeg: 16, rightArmDeg: -18, heartGlow: 0.68 },
-    { frame: Math.max(s3 + 1, mid4), emotion: e3, stageX: -35, stageY: 10, facingDeg: 4, handPose: "reach", spineBendDeg: 14, headPitchDeg: 12, leftArmDeg: 34, rightArmDeg: -48, heartGlow: 0.74 },
-    { frame: Math.max(mid4 + 1, s4), emotion: e4, stageX: 0, stageY: -8, facingDeg: 0, handPose: "open", spineBendDeg: -8, headPitchDeg: -10, leftArmDeg: 42, rightArmDeg: -42, heartGlow: 1.0 },
-    { frame: Math.max(s4 + 1, totalFrames - Math.round(EP21_FPS * 0.4)), emotion: e4, stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", spineBendDeg: -4, headPitchDeg: -6, leftArmDeg: 32, rightArmDeg: -32, heartGlow: 0.96 },
-    { frame: Math.max(s4 + 2, totalFrames), emotion: e0, stageX: 0, stageY: 0, facingDeg: 0, handPose: "closed", heartGlow: 0.95 },
+    // Beat 0: Hook — sharp alert anticipation -> reaching forward
+    { frame: s0, emotion: e0, stageX: 0, stageY: 0, facingDeg: -14, handPose: "closed", spineBendDeg: 10, headPitchDeg: 8, leftArmDeg: 26, rightArmDeg: -46, heartGlow: 0.96 },
+    { frame: pt(s0, s1, 0.35), emotion: e0, stageX: 52, stageY: -10, facingDeg: 16, handPose: "reach", spineBendDeg: -6, headPitchDeg: -6, leftArmDeg: 54, rightArmDeg: -24, heartGlow: 0.94 },
+    { frame: pt(s0, s1, 0.72), emotion: e0, stageX: -30, stageY: 4, facingDeg: -8, handPose: "temple", spineBendDeg: 12, headPitchDeg: 10, leftArmDeg: 32, rightArmDeg: -64, heartGlow: 0.90 },
+
+    // Beat 1: Explaining / Shift — wide left step + open palms + emphasis nod
+    { frame: s1, emotion: e1, stageX: -142, stageY: 10, facingDeg: 20, handPose: "open", spineBendDeg: 8, headPitchDeg: 6, leftArmDeg: 20, rightArmDeg: -72, heartGlow: 0.88 },
+    { frame: pt(s1, s2, 0.42), emotion: e1, stageX: -95, stageY: -12, facingDeg: 8, handPose: "reach", spineBendDeg: -4, headPitchDeg: -6, leftArmDeg: 60, rightArmDeg: -36, heartGlow: 0.86 },
+    { frame: pt(s1, s2, 0.78), emotion: e1, stageX: -18, stageY: 6, facingDeg: -10, handPose: "open", spineBendDeg: 6, headPitchDeg: 4, leftArmDeg: 44, rightArmDeg: -48, heartGlow: 0.82 },
+
+    // Beat 2: Tension / Sharp confrontation — right surge + fist + dramatic turn
+    { frame: s2, emotion: e2, stageX: 146, stageY: -14, facingDeg: -22, handPose: "fist", spineBendDeg: -12, headPitchDeg: -10, leftArmDeg: 64, rightArmDeg: -64, heartGlow: 1.0 },
+    { frame: pt(s2, s3, 0.38), emotion: e2, stageX: 88, stageY: 8, facingDeg: -10, handPose: "temple", spineBendDeg: 14, headPitchDeg: 12, leftArmDeg: 42, rightArmDeg: -76, heartGlow: 0.96 },
+    { frame: pt(s2, s3, 0.74), emotion: e2, stageX: 24, stageY: -6, facingDeg: 12, handPose: "fist", spineBendDeg: -6, headPitchDeg: -4, leftArmDeg: 52, rightArmDeg: -40, heartGlow: 0.92 },
+
+    // Beat 3: Heavy emotional cost — deep slump, downcast, slow reach up
+    { frame: s3, emotion: e3, stageX: -110, stageY: 18, facingDeg: 16, handPose: "temple", spineBendDeg: 24, headPitchDeg: 24, leftArmDeg: 14, rightArmDeg: -16, heartGlow: 0.62 },
+    { frame: pt(s3, s4, 0.45), emotion: e3, stageX: -52, stageY: 12, facingDeg: 6, handPose: "reach", spineBendDeg: 16, headPitchDeg: 14, leftArmDeg: 36, rightArmDeg: -50, heartGlow: 0.74 },
+    { frame: pt(s3, s4, 0.80), emotion: e3, stageX: -10, stageY: 2, facingDeg: -6, handPose: "closed", spineBendDeg: 8, headPitchDeg: 6, leftArmDeg: 24, rightArmDeg: -24, heartGlow: 0.80 },
+
+    // Beat 4: Clarity / Loop bridge — lifted chest, wide open release back to frame 0
+    { frame: s4, emotion: e4, stageX: 0, stageY: -12, facingDeg: 0, handPose: "open", spineBendDeg: -10, headPitchDeg: -12, leftArmDeg: 46, rightArmDeg: -46, heartGlow: 1.0 },
+    { frame: pt(s4, totalFrames, 0.52), emotion: e4, stageX: 26, stageY: -4, facingDeg: 10, handPose: "reach", spineBendDeg: -4, headPitchDeg: -6, leftArmDeg: 38, rightArmDeg: -38, heartGlow: 0.98 },
+    { frame: Math.max(s4 + 1, totalFrames - Math.round(EP21_FPS * 0.4)), emotion: e4, stageX: 0, stageY: 0, facingDeg: 0, handPose: "open", spineBendDeg: -2, headPitchDeg: -4, leftArmDeg: 30, rightArmDeg: -30, heartGlow: 0.96 },
+    { frame: Math.max(s4 + 2, totalFrames), emotion: e0, stageX: 0, stageY: 0, facingDeg: -10, handPose: "closed", heartGlow: 0.96 },
   ];
 }
 
@@ -479,7 +490,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
       >
         <AbsoluteFill
           style={{
-            background: `radial-gradient(circle 480px at ${heartX}px ${heartY}px, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(${pos.color}, ${(HMK_THEME.glowStrength / 100) * 0.4}) 44%, rgba(0, 0, 0, 0) 78%)`,
+            background: `radial-gradient(circle 540px at ${HMK_THEME.glowAnchor === "top-left" ? "18% 22%" : HMK_THEME.glowAnchor === "top-right" ? "82% 24%" : HMK_THEME.glowAnchor === "bottom-left" ? "20% 78%" : HMK_THEME.glowAnchor === "bottom-right" ? "80% 76%" : `${heartX}px ${heartY}px`}, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(${pos.color}, ${(HMK_THEME.glowStrength / 100) * 0.4}) 44%, rgba(0, 0, 0, 0) 78%)`,
             pointerEvents: "none",
           }}
         />
@@ -542,7 +553,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
 
         <HmkBrandBadgeV2 position="bottom-center" glow={true} />
       </HmkSceneStageV2>
-      <HmkCoverOverlay holdFrames={20} />
+      <HmkCoverOverlay />
     </AbsoluteFill>
   );
 };
