@@ -98,10 +98,15 @@
     "slug": "over-apologizing",
     "title_fa": "معذرت‌خواهیِ بی‌جا",
     "hook": "تقصیرِ اون بوده، ولی باز تو داری معذرت می‌خوای",
-    "status": "queued",
+    "status": "published",
     "pattern_id": "pat-003-micro-story-moment",
-    "voice": "Iapetus -> HMK_v3",
-    "duration_target_sec": 36
+    "voice": "Fenrir (native, NO RVC)",
+    "duration_target_sec": 36,
+    "ig_media_id": "17897469096618586",
+    "ig_url": "https://www.instagram.com/reel/DhUNzrNBlhb/",
+    "drive_url": "https://drive.google.com/file/d/1wJOsAKmAC6QaZm8z5JoOKixt92KkZXVb/view",
+    "github_run_id": 51497013704,
+    "published_at": "2026-12-24T03:16:33+0000"
   },
   {
     "id": "kw-v4-05-moving-the-goalposts",
