@@ -2,11 +2,14 @@ export type HmkChecklistStyle = "glass" | "solid" | "minimal";
 export type HmkSpotlightStyle = "gold-edge" | "glass-clean" | "accent-bar" | "minimal-badge";
 export type HmkSubtitleStyle = "pill" | "bar" | "clean";
 export type HmkActorPose = "open" | "calm" | "shrug" | "guard";
+export type HmkOpenerTemplate = "A" | "B" | "C" | "D";
+export type HmkGlowAnchor = "center" | "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 export interface HmkThemeConfig {
   bgColor: string;
   glowColor: string;
   glowStrength: number;
+  glowAnchor?: HmkGlowAnchor;
   vignette: number;
   compassShow: boolean;
   compassOp: number;
@@ -18,6 +21,9 @@ export interface HmkThemeConfig {
   heartGlow: number;
   pose: HmkActorPose;
   charScale: number;
+  charSide?: "center" | "left" | "right";
+  openerTemplate?: HmkOpenerTemplate;
+  coverThumbOffsetMs?: number;
   clShow: boolean;
   clStyle: HmkChecklistStyle;
   spStyle: HmkSpotlightStyle;
@@ -34,18 +40,22 @@ export interface HmkThemeConfig {
 export const HMK_THEME: HmkThemeConfig = {
   bgColor: "#0B0712",
   glowColor: "#BE123C",
-  glowStrength: 28,
+  glowStrength: 30,
+  glowAnchor: "top-right",
   vignette: 72,
-  compassShow: true,
-  compassOp: 20,
+  compassShow: false,
+  compassOp: 18,
   compassColor: "#29152E",
   charFill: "#140D1B",
   charStroke: "#FCE7F3",
   charStrokeWidth: 2.3,
   heartColor: "#FB7185",
-  heartGlow: 74,
+  heartGlow: 76,
   pose: "open",
-  charScale: 1.15,
+  charScale: 1.04,
+  charSide: "right",
+  openerTemplate: "B",
+  coverThumbOffsetMs: 420,
   clShow: true,
   clStyle: "solid",
   spStyle: "accent-bar",
@@ -54,7 +64,7 @@ export const HMK_THEME: HmkThemeConfig = {
   cardAlpha: 24,
   spWidth: 660,
   cl: { x: 560, y: 215 },
-  ch: { x: 152, y: 285 },
+  ch: { x: 245, y: 318 },
   sp: { x: 40, y: 1125 },
   sub: { x: 59, y: 1405 },
 };
