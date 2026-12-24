@@ -30,7 +30,7 @@ export const HmkBrandSignatureHook: React.FC<HmkBrandSignatureHookProps> = ({
 
   // Opening 0..hookFrames: crisp expand & fade out
   const inOpacity =
-    frame <= hookFrames
+    hookFrames > 16 && frame <= hookFrames
       ? interpolate(frame, [0, 6, hookFrames - 10, hookFrames], [0.92, 1, 1, 0], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
@@ -52,7 +52,7 @@ export const HmkBrandSignatureHook: React.FC<HmkBrandSignatureHookProps> = ({
   if (opacity <= 0.01) return null;
 
   const ringScale =
-    frame <= hookFrames
+    hookFrames > 20 && frame <= hookFrames
       ? interpolate(frame, [0, 20, hookFrames], [0.76, 1.0, 1.06], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
@@ -65,7 +65,7 @@ export const HmkBrandSignatureHook: React.FC<HmkBrandSignatureHookProps> = ({
         });
 
   const ringRot =
-    frame <= hookFrames
+    hookFrames > 0 && frame <= hookFrames
       ? interpolate(frame, [0, hookFrames], [-14, 0], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
