@@ -441,6 +441,7 @@ jobs:
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_sign3.png" --props=out/render_props.json --frame="$F_SIGN3"
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_cta.png" --props=out/render_props.json --frame="$F_CTA"
           npx remotion still src/index.ts "HmkCoverStill" "out/${EPISODE_ID}_cover.png" --props=out/render_props.json
+          python3 scripts/anti_duplicate_hash.py --video "out/${EPISODE_ID}_ig.mp4" --episode-id "${EPISODE_ID}" --registry queue/videohashes.json --min-distance 10 --out out/qa_report.txt
 
       - name: Upload rendered MP4, audio, script spec & QA stills
         if: steps.meta.outputs.skip != 'true'
