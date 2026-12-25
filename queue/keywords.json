@@ -519,8 +519,15 @@
     "dm_target_url": "https://hamidhmk.ir/migration-guilt-test/",
     "schedule_days": "دوشنبه و پنج‌شنبه",
     "structure": "5-beat ~32s native Fenrir, zero-link Trial Reel",
-    "status": "queued",
-    "permalink": null
+    "status": "published",
+    "permalink": null,
+    "ig_media_id": "18165993670511904",
+    "ig_permalink": "https://www.instagram.com/reel/DhXHfkcMjdq/",
+    "drive_mp4_id": "1aXvvxMzwJqpaDRhSXfP9NYUQNZzgd1he",
+    "drive_cover_id": "1_BAQh1rtXPnfXoT33X2RnjwFqVKE5Kzs",
+    "template": "B-copper-slate",
+    "github_run_id": 51709372822,
+    "published_at": "2026-12-25T06:19:07+0000"
   },
   {
     "id": "kw-istdp-migration-02",
