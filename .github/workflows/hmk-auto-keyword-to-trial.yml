@@ -74,7 +74,8 @@ jobs:
           assert len(beats) >= 3, f"Expected >=3 beats, got {len(beats)}"
           for b in beats:
               vo = b.get("voText", "")
-              assert not re.search(r"[\u064B-\u0652]", vo), f"Diacritic found in beat {b.get('id')}: {vo}"
+              vo_no_hw = re.sub(r"گ[\u064E\u064F\u0650](?:ل|لها|له)|م[\u064E\u064F\u0650](?:لک|هر)|ک[\u064F\u0650]شتی", "", vo)
+              assert not re.search(r"[\u064B-\u0652]", vo_no_hw), f"Accidental diacritic found in beat {b.get('id')}: {vo}"
           with open("out/beat_directions.json", "w", encoding="utf-8") as f:
               json.dump(beats, f, ensure_ascii=False, indent=2)
           # CRITICAL: Preserve ||| delimiter so scripts/align_audio.py aligns EVERY beat individually
@@ -121,13 +122,60 @@ jobs:
 
           voice = "Fenrir"
           beats = json.load(open("out/beat_directions.json", encoding="utf-8"))
-          clean_vos = [re.sub(r"[\u064B-\u0652]", "", b.get("voText", "")).strip() for b in beats]
-          full_vo = " \n".join(clean_vos)
 
-          # Locked stable voice prompt: prevents Fenrir timbre mutation and runaway 72s+ slow drags
+          # Load unambiguous pronunciation overrides (never auto-guesses ambiguous words like گل)
+          pmap = {}
+          if os.path.exists("scripts/pronunciation_map.json"):
+              pmap = json.load(open("scripts/pronunciation_map.json", encoding="utf-8"))
+
+          # Whitelist of explicit homographs whose short vowel MUST be preserved for correct TTS
+          HOMOGRAPH_WHITELIST = [
+              "گُل", "گِل", "گُله", "گِله", "گُلها", "گِلها",
+              "مُلک", "مِلک", "مُهر", "مِهر", "کُشتی", "کِشتی", "دُر", "بُر",
+          ]
+
+          def prepare_tts_text(raw_text):
+              t = raw_text.strip()
+              # Temporarily protect whitelisted explicit homographs
+              placeholders = {}
+              for idx, hw in enumerate(HOMOGRAPH_WHITELIST):
+                  if hw in t:
+                      tok = f"__HW{idx}__"
+                      placeholders[tok] = hw
+                      t = t.replace(hw, tok)
+              # Strip accidental stray diacritics
+              t = re.sub(r"[\u064B-\u0652]", "", t)
+              # Apply unambiguous word-level pronunciation map
+              for k, v in sorted(pmap.items(), key=lambda kv: -len(kv[0])):
+                  t = re.sub(rf"(?<![\u0600-\u06FF]){re.escape(k)}(?![\u0600-\u06FF])", v, t)
+              # Restore protected homographs with their exact vowel
+              for tok, hw in placeholders.items():
+                  t = t.replace(tok, hw)
+              return t
+
+          EMOTION_CUES = {
+              "calm": "calm steady",
+              "anxiety": "slightly tense and urgent, same male voice",
+              "anger": "firm controlled frustration, same male voice",
+              "depression": "quiet tired honesty, same male voice",
+              "despair": "low subdued heaviness, same male voice",
+              "acceptance": "grounded gentle warmth, same male voice",
+              "insight": "clear knowing emphasis, same male voice",
+          }
+
+          clean_vos = [prepare_tts_text(b.get("voText", "")) for b in beats]
+          directed_lines = []
+          for b, line in zip(beats, clean_vos):
+              emo = (b.get("emotion") or "calm").strip().lower()
+              cue = EMOTION_CUES.get(emo, "calm steady")
+              directed_lines.append(f"[{cue}] {line}")
+          full_vo = " \n".join(directed_lines)
+
+          # Locked stable voice prompt: keeps exact same Fenrir male speaker identity across all beats and retries
           prompt_stable = (
-              "Read all Persian lines below aloud from start to finish in a steady, warm, balanced mid-register male Tehran Persian voice, "
-              "brisk calm conversational pace:\n"
+              "Read every Persian line aloud in ONE consistent, steady, balanced mid-register adult male Tehran Persian voice (never switch speaker identity or jump to a female/falsetto pitch). "
+              "Follow each short bracketed emotional tone hint subtly without exaggerating, and do not read the bracketed hints aloud. "
+              "Keep a brisk conversational pace and honor exact Persian vowels such as گُل vs گِل when written:\n"
               f"{full_vo}"
           )
 
@@ -185,28 +233,80 @@ jobs:
                   "-of", "default=noprint_wrappers=1:nokey=1", out_wav
               ]).decode().strip())
 
+          def estimate_median_f0(wav_path):
+              import array, math
+              raw = subprocess.check_output([
+                  "ffmpeg", "-v", "error", "-i", wav_path, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"
+              ])
+              samples = array.array("h")
+              samples.frombytes(raw)
+              sr = 16000
+              win = 640   # 40ms
+              hop = 320   # 20ms
+              min_lag = int(sr / 260)
+              max_lag = int(sr / 75)
+              f0s = []
+              for start in range(0, len(samples) - win, hop * 2):
+                  frame = samples[start:start + win]
+                  energy = sum(x * x for x in frame) / win
+                  if energy < 250000:
+                      continue
+                  best_lag, best_corr = 0, 0.0
+                  norm0 = sum(x * x for x in frame) + 1e-9
+                  for lag in range(min_lag, max_lag, 2):
+                      corr = sum(frame[i] * frame[i + lag] for i in range(0, win - lag, 2))
+                      r = corr / (norm0 * 0.5 + 1e-9)
+                      if r > best_corr:
+                          best_corr = r
+                          best_lag = lag
+                  if best_corr > 0.35 and best_lag > 0:
+                      f0s.append(sr / best_lag)
+              if not f0s:
+                  return 118.0
+              f0s.sort()
+              return f0s[len(f0s) // 2]
+
+          TARGET_F0 = 118.0
+          F0_MIN, F0_MAX = 90.0, 155.0
+
           pcm = call_tts_with_failover(prompt_stable)
           total_dur = save_trimmed_wav(pcm, "out/voice_clean.wav")
+          best_f0 = estimate_median_f0("out/voice_clean.wav")
           total_chars = max(1, sum(len(v) for v in clean_vos))
           min_expected = 22.0
           max_expected = max(52.0, total_chars * 0.10)
+          print(f"Take #1: dur={total_dur:.2f}s (want {min_expected:.1f}-{max_expected:.1f}s) | median_f0={best_f0:.1f}Hz (want {F0_MIN:.0f}-{F0_MAX:.0f}Hz)")
+
           for retry_idx in range(3):
-              if min_expected <= total_dur <= max_expected:
+              dur_ok = min_expected <= total_dur <= max_expected
+              f0_ok = F0_MIN <= best_f0 <= F0_MAX
+              if dur_ok and f0_ok:
                   break
-              print(f"Voice duration out of bounds ({total_dur:.2f}s, want {min_expected:.1f}-{max_expected:.1f}s); retry #{retry_idx+1} with locked mid-register prompt")
-              pcm_retry = call_tts_with_failover(full_vo if retry_idx >= 1 else prompt_stable)
+              print(f"Retry #{retry_idx+1} (dur_ok={dur_ok}, f0_ok={f0_ok}) — keeping locked Fenrir identity prompt")
+              pcm_retry = call_tts_with_failover(prompt_stable)
               dur_retry = save_trimmed_wav(pcm_retry, "out/voice_clean_retry.wav")
-              if min_expected <= dur_retry <= max_expected or (total_dur < min_expected and dur_retry > total_dur) or (total_dur > max_expected and dur_retry < total_dur):
+              f0_retry = estimate_median_f0("out/voice_clean_retry.wav")
+              retry_dur_ok = min_expected <= dur_retry <= max_expected
+              retry_f0_ok = F0_MIN <= f0_retry <= F0_MAX
+              print(f"Retry #{retry_idx+1} result: dur={dur_retry:.2f}s | median_f0={f0_retry:.1f}Hz")
+              better = (
+                  (retry_dur_ok and retry_f0_ok)
+                  or (retry_dur_ok and not dur_ok)
+                  or (retry_dur_ok == dur_ok and abs(f0_retry - TARGET_F0) < abs(best_f0 - TARGET_F0))
+              )
+              if better:
                   os.replace("out/voice_clean_retry.wav", "out/voice_clean.wav")
-                  total_dur = dur_retry
-                  print(f"Kept retry #{retry_idx+1}: {total_dur:.2f}s")
+                  total_dur, best_f0 = dur_retry, f0_retry
+                  print(f"Kept retry #{retry_idx+1}: {total_dur:.2f}s | {best_f0:.1f}Hz")
               else:
                   os.remove("out/voice_clean_retry.wav")
-                  print(f"Kept previous take: {total_dur:.2f}s")
+                  print(f"Kept previous take: {total_dur:.2f}s | {best_f0:.1f}Hz")
 
           with open("out/audio_duration.txt", "w") as f:
               f.write(f"{total_dur:.3f}")
-          print(f"Clean stable Fenrir voice ready: {total_dur:.2f}s (chars={total_chars}, max_expected={max_expected:.2f}s)")
+          with open("out/voice_f0_hz.txt", "w") as f:
+              f.write(f"{best_f0:.1f}")
+          print(f"Clean stable Fenrir voice ready: {total_dur:.2f}s | median_f0={best_f0:.1f}Hz (chars={total_chars}, max_expected={max_expected:.2f}s)")
           PY
 
       - name: Align words & beats on CLEAN voice (faster-whisper) + Hard Sync QA Gate
