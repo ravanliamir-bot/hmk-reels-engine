@@ -2,7 +2,7 @@ export type HmkChecklistStyle = "glass" | "solid" | "minimal";
 export type HmkSpotlightStyle = "gold-edge" | "glass-clean" | "accent-bar" | "minimal-badge";
 export type HmkSubtitleStyle = "pill" | "bar" | "clean";
 export type HmkActorPose = "open" | "calm" | "shrug" | "guard";
-export type HmkOpenerTemplate = "A" | "B" | "C" | "D";
+export type HmkOpenerTemplate = "A" | "B" | "C" | "D" | "E" | "F";
 export type HmkGlowAnchor = "center" | "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 export interface HmkThemeConfig {
@@ -54,7 +54,7 @@ export const HMK_THEME: HmkThemeConfig = {
   pose: "shrug",
   charScale: 1.08,
   charSide: "right",
-  openerTemplate: "D",
+  openerTemplate: "E",
   coverThumbOffsetMs: 680,
   clShow: true,
   clStyle: "glass",
