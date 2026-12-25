@@ -68,5 +68,15 @@
       "t1_5": "0f0f0f0f0d030703",
       "t3_0": "0f0f0f0f06030703"
     }
+  },
+  {
+    "episode_id": "kw-istdp-migration-01-copperB",
+    "ig_permalink": "https://www.instagram.com/reel/DhXHfkcMjdq/",
+    "template": "B-copper-slate",
+    "hashes": {
+      "t0_0": "4101014134387e7e",
+      "t1_5": "0f07090f0b07070f",
+      "t3_0": "0f07090f0d070f0f"
+    }
   }
 ]
