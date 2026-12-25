@@ -547,8 +547,15 @@
     "dm_target_url": "https://hamidhmk.ir/migration-guilt-test/",
     "schedule_days": "دوشنبه و پنج‌شنبه",
     "structure": "5-beat ~32s native Fenrir, zero-link Trial Reel",
-    "status": "queued",
-    "permalink": null
+    "status": "published",
+    "permalink": null,
+    "published_url": "https://www.instagram.com/reel/DhYSNJ7hXHH/",
+    "media_id": "18119763848025001",
+    "drive_mp4_id": "1VOUC9NY65MVcqNqVVjFIukmvtGIDkDgK",
+    "drive_cover_id": "1e024WhsQ-H5gZg7_mjo5zYcxp6BQWa0L",
+    "theme_name": "Template D - Midnight Indigo & Warm Rose-Copper",
+    "run_id": 51806260225,
+    "published_at": "2026-12-25T17:12:18Z"
   },
   {
     "id": "kw-istdp-migration-03",
