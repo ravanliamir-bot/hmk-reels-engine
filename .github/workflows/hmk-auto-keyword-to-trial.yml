@@ -166,9 +166,13 @@ jobs:
           clean_vos = [prepare_tts_text(b.get("voText", "")) for b in beats]
           directed_lines = []
           for b, line in zip(beats, clean_vos):
-              emo = (b.get("emotion") or "calm").strip().lower()
-              cue = EMOTION_CUES.get(emo, "calm steady")
-              directed_lines.append(f"[{cue}] {line}")
+              raw_dir = (b.get("directedVoText") or "").strip()
+              if raw_dir:
+                  directed_lines.append(prepare_tts_text(raw_dir))
+              else:
+                  emo = (b.get("emotion") or "calm").strip().lower()
+                  cue = EMOTION_CUES.get(emo, "calm steady")
+                  directed_lines.append(f"[{cue}] {line}")
           full_vo = " \n".join(directed_lines)
 
           # Locked stable voice prompt: keeps exact same Fenrir male speaker identity across all beats and retries
