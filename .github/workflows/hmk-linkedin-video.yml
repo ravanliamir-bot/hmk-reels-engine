@@ -813,7 +813,7 @@ jobs:
           insight_idx = None
           for i, b in enumerate(beats):
               t = b.get("text") or ""
-              if barriers_idx is None and ("موانع" in t or "انگ" in t or "۶۲ مطالعه" in t):
+              if barriers_idx is None and ("موانع" in t or "انگ اجتماعی" in t or "۶۲ مطالعه" in t):
                   barriers_idx = i
               if protocol_idx is None and ("Trial Therapy" in t or "معارفه" in t or "۱۵ دقیقه" in t) and i < len(beats) - 1:
                   protocol_idx = i
