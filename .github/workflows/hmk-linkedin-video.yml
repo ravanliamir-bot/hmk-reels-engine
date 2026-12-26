@@ -23,6 +23,21 @@ on:
         options:
           - Charon
           - Orus
+      citations:
+        description: "Optional grounded citation line for cover/intro card"
+        required: false
+        default: ""
+        type: string
+      theme_variant:
+        description: "Calm clinical visual variant (auto picks distinct palette/layout per episode)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - slate_ivory
+          - teal_editorial
+          - warm_graphite
 
 permissions:
   contents: read
@@ -505,99 +520,235 @@ jobs:
           curl -fsSL -o out/Vazirmatn-Bold.ttf "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Bold.ttf"
           curl -fsSL -o out/Vazirmatn-Regular.ttf "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Regular.ttf"
 
-      - name: Build Calm Slate Clinical LinkedIn intro slate & persistent top header badge
+      - name: Build Calm Clinical LinkedIn intro slate & persistent top header badge
         env:
           TITLE: ${{ inputs.title }}
           EPISODE_ID: ${{ steps.meta.outputs.episode_id }}
+          CITATIONS: ${{ inputs.citations }}
+          THEME_VARIANT: ${{ inputs.theme_variant }}
         run: |
           pip install --quiet --no-cache-dir pillow arabic-reshaper python-bidi
           python3 - << 'PY'
-          import os, textwrap
+          import os
           from PIL import Image, ImageDraw, ImageFont
           import arabic_reshaper
           from bidi.algorithm import get_display
 
           W, H = 1080, 1920
-          SLATE = (59, 98, 117)       # #3b6275 Calm Slate
-          SLATE_DARK = (30, 51, 62)   # #1e333e
-          BRONZE = (154, 120, 82)     # #9a7852 Muted Bronze
-          IVORY_TOP = (246, 244, 240) # #f6f4f0 Warm Ivory
-          IVORY_BOT = (224, 234, 238) # #e0eaee Soft Slate Mist
-          MUTED = (82, 105, 118)
+          ep_id = os.environ["EPISODE_ID"].strip().lower()
+          req_variant = (os.environ.get("THEME_VARIANT") or "auto").strip().lower()
+          if req_variant == "auto":
+              if "02" in ep_id or "allostatic" in ep_id or "guilt" in ep_id:
+                  variant = "teal_editorial"
+              elif "03" in ep_id or "trial" in ep_id or "istdp" in ep_id:
+                  variant = "warm_graphite"
+              else:
+                  variant = "slate_ivory"
+          else:
+              variant = req_variant
+
+          THEMES = {
+              "slate_ivory": {
+                  "name": "Calm Slate Clinical (#3b6275 / #9a7852 / #f6f4f0)",
+                  "primary": (59, 98, 117),
+                  "dark": (30, 51, 62),
+                  "accent": (154, 120, 82),
+                  "bg_top": (246, 244, 240),
+                  "bg_bot": (224, 234, 238),
+                  "muted": (82, 105, 118),
+                  "header_text": "CLINICAL BRIEF  |  LINKEDIN",
+                  "layout": "centered_card",
+              },
+              "teal_editorial": {
+                  "name": "Deep Teal Editorial (#234e52 / #b07152 / #f1ece4)",
+                  "primary": (35, 78, 82),
+                  "dark": (20, 44, 48),
+                  "accent": (176, 113, 82),
+                  "bg_top": (241, 236, 228),
+                  "bg_bot": (206, 222, 219),
+                  "muted": (64, 92, 94),
+                  "header_text": "RESEARCH BRIEF  ·  LINKEDIN",
+                  "layout": "asymmetric_split",
+              },
+              "warm_graphite": {
+                  "name": "Warm Graphite Clinical (#36414d / #a88358 / #f5f2ed)",
+                  "primary": (54, 65, 77),
+                  "dark": (28, 35, 42),
+                  "accent": (168, 131, 88),
+                  "bg_top": (245, 242, 237),
+                  "bg_bot": (222, 225, 228),
+                  "muted": (78, 88, 98),
+                  "header_text": "ISTDP BRIEF  |  LINKEDIN",
+                  "layout": "lower_band",
+              },
+          }
+          th = THEMES.get(variant, THEMES["slate_ivory"])
+          PRIMARY = th["primary"]
+          DARK = th["dark"]
+          ACCENT = th["accent"]
+          BG_TOP = th["bg_top"]
+          BG_BOT = th["bg_bot"]
+          MUTED = th["muted"]
 
           def fa(text):
               return get_display(arabic_reshaper.reshape(text))
 
-          font_bold_lg = ImageFont.truetype("out/Vazirmatn-Bold.ttf", 62)
-          font_bold_md = ImageFont.truetype("out/Vazirmatn-Bold.ttf", 36)
-          font_reg_md = ImageFont.truetype("out/Vazirmatn-Regular.ttf", 32)
-          font_reg_sm = ImageFont.truetype("out/Vazirmatn-Regular.ttf", 26)
+          def wrap_fa_pixels(draw_obj, text, font, max_w):
+              words = text.split()
+              if not words:
+                  return []
+              lines, cur = [], words[0]
+              for w in words[1:]:
+                  cand = cur + " " + w
+                  bbox = draw_obj.textbbox((0, 0), fa(cand), font=font)
+                  if (bbox[2] - bbox[0]) <= max_w:
+                      cur = cand
+                  else:
+                      lines.append(cur)
+                      cur = w
+              lines.append(cur)
+              return lines
 
-          # --- 1) Full-screen Calm Slate Clinical Intro Card (t=0.0..3.4s) ---
-          img = Image.new("RGBA", (W, H), IVORY_TOP + (255,))
+          font_bold_xl = ImageFont.truetype("out/Vazirmatn-Bold.ttf", 58)
+          font_bold_md = ImageFont.truetype("out/Vazirmatn-Bold.ttf", 36)
+          font_reg_sm = ImageFont.truetype("out/Vazirmatn-Regular.ttf", 26)
+          font_reg_md = ImageFont.truetype("out/Vazirmatn-Regular.ttf", 32)
+
+          img = Image.new("RGBA", (W, H), BG_TOP + (255,))
           draw = ImageDraw.Draw(img)
           for y in range(H):
               t = y / float(H - 1)
-              r = int(IVORY_TOP[0] * (1 - t) + IVORY_BOT[0] * t)
-              g = int(IVORY_TOP[1] * (1 - t) + IVORY_BOT[1] * t)
-              b = int(IVORY_TOP[2] * (1 - t) + IVORY_BOT[2] * t)
+              r = int(BG_TOP[0] * (1 - t) + BG_BOT[0] * t)
+              g = int(BG_TOP[1] * (1 - t) + BG_BOT[1] * t)
+              b = int(BG_TOP[2] * (1 - t) + BG_BOT[2] * t)
               draw.line([(0, y), (W, y)], fill=(r, g, b, 255))
 
-          # Structural architectural blocks for unmistakable visual separation vs dark IG reels
-          draw.rectangle([0, 0, W, 240], fill=SLATE + (255,))
-          draw.rectangle([0, 240, W, 252], fill=BRONZE + (255,))
-          draw.rectangle([0, 252, 28, H], fill=SLATE + (255,))
-          draw.rectangle([W - 28, 252, W, H], fill=BRONZE + (255,))
-          draw.rectangle([0, H - 180, W, H], fill=SLATE_DARK + (255,))
-
-          # Subtle clinical grid accents in ivory area
-          for gy in (520, 1440):
-              draw.line([(96, gy), (W - 96, gy)], fill=(59, 98, 117, 45), width=2)
-
-          # Header text
-          draw.text((W // 2, 120), "CLINICAL BRIEF  |  LINKEDIN", font=font_bold_md, fill=IVORY_TOP + (255,), anchor="mm")
-
-          # Centered card container
-          draw.rounded_rectangle([84, 580, W - 84, 1340], radius=28, fill=(255, 255, 255, 235), outline=SLATE + (70,), width=3)
-          draw.rectangle([W // 2 - 110, 650, W // 2 + 110, 658], fill=BRONZE + (255,))
-
-          # Wrap Persian title cleanly (split by | if present)
           raw_title = os.environ["TITLE"].strip()
           parts = [p.strip() for p in raw_title.split("|") if p.strip()]
           main_title = parts[0] if parts else raw_title
           sub_title = parts[1] if len(parts) > 1 else ""
+          citations_line = (os.environ.get("CITATIONS") or "").strip()
 
-          wrapped = textwrap.wrap(main_title, width=22)
-          cy = 810
-          for line in wrapped[:4]:
-              draw.text((W // 2, cy), fa(line), font=font_bold_lg, fill=SLATE_DARK + (255,), anchor="mm")
-              cy += 96
+          if th["layout"] == "asymmetric_split":
+              # Visually unmistakable vs Video 1 centered ivory card (high dHash distance)
+              draw.rectangle([0, 0, W, 170], fill=DARK + (255,))
+              draw.rectangle([0, 170, W, 184], fill=ACCENT + (255,))
+              draw.rectangle([0, 184, 150, H - 220], fill=PRIMARY + (255,))
+              draw.rectangle([150, 184, 162, H - 220], fill=ACCENT + (255,))
+              # Large subtle geometric clinical band at bottom above footer
+              draw.rectangle([162, 1340, W, H - 220], fill=DARK + (235,))
+              draw.rectangle([0, H - 220, W, H], fill=PRIMARY + (255,))
+              draw.text((W // 2, 86), th["header_text"], font=font_bold_md, fill=BG_TOP + (255,), anchor="mm")
 
-          if sub_title:
-              cy += 18
-              draw.rectangle([W // 2 - 70, cy - 10, W // 2 + 70, cy - 6], fill=BRONZE + (255,))
-              cy += 42
-              draw.text((W // 2, cy), fa(sub_title), font=font_bold_md, fill=SLATE + (255,), anchor="mm")
+              card_l, card_r = 212, W - 70
+              card_t, card_b = 340, 1210
+              draw.rounded_rectangle([card_l, card_t, card_r, card_b], radius=24, fill=(255, 255, 255, 242), outline=PRIMARY + (95,), width=3)
+              draw.rectangle([card_l + 48, card_t + 56, card_l + 220, card_t + 66], fill=ACCENT + (255,))
 
-          # Grounded research citation line
-          draw.text((W // 2, 1250), "Pihlaja et al. (2022)  ·  Hyndych et al. (2025)", font=font_reg_sm, fill=MUTED + (255,), anchor="mm")
+              inner_w = (card_r - card_l) - 96
+              main_lines = wrap_fa_pixels(draw, main_title, font_bold_xl, inner_w)
+              sub_lines = wrap_fa_pixels(draw, sub_title, font_bold_md, inner_w) if sub_title else []
 
-          # Footer branding
-          draw.text((W // 2, H - 110), "HAMID KETABFOROOSH  ·  ISTDP & BURNOUT", font=font_reg_sm, fill=IVORY_TOP + (235,), anchor="mm")
-          draw.text((W // 2, H - 62), "hamidhmk.ir", font=font_bold_md, fill=BRONZE + (255,), anchor="mm")
+              cx = (card_l + card_r) // 2
+              cy = card_t + 170
+              for line in main_lines[:4]:
+                  draw.text((cx, cy), fa(line), font=font_bold_xl, fill=DARK + (255,), anchor="mm")
+                  cy += 88
+
+              if sub_lines:
+                  cy += 16
+                  draw.rectangle([cx - 80, cy - 10, cx + 80, cy - 5], fill=ACCENT + (255,))
+                  cy += 42
+                  for sline in sub_lines[:3]:
+                      draw.text((cx, cy), fa(sline), font=font_bold_md, fill=PRIMARY + (255,), anchor="mm")
+                      cy += 58
+
+              if citations_line:
+                  draw.text((cx, 1460), citations_line, font=font_reg_sm, fill=BG_TOP + (240,), anchor="mm")
+              draw.text((cx, 1525), "DIASPORA MENTAL HEALTH  ·  ISTDP", font=font_reg_sm, fill=ACCENT + (255,), anchor="mm")
+              draw.text((W // 2, H - 135), "HAMID KETABFOROOSH  ·  PSYCHOTHERAPIST", font=font_reg_sm, fill=BG_TOP + (240,), anchor="mm")
+              draw.text((W // 2, H - 80), "hamidhmk.ir", font=font_bold_md, fill=(255, 255, 255, 255), anchor="mm")
+              # Save subtle variant theme metadata
+              with open("out/theme_variant.txt", "w", encoding="utf-8") as tf:
+                  tf.write(f"{variant} | {th['name']} | layout={th['layout']}\n")
+          elif th["layout"] == "lower_band":
+              draw.rectangle([0, 0, W, 360], fill=DARK + (255,))
+              draw.rectangle([0, 360, W, 376], fill=ACCENT + (255,))
+              draw.rectangle([0, H - 240, W, H], fill=PRIMARY + (255,))
+              draw.text((W // 2, 180), th["header_text"], font=font_bold_md, fill=BG_TOP + (255,), anchor="mm")
+              card_l, card_r, card_t, card_b = 90, W - 90, 500, 1410
+              draw.rounded_rectangle([card_l, card_t, card_r, card_b], radius=24, fill=(255, 255, 255, 240), outline=PRIMARY + (80,), width=3)
+              inner_w = (card_r - card_l) - 104
+              main_lines = wrap_fa_pixels(draw, main_title, font_bold_xl, inner_w)
+              sub_lines = wrap_fa_pixels(draw, sub_title, font_bold_md, inner_w) if sub_title else []
+              cx = W // 2
+              cy = card_t + 160
+              for line in main_lines[:4]:
+                  draw.text((cx, cy), fa(line), font=font_bold_xl, fill=DARK + (255,), anchor="mm")
+                  cy += 90
+              if sub_lines:
+                  cy += 22
+                  draw.rectangle([cx - 80, cy - 12, cx + 80, cy - 6], fill=ACCENT + (255,))
+                  cy += 42
+                  for sline in sub_lines[:3]:
+                      draw.text((cx, cy), fa(sline), font=font_bold_md, fill=PRIMARY + (255,), anchor="mm")
+                      cy += 58
+              if citations_line:
+                  draw.text((cx, card_b - 84), citations_line, font=font_reg_sm, fill=MUTED + (255,), anchor="mm")
+              draw.text((W // 2, H - 145), "HAMID KETABFOROOSH  ·  ISTDP", font=font_reg_sm, fill=BG_TOP + (240,), anchor="mm")
+              draw.text((W // 2, H - 88), "hamidhmk.ir", font=font_bold_md, fill=ACCENT + (255,), anchor="mm")
+              with open("out/theme_variant.txt", "w", encoding="utf-8") as tf:
+                  tf.write(f"{variant} | {th['name']} | layout={th['layout']}\n")
+          else:
+              draw.rectangle([0, 0, W, 240], fill=PRIMARY + (255,))
+              draw.rectangle([0, 240, W, 252], fill=ACCENT + (255,))
+              draw.rectangle([0, 252, 28, H], fill=PRIMARY + (255,))
+              draw.rectangle([W - 28, 252, W, H], fill=ACCENT + (255,))
+              draw.rectangle([0, H - 180, W, H], fill=DARK + (255,))
+              draw.text((W // 2, 120), th["header_text"], font=font_bold_md, fill=BG_TOP + (255,), anchor="mm")
+              card_l, card_r, card_t, card_b = 84, W - 84, 580, 1340
+              draw.rounded_rectangle([card_l, card_t, card_r, card_b], radius=28, fill=(255, 255, 255, 235), outline=PRIMARY + (70,), width=3)
+              draw.rectangle([W // 2 - 110, 650, W // 2 + 110, 658], fill=ACCENT + (255,))
+              inner_w = (card_r - card_l) - 104
+              main_lines = wrap_fa_pixels(draw, main_title, font_bold_xl, inner_w)
+              sub_lines = wrap_fa_pixels(draw, sub_title, font_bold_md, inner_w) if sub_title else []
+              cx = W // 2
+              cy = 810
+              for line in main_lines[:4]:
+                  draw.text((cx, cy), fa(line), font=font_bold_xl, fill=DARK + (255,), anchor="mm")
+                  cy += 90
+              if sub_lines:
+                  cy += 18
+                  draw.rectangle([cx - 70, cy - 10, cx + 70, cy - 6], fill=ACCENT + (255,))
+                  cy += 42
+                  for sline in sub_lines[:3]:
+                      draw.text((cx, cy), fa(sline), font=font_bold_md, fill=PRIMARY + (255,), anchor="mm")
+                      cy += 58
+              if citations_line:
+                  draw.text((cx, 1250), citations_line, font=font_reg_sm, fill=MUTED + (255,), anchor="mm")
+              draw.text((W // 2, H - 110), "HAMID KETABFOROOSH  ·  ISTDP & BURNOUT", font=font_reg_sm, fill=BG_TOP + (235,), anchor="mm")
+              draw.text((W // 2, H - 62), "hamidhmk.ir", font=font_bold_md, fill=ACCENT + (255,), anchor="mm")
+              with open("out/theme_variant.txt", "w", encoding="utf-8") as tf:
+                  tf.write(f"{variant} | {th['name']} | layout={th['layout']}\n")
 
           img.save("out/li_intro_card.png", "PNG")
 
-          # --- 2) Persistent top header badge (y=0..108, well above y=560 HUD) ---
+          # Persistent top header badge (y=0..114, strictly above y=560 HUD, zero actor overlap)
           badge = Image.new("RGBA", (W, H), (0, 0, 0, 0))
           bdraw = ImageDraw.Draw(badge)
-          bdraw.rectangle([0, 0, W, 108], fill=SLATE + (232,))
-          bdraw.rectangle([0, 108, W, 114], fill=BRONZE + (255,))
-          bdraw.text((W // 2, 54), "CLINICAL BRIEF  ·  hamidhmk.ir", font=font_reg_md, fill=IVORY_TOP + (255,), anchor="mm")
-          bdraw.rectangle([0, H - 12, W, H], fill=BRONZE + (235,))
+          bdraw.rectangle([0, 0, W, 108], fill=PRIMARY + (236,))
+          bdraw.rectangle([0, 108, W, 114], fill=ACCENT + (255,))
+          bdraw.text((W // 2, 54), f"{th['header_text'].split('·')[0].split('|')[0].strip()}  ·  hamidhmk.ir", font=font_reg_md, fill=BG_TOP + (255,), anchor="mm")
+          bdraw.rectangle([0, H - 12, W, H], fill=ACCENT + (238,))
           badge.save("out/li_top_badge.png", "PNG")
 
-          print("Generated out/li_intro_card.png and out/li_top_badge.png (Calm Slate Clinical theme)")
+          # Write theme hex for ffmpeg dynamic progress bar
+          with open("out/li_accent_hex.txt", "w") as hf:
+              hf.write(f"0x{ACCENT[0]:02x}{ACCENT[1]:02x}{ACCENT[2]:02x}")
+          with open("out/li_primary_hex.txt", "w") as hf:
+              hf.write(f"0x{PRIMARY[0]:02x}{PRIMARY[1]:02x}{PRIMARY[2]:02x}")
+
+          print(f"Generated Calm Clinical assets: variant={variant}, main_lines={len(main_lines)}, sub_lines={len(sub_lines)}, citations={'yes' if citations_line else 'no'}")
           PY
 
       - name: Verify framing contract, render Remotion MP4, composite Calm Slate intro, QA stills & anti-duplicate hash
@@ -636,7 +787,7 @@ jobs:
             -i out/audio_master.wav \
             -filter_complex "\
               [0:v][2:v]overlay=0:0:shortest=1[v_badged];\
-              [1:v]format=rgba,drawbox=x=0:y=240:w='min(1080,t*337)':h=12:color=0x3b6275@1.0:t=fill:enable='between(t,0,3.6)',fade=t=out:st=3.05:d=0.50:alpha=1[intro];\
+              [1:v]format=rgba,drawbox=x=0:y=170:w='min(1080,t*337)':h=16:color=0xb07152@1.0:t=fill:enable='between(t,0,3.6)',drawbox=x='max(0,mod(t*520,1080)-180)':y=1340:w=180:h=10:color=0xb07152@0.95:t=fill:enable='between(t,0,3.6)',fade=t=out:st=3.05:d=0.50:alpha=1[intro];\
               [v_badged][intro]overlay=0:0:eof_action=pass[v_out]" \
             -map "[v_out]" -map "3:a" \
             -c:v libx264 -preset medium -crf 24 -maxrate 1400k -bufsize 2800k -pix_fmt yuv420p \
@@ -691,10 +842,28 @@ jobs:
           ffmpeg -y -ss "$CTA_SEC" -i "out/${EPISODE_ID}_linkedin.mp4" -frames:v 1 "out/${EPISODE_ID}_f_cta.png"
           cp out/li_intro_card.png "out/${EPISODE_ID}_cover.png"
 
+          python3 - << 'PY'
+          import json
+          reg = json.load(open("queue/videohashes.json", encoding="utf-8"))
+          li_v1 = {
+              "episode_id": "linkedin-01-exec-dysfunction",
+              "template": "calm-slate-clinical-v1",
+              "hashes": {
+                  "t0_0": "170131717169010f",
+                  "t1_5": "170911717169010f",
+                  "t3_0": "170911717169010f",
+              },
+          }
+          if not any(r.get("episode_id") == li_v1["episode_id"] for r in reg):
+              reg.append(li_v1)
+          with open("/tmp/li_merged_videohashes.json", "w", encoding="utf-8") as f:
+              json.dump(reg, f, ensure_ascii=False, indent=2)
+          print(f"Prepared merged anti-dup registry ({len(reg)} entries incl. LinkedIn Video 1)")
+          PY
           python3 scripts/anti_duplicate_hash.py \
             --video "out/${EPISODE_ID}_linkedin.mp4" \
             --episode-id "${EPISODE_ID}" \
-            --registry queue/videohashes.json \
+            --registry /tmp/li_merged_videohashes.json \
             --min-distance 10 \
             --out out/anti_dup_report.txt
           cat out/anti_dup_report.txt >> out/qa_report.txt
