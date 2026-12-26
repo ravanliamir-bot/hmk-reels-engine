@@ -917,13 +917,13 @@ jobs:
           segs = json.load(open("out/li_narrative_segments.json", encoding="utf-8"))
           accent = open("out/li_accent_hex.txt").read().strip()
           inputs = []
-          fc = ["[0:v][2:v]overlay=0:0:shortest=1[v_cur0]"]
+          fc = ["[0:v][2:v]overlay=0:0:eof_action=repeat[v_cur0]"]
           last = "v_cur0"
           for i, s in enumerate(segs):
               in_idx = 4 + i
-              inputs.append(f"-loop 1 -framerate 30 -i {s['file']}")
+              inputs.append(f"-i {s['file']}")
               nxt = f"v_cur{i+1}"
-              fc.append(f"[{last}][{in_idx}:v]overlay=0:0:shortest=1:enable='between(t,{s['start']},{s['end']})'[{nxt}]")
+              fc.append(f"[{last}][{in_idx}:v]overlay=0:0:eof_action=repeat:enable='between(t,{s['start']},{s['end']})'[{nxt}]")
               last = nxt
           fc.append(f"[1:v]format=rgba,drawbox=x=0:y=170:w='min(1080,t*337)':h=16:color={accent}@1.0:t=fill:enable='between(t,0,3.6)',drawbox=x='max(0,mod(t*520,1080)-180)':y=1340:w=180:h=10:color={accent}@0.95:t=fill:enable='between(t,0,3.6)',fade=t=out:st=3.05:d=0.50:alpha=1[intro]")
           fc.append(f"[{last}][intro]overlay=0:0:eof_action=pass[v_out]")
@@ -942,7 +942,7 @@ jobs:
           ffmpeg -y \
             -i "out/${EPISODE_ID}_raw.mp4" \
             -loop 1 -framerate 30 -t 3.7 -i "out/li_intro_card.png" \
-            -loop 1 -framerate 30 -i "out/li_top_badge.png" \
+            -i "out/li_top_badge.png" \
             -i out/audio_master.wav \
             $EXTRA_INPUTS \
             -filter_complex "$FC_STR" \
