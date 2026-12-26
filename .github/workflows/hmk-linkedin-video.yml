@@ -520,19 +520,24 @@ jobs:
           curl -fsSL -o out/Vazirmatn-Bold.ttf "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Bold.ttf"
           curl -fsSL -o out/Vazirmatn-Regular.ttf "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Regular.ttf"
 
-      - name: Build Calm Clinical LinkedIn intro slate & persistent top header badge
+      - name: Build Calm Clinical LinkedIn intro slate & persistent top header badge (Chromium RTL HarfBuzz)
         env:
           TITLE: ${{ inputs.title }}
           EPISODE_ID: ${{ steps.meta.outputs.episode_id }}
           CITATIONS: ${{ inputs.citations }}
           THEME_VARIANT: ${{ inputs.theme_variant }}
         run: |
-          pip install --quiet --no-cache-dir pillow arabic-reshaper python-bidi
+          CHROME_BIN=$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)
+          if [ -z "$CHROME_BIN" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq chromium || sudo apt-get install -y -qq chromium-browser
+            CHROME_BIN=$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)
+          fi
+          test -n "$CHROME_BIN" || { echo "::error::Chromium/Chrome binary not found for RTL Persian shaping"; exit 1; }
+          echo "$CHROME_BIN" > out/chrome_bin.txt
+          echo "Using Chromium for RTL Persian shaping: $CHROME_BIN"
+
           python3 - << 'PY'
-          import os
-          from PIL import Image, ImageDraw, ImageFont
-          import arabic_reshaper
-          from bidi.algorithm import get_display
+          import html, os, subprocess
 
           W, H = 1080, 1920
           ep_id = os.environ["EPISODE_ID"].strip().lower()
@@ -550,205 +555,243 @@ jobs:
           THEMES = {
               "slate_ivory": {
                   "name": "Calm Slate Clinical (#3b6275 / #9a7852 / #f6f4f0)",
-                  "primary": (59, 98, 117),
-                  "dark": (30, 51, 62),
-                  "accent": (154, 120, 82),
-                  "bg_top": (246, 244, 240),
-                  "bg_bot": (224, 234, 238),
-                  "muted": (82, 105, 118),
+                  "primary": "#3b6275",
+                  "dark": "#1e333e",
+                  "accent": "#9a7852",
+                  "bg_top": "#f6f4f0",
+                  "bg_bot": "#e0eaee",
+                  "muted": "#526976",
                   "header_text": "CLINICAL BRIEF  |  LINKEDIN",
                   "layout": "centered_card",
               },
               "teal_editorial": {
                   "name": "Deep Teal Editorial (#234e52 / #b07152 / #f1ece4)",
-                  "primary": (35, 78, 82),
-                  "dark": (20, 44, 48),
-                  "accent": (176, 113, 82),
-                  "bg_top": (241, 236, 228),
-                  "bg_bot": (206, 222, 219),
-                  "muted": (64, 92, 94),
+                  "primary": "#234e52",
+                  "dark": "#142c30",
+                  "accent": "#b07152",
+                  "bg_top": "#f1ece4",
+                  "bg_bot": "#cededb",
+                  "muted": "#405c5e",
                   "header_text": "RESEARCH BRIEF  ·  LINKEDIN",
                   "layout": "asymmetric_split",
               },
               "warm_graphite": {
                   "name": "Warm Graphite Clinical (#36414d / #a88358 / #f5f2ed)",
-                  "primary": (54, 65, 77),
-                  "dark": (28, 35, 42),
-                  "accent": (168, 131, 88),
-                  "bg_top": (245, 242, 237),
-                  "bg_bot": (222, 225, 228),
-                  "muted": (78, 88, 98),
+                  "primary": "#36414d",
+                  "dark": "#1c232a",
+                  "accent": "#a88358",
+                  "bg_top": "#f5f2ed",
+                  "bg_bot": "#dee1e4",
+                  "muted": "#4e5862",
                   "header_text": "ISTDP BRIEF  |  LINKEDIN",
                   "layout": "lower_band",
               },
           }
           th = THEMES.get(variant, THEMES["slate_ivory"])
-          PRIMARY = th["primary"]
-          DARK = th["dark"]
-          ACCENT = th["accent"]
-          BG_TOP = th["bg_top"]
-          BG_BOT = th["bg_bot"]
-          MUTED = th["muted"]
+          chrome_bin = open("out/chrome_bin.txt", encoding="utf-8").read().strip()
+          cwd = os.path.abspath(".")
 
-          def fa(text):
-              return get_display(arabic_reshaper.reshape(text))
+          FONT_CSS = f"""
+          @font-face {{
+            font-family: 'Vazirmatn';
+            src: url('file://{cwd}/public/fonts/Vazirmatn-Regular.woff2') format('woff2');
+            font-weight: 400;
+            font-style: normal;
+          }}
+          @font-face {{
+            font-family: 'Vazirmatn';
+            src: url('file://{cwd}/public/fonts/Vazirmatn-Bold.woff2') format('woff2');
+            font-weight: 700;
+            font-style: normal;
+          }}
+          @font-face {{
+            font-family: 'Vazirmatn';
+            src: url('file://{cwd}/public/fonts/Vazirmatn-ExtraBold.woff2') format('woff2');
+            font-weight: 800;
+            font-style: normal;
+          }}
+          * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+          html, body {{
+            width: {W}px; height: {H}px; overflow: hidden;
+            font-family: 'Vazirmatn', sans-serif;
+            -webkit-font-smoothing: antialiased;
+          }}
+          """
 
-          def wrap_fa_pixels(draw_obj, text, font, max_w):
-              words = text.split()
-              if not words:
-                  return []
-              lines, cur = [], words[0]
-              for w in words[1:]:
-                  cand = cur + " " + w
-                  bbox = draw_obj.textbbox((0, 0), fa(cand), font=font)
-                  if (bbox[2] - bbox[0]) <= max_w:
-                      cur = cand
-                  else:
-                      lines.append(cur)
-                      cur = w
-              lines.append(cur)
-              return lines
-
-          font_bold_xl = ImageFont.truetype("out/Vazirmatn-Bold.ttf", 58)
-          font_bold_md = ImageFont.truetype("out/Vazirmatn-Bold.ttf", 36)
-          font_reg_sm = ImageFont.truetype("out/Vazirmatn-Regular.ttf", 26)
-          font_reg_md = ImageFont.truetype("out/Vazirmatn-Regular.ttf", 32)
-
-          img = Image.new("RGBA", (W, H), BG_TOP + (255,))
-          draw = ImageDraw.Draw(img)
-          for y in range(H):
-              t = y / float(H - 1)
-              r = int(BG_TOP[0] * (1 - t) + BG_BOT[0] * t)
-              g = int(BG_TOP[1] * (1 - t) + BG_BOT[1] * t)
-              b = int(BG_TOP[2] * (1 - t) + BG_BOT[2] * t)
-              draw.line([(0, y), (W, y)], fill=(r, g, b, 255))
+          def render_html_to_png(html_content, html_path, out_png):
+              with open(html_path, "w", encoding="utf-8") as hf:
+                  hf.write(html_content)
+              abs_html = os.path.abspath(html_path)
+              abs_png = os.path.abspath(out_png)
+              cmd = [
+                  chrome_bin,
+                  "--headless=new",
+                  "--no-sandbox",
+                  "--disable-gpu",
+                  "--disable-dev-shm-usage",
+                  "--hide-scrollbars",
+                  "--force-device-scale-factor=1",
+                  f"--window-size={W},{H}",
+                  "--default-background-color=00000000",
+                  "--run-all-compositor-stages-before-draw",
+                  "--virtual-time-budget=2000",
+                  f"--screenshot={abs_png}",
+                  f"file://{abs_html}",
+              ]
+              subprocess.run(cmd, check=True)
+              assert os.path.exists(abs_png) and os.path.getsize(abs_png) > 1000, f"Failed rendering {abs_png}"
 
           raw_title = os.environ["TITLE"].strip()
           parts = [p.strip() for p in raw_title.split("|") if p.strip()]
-          main_title = parts[0] if parts else raw_title
-          sub_title = parts[1] if len(parts) > 1 else ""
-          citations_line = (os.environ.get("CITATIONS") or "").strip()
+          main_title = html.escape(parts[0] if parts else raw_title)
+          sub_title = html.escape(parts[1] if len(parts) > 1 else "")
+          citations_line = html.escape((os.environ.get("CITATIONS") or "").strip())
+          hdr_txt = html.escape(th["header_text"])
+          hdr_short = html.escape(th["header_text"].split("·")[0].split("|")[0].strip())
+
+          sub_html = f'<div class="accent-bar"></div><p class="subtitle">{sub_title}</p>' if sub_title else ""
+          cit_html = f'<p class="citations">{citations_line}</p>' if citations_line else ""
 
           if th["layout"] == "asymmetric_split":
-              # Visually unmistakable vs Video 1 centered ivory card (high dHash distance)
-              draw.rectangle([0, 0, W, 170], fill=DARK + (255,))
-              draw.rectangle([0, 170, W, 184], fill=ACCENT + (255,))
-              draw.rectangle([0, 184, 150, H - 220], fill=PRIMARY + (255,))
-              draw.rectangle([150, 184, 162, H - 220], fill=ACCENT + (255,))
-              # Large subtle geometric clinical band at bottom above footer
-              draw.rectangle([162, 1340, W, H - 220], fill=DARK + (235,))
-              draw.rectangle([0, H - 220, W, H], fill=PRIMARY + (255,))
-              draw.text((W // 2, 86), th["header_text"], font=font_bold_md, fill=BG_TOP + (255,), anchor="mm")
-
-              card_l, card_r = 212, W - 70
-              card_t, card_b = 340, 1210
-              draw.rounded_rectangle([card_l, card_t, card_r, card_b], radius=24, fill=(255, 255, 255, 242), outline=PRIMARY + (95,), width=3)
-              draw.rectangle([card_l + 48, card_t + 56, card_l + 220, card_t + 66], fill=ACCENT + (255,))
-
-              inner_w = (card_r - card_l) - 96
-              main_lines = wrap_fa_pixels(draw, main_title, font_bold_xl, inner_w)
-              sub_lines = wrap_fa_pixels(draw, sub_title, font_bold_md, inner_w) if sub_title else []
-
-              cx = (card_l + card_r) // 2
-              cy = card_t + 170
-              for line in main_lines[:4]:
-                  draw.text((cx, cy), fa(line), font=font_bold_xl, fill=DARK + (255,), anchor="mm")
-                  cy += 88
-
-              if sub_lines:
-                  cy += 16
-                  draw.rectangle([cx - 80, cy - 10, cx + 80, cy - 5], fill=ACCENT + (255,))
-                  cy += 42
-                  for sline in sub_lines[:3]:
-                      draw.text((cx, cy), fa(sline), font=font_bold_md, fill=PRIMARY + (255,), anchor="mm")
-                      cy += 58
-
-              if citations_line:
-                  draw.text((cx, 1460), citations_line, font=font_reg_sm, fill=BG_TOP + (240,), anchor="mm")
-              draw.text((cx, 1525), "DIASPORA MENTAL HEALTH  ·  ISTDP", font=font_reg_sm, fill=ACCENT + (255,), anchor="mm")
-              draw.text((W // 2, H - 135), "HAMID KETABFOROOSH  ·  PSYCHOTHERAPIST", font=font_reg_sm, fill=BG_TOP + (240,), anchor="mm")
-              draw.text((W // 2, H - 80), "hamidhmk.ir", font=font_bold_md, fill=(255, 255, 255, 255), anchor="mm")
-              # Save subtle variant theme metadata
-              with open("out/theme_variant.txt", "w", encoding="utf-8") as tf:
-                  tf.write(f"{variant} | {th['name']} | layout={th['layout']}\n")
+              body_html = f"""
+              <div class="bg-full">
+                <div class="top-band">{hdr_txt}</div>
+                <div class="top-accent"></div>
+                <div class="left-rail"></div>
+                <div class="left-rail-accent"></div>
+                <div class="card">
+                  <div class="card-tag"></div>
+                  <h1 class="title">{main_title}</h1>
+                  {sub_html}
+                </div>
+                <div class="dark-band">
+                  {cit_html}
+                  <div class="kicker">DIASPORA MENTAL HEALTH · ISTDP</div>
+                </div>
+                <div class="footer">
+                  <div class="author">HAMID KETABFOROOSH · PSYCHOTHERAPIST</div>
+                  <div class="domain">hamidhmk.ir</div>
+                </div>
+              </div>
+              """
+              layout_css = f"""
+              .bg-full {{ width:{W}px; height:{H}px; position:relative; background:linear-gradient(180deg, {th['bg_top']} 0%, {th['bg_bot']} 100%); }}
+              .top-band {{ position:absolute; top:0; left:0; right:0; height:170px; background:{th['dark']}; color:{th['bg_top']}; display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:700; letter-spacing:2px; direction:ltr; }}
+              .top-accent {{ position:absolute; top:170px; left:0; right:0; height:14px; background:{th['accent']}; }}
+              .left-rail {{ position:absolute; top:184px; bottom:220px; left:0; width:150px; background:{th['primary']}; }}
+              .left-rail-accent {{ position:absolute; top:184px; bottom:220px; left:150px; width:12px; background:{th['accent']}; }}
+              .card {{ position:absolute; left:212px; right:70px; top:340px; height:870px; background:rgba(255,255,255,0.95); border:3px solid {th['primary']}5f; border-radius:24px; padding:72px 52px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; direction:rtl; }}
+              .card-tag {{ position:absolute; top:56px; right:48px; width:172px; height:10px; background:{th['accent']}; border-radius:4px; }}
+              .title {{ font-size:62px; font-weight:800; line-height:1.48; color:{th['dark']}; word-spacing:1px; }}
+              .accent-bar {{ width:160px; height:6px; background:{th['accent']}; margin:36px 0 30px; border-radius:3px; }}
+              .subtitle {{ font-size:38px; font-weight:700; line-height:1.55; color:{th['primary']}; }}
+              .dark-band {{ position:absolute; left:162px; right:0; top:1340px; bottom:220px; background:{th['dark']}eb; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px; padding:0 48px; text-align:center; }}
+              .citations {{ font-size:26px; color:{th['bg_top']}; opacity:0.94; direction:ltr; }}
+              .kicker {{ font-size:26px; color:{th['accent']}; font-weight:700; letter-spacing:1.5px; direction:ltr; }}
+              .footer {{ position:absolute; left:0; right:0; bottom:0; height:220px; background:{th['primary']}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; direction:ltr; }}
+              .author {{ font-size:26px; color:{th['bg_top']}; opacity:0.94; letter-spacing:1.2px; }}
+              .domain {{ font-size:38px; font-weight:700; color:#ffffff; }}
+              """
           elif th["layout"] == "lower_band":
-              draw.rectangle([0, 0, W, 360], fill=DARK + (255,))
-              draw.rectangle([0, 360, W, 376], fill=ACCENT + (255,))
-              draw.rectangle([0, H - 240, W, H], fill=PRIMARY + (255,))
-              draw.text((W // 2, 180), th["header_text"], font=font_bold_md, fill=BG_TOP + (255,), anchor="mm")
-              card_l, card_r, card_t, card_b = 90, W - 90, 500, 1410
-              draw.rounded_rectangle([card_l, card_t, card_r, card_b], radius=24, fill=(255, 255, 255, 240), outline=PRIMARY + (80,), width=3)
-              inner_w = (card_r - card_l) - 104
-              main_lines = wrap_fa_pixels(draw, main_title, font_bold_xl, inner_w)
-              sub_lines = wrap_fa_pixels(draw, sub_title, font_bold_md, inner_w) if sub_title else []
-              cx = W // 2
-              cy = card_t + 160
-              for line in main_lines[:4]:
-                  draw.text((cx, cy), fa(line), font=font_bold_xl, fill=DARK + (255,), anchor="mm")
-                  cy += 90
-              if sub_lines:
-                  cy += 22
-                  draw.rectangle([cx - 80, cy - 12, cx + 80, cy - 6], fill=ACCENT + (255,))
-                  cy += 42
-                  for sline in sub_lines[:3]:
-                      draw.text((cx, cy), fa(sline), font=font_bold_md, fill=PRIMARY + (255,), anchor="mm")
-                      cy += 58
-              if citations_line:
-                  draw.text((cx, card_b - 84), citations_line, font=font_reg_sm, fill=MUTED + (255,), anchor="mm")
-              draw.text((W // 2, H - 145), "HAMID KETABFOROOSH  ·  ISTDP", font=font_reg_sm, fill=BG_TOP + (240,), anchor="mm")
-              draw.text((W // 2, H - 88), "hamidhmk.ir", font=font_bold_md, fill=ACCENT + (255,), anchor="mm")
-              with open("out/theme_variant.txt", "w", encoding="utf-8") as tf:
-                  tf.write(f"{variant} | {th['name']} | layout={th['layout']}\n")
+              body_html = f"""
+              <div class="bg-full">
+                <div class="top-band">{hdr_txt}</div>
+                <div class="top-accent"></div>
+                <div class="card">
+                  <div class="card-inner">
+                    <h1 class="title">{main_title}</h1>
+                    {sub_html}
+                  </div>
+                  {cit_html}
+                </div>
+                <div class="footer">
+                  <div class="author">HAMID KETABFOROOSH · ISTDP</div>
+                  <div class="domain">hamidhmk.ir</div>
+                </div>
+              </div>
+              """
+              layout_css = f"""
+              .bg-full {{ width:{W}px; height:{H}px; position:relative; background:linear-gradient(180deg, {th['bg_top']} 0%, {th['bg_bot']} 100%); }}
+              .top-band {{ position:absolute; top:0; left:0; right:0; height:360px; background:{th['dark']}; color:{th['bg_top']}; display:flex; align-items:center; justify-content:center; font-size:36px; font-weight:700; letter-spacing:2px; direction:ltr; }}
+              .top-accent {{ position:absolute; top:360px; left:0; right:0; height:16px; background:{th['accent']}; }}
+              .card {{ position:absolute; left:90px; right:90px; top:500px; height:910px; background:rgba(255,255,255,0.95); border:3px solid {th['primary']}50; border-radius:24px; padding:64px 56px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; text-align:center; direction:rtl; }}
+              .card-inner {{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; }}
+              .title {{ font-size:62px; font-weight:800; line-height:1.48; color:{th['dark']}; }}
+              .accent-bar {{ width:160px; height:6px; background:{th['accent']}; margin:36px 0 30px; border-radius:3px; }}
+              .subtitle {{ font-size:38px; font-weight:700; line-height:1.55; color:{th['primary']}; }}
+              .citations {{ font-size:26px; color:{th['muted']}; direction:ltr; }}
+              .footer {{ position:absolute; left:0; right:0; bottom:0; height:240px; background:{th['primary']}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; direction:ltr; }}
+              .author {{ font-size:26px; color:{th['bg_top']}; opacity:0.94; letter-spacing:1.2px; }}
+              .domain {{ font-size:38px; font-weight:700; color:{th['accent']}; }}
+              """
           else:
-              draw.rectangle([0, 0, W, 240], fill=PRIMARY + (255,))
-              draw.rectangle([0, 240, W, 252], fill=ACCENT + (255,))
-              draw.rectangle([0, 252, 28, H], fill=PRIMARY + (255,))
-              draw.rectangle([W - 28, 252, W, H], fill=ACCENT + (255,))
-              draw.rectangle([0, H - 180, W, H], fill=DARK + (255,))
-              draw.text((W // 2, 120), th["header_text"], font=font_bold_md, fill=BG_TOP + (255,), anchor="mm")
-              card_l, card_r, card_t, card_b = 84, W - 84, 580, 1340
-              draw.rounded_rectangle([card_l, card_t, card_r, card_b], radius=28, fill=(255, 255, 255, 235), outline=PRIMARY + (70,), width=3)
-              draw.rectangle([W // 2 - 110, 650, W // 2 + 110, 658], fill=ACCENT + (255,))
-              inner_w = (card_r - card_l) - 104
-              main_lines = wrap_fa_pixels(draw, main_title, font_bold_xl, inner_w)
-              sub_lines = wrap_fa_pixels(draw, sub_title, font_bold_md, inner_w) if sub_title else []
-              cx = W // 2
-              cy = 810
-              for line in main_lines[:4]:
-                  draw.text((cx, cy), fa(line), font=font_bold_xl, fill=DARK + (255,), anchor="mm")
-                  cy += 90
-              if sub_lines:
-                  cy += 18
-                  draw.rectangle([cx - 70, cy - 10, cx + 70, cy - 6], fill=ACCENT + (255,))
-                  cy += 42
-                  for sline in sub_lines[:3]:
-                      draw.text((cx, cy), fa(sline), font=font_bold_md, fill=PRIMARY + (255,), anchor="mm")
-                      cy += 58
-              if citations_line:
-                  draw.text((cx, 1250), citations_line, font=font_reg_sm, fill=MUTED + (255,), anchor="mm")
-              draw.text((W // 2, H - 110), "HAMID KETABFOROOSH  ·  ISTDP & BURNOUT", font=font_reg_sm, fill=BG_TOP + (235,), anchor="mm")
-              draw.text((W // 2, H - 62), "hamidhmk.ir", font=font_bold_md, fill=ACCENT + (255,), anchor="mm")
-              with open("out/theme_variant.txt", "w", encoding="utf-8") as tf:
-                  tf.write(f"{variant} | {th['name']} | layout={th['layout']}\n")
+              body_html = f"""
+              <div class="bg-full">
+                <div class="top-band">{hdr_txt}</div>
+                <div class="top-accent"></div>
+                <div class="rail-left"></div>
+                <div class="rail-right"></div>
+                <div class="card">
+                  <div class="card-top-bar"></div>
+                  <div class="card-inner">
+                    <h1 class="title">{main_title}</h1>
+                    {sub_html}
+                  </div>
+                  {cit_html}
+                </div>
+                <div class="footer">
+                  <div class="author">HAMID KETABFOROOSH · ISTDP &amp; BURNOUT</div>
+                  <div class="domain">hamidhmk.ir</div>
+                </div>
+              </div>
+              """
+              layout_css = f"""
+              .bg-full {{ width:{W}px; height:{H}px; position:relative; background:linear-gradient(180deg, {th['bg_top']} 0%, {th['bg_bot']} 100%); }}
+              .top-band {{ position:absolute; top:0; left:0; right:0; height:240px; background:{th['primary']}; color:{th['bg_top']}; display:flex; align-items:center; justify-content:center; font-size:36px; font-weight:700; letter-spacing:2px; direction:ltr; }}
+              .top-accent {{ position:absolute; top:240px; left:0; right:0; height:12px; background:{th['accent']}; }}
+              .rail-left {{ position:absolute; top:252px; bottom:0; left:0; width:28px; background:{th['primary']}; }}
+              .rail-right {{ position:absolute; top:252px; bottom:0; right:0; width:28px; background:{th['accent']}; }}
+              .card {{ position:absolute; left:84px; right:84px; top:560px; height:800px; background:rgba(255,255,255,0.94); border:3px solid {th['primary']}46; border-radius:28px; padding:64px 54px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; text-align:center; direction:rtl; }}
+              .card-top-bar {{ width:220px; height:8px; background:{th['accent']}; border-radius:4px; }}
+              .card-inner {{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; }}
+              .title {{ font-size:60px; font-weight:800; line-height:1.48; color:{th['dark']}; }}
+              .accent-bar {{ width:140px; height:6px; background:{th['accent']}; margin:32px 0 26px; border-radius:3px; }}
+              .subtitle {{ font-size:36px; font-weight:700; line-height:1.55; color:{th['primary']}; }}
+              .citations {{ font-size:26px; color:{th['muted']}; direction:ltr; }}
+              .footer {{ position:absolute; left:0; right:0; bottom:0; height:180px; background:{th['dark']}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; direction:ltr; }}
+              .author {{ font-size:26px; color:{th['bg_top']}; opacity:0.92; letter-spacing:1.2px; }}
+              .domain {{ font-size:36px; font-weight:700; color:{th['accent']}; }}
+              """
 
-          img.save("out/li_intro_card.png", "PNG")
+          intro_html = f"""<!doctype html>
+          <html lang="fa" dir="rtl">
+          <head><meta charset="utf-8"><style>{FONT_CSS}{layout_css}</style></head>
+          <body>{body_html}</body>
+          </html>"""
+          render_html_to_png(intro_html, "out/li_intro_card.html", "out/li_intro_card.png")
 
-          # Persistent top header badge (y=0..114, strictly above y=560 HUD, zero actor overlap)
-          badge = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-          bdraw = ImageDraw.Draw(badge)
-          bdraw.rectangle([0, 0, W, 108], fill=PRIMARY + (236,))
-          bdraw.rectangle([0, 108, W, 114], fill=ACCENT + (255,))
-          bdraw.text((W // 2, 54), f"{th['header_text'].split('·')[0].split('|')[0].strip()}  ·  hamidhmk.ir", font=font_reg_md, fill=BG_TOP + (255,), anchor="mm")
-          bdraw.rectangle([0, H - 12, W, H], fill=ACCENT + (238,))
-          badge.save("out/li_top_badge.png", "PNG")
+          # Persistent top header badge (y=0..114, transparent canvas, strictly above y=560 HUD)
+          badge_html = f"""<!doctype html>
+          <html lang="fa" dir="rtl">
+          <head><meta charset="utf-8"><style>
+          {FONT_CSS}
+          html, body {{ background: transparent !important; }}
+          .top {{ position:absolute; top:0; left:0; right:0; height:108px; background:{th['primary']}ec; color:{th['bg_top']}; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:700; letter-spacing:1px; direction:ltr; }}
+          .line {{ position:absolute; top:108px; left:0; right:0; height:6px; background:{th['accent']}; }}
+          .bot {{ position:absolute; bottom:0; left:0; right:0; height:12px; background:{th['accent']}ee; }}
+          </style></head>
+          <body><div class="top">{hdr_short} · hamidhmk.ir</div><div class="line"></div><div class="bot"></div></body>
+          </html>"""
+          render_html_to_png(badge_html, "out/li_top_badge.html", "out/li_top_badge.png")
 
-          # Write theme hex for ffmpeg dynamic progress bar
+          with open("out/theme_variant.txt", "w", encoding="utf-8") as tf:
+              tf.write(f"{variant} | {th['name']} | layout={th['layout']} | renderer=chromium_rtl_harfbuzz\n")
           with open("out/li_accent_hex.txt", "w") as hf:
-              hf.write(f"0x{ACCENT[0]:02x}{ACCENT[1]:02x}{ACCENT[2]:02x}")
+              hf.write("0x" + th["accent"].lstrip("#"))
           with open("out/li_primary_hex.txt", "w") as hf:
-              hf.write(f"0x{PRIMARY[0]:02x}{PRIMARY[1]:02x}{PRIMARY[2]:02x}")
+              hf.write("0x" + th["primary"].lstrip("#"))
 
-          print(f"Generated Calm Clinical assets: variant={variant}, main_lines={len(main_lines)}, sub_lines={len(sub_lines)}, citations={'yes' if citations_line else 'no'}")
+          print(f"Generated Chromium RTL HarfBuzz assets (ZERO Pillow): variant={variant}, citations={'yes' if citations_line else 'no'}")
           PY
 
       - name: Verify framing contract, render Remotion MP4, composite Calm Slate intro, QA stills & anti-duplicate hash
@@ -785,29 +828,17 @@ jobs:
           #   1) Single Focus (Dim-Non-Active): active item opacity=1.0, inactive items=0.35
           #   2) Meaningful Clear (clean_cut_empty): wipe y=210..560 for 20 frames (0.67s @ 30fps) before insight beat
           python3 - << 'PY_NARR'
-          import json, os
-          from PIL import Image, ImageDraw, ImageFont
-          import arabic_reshaper
-          from bidi.algorithm import get_display
+          import html, json, os, subprocess
 
           W, H = 1080, 1920
-          accent_hex = open("out/li_accent_hex.txt").read().strip().replace("0x", "")
-          primary_hex = open("out/li_primary_hex.txt").read().strip().replace("0x", "")
-          ACCENT = tuple(int(accent_hex[i:i+2], 16) for i in (0, 2, 4))
-          PRIMARY = tuple(int(primary_hex[i:i+2], 16) for i in (0, 2, 4))
-          DARK = (28, 35, 42)
-          BG_LIGHT = (245, 242, 237)
-
-          def fa(text):
-              return get_display(arabic_reshaper.reshape(text))
-
-          font_b = ImageFont.truetype("out/Vazirmatn-Bold.ttf", 28)
-          font_r = ImageFont.truetype("out/Vazirmatn-Regular.ttf", 23)
+          accent_hex = "#" + open("out/li_accent_hex.txt").read().strip().replace("0x", "")
+          primary_hex = "#" + open("out/li_primary_hex.txt").read().strip().replace("0x", "")
+          chrome_bin = open("out/chrome_bin.txt", encoding="utf-8").read().strip()
+          cwd = os.path.abspath(".")
 
           props = json.load(open("out/render_props.json", encoding="utf-8"))
           beats = props.get("alignedData", {}).get("beatTimings") or []
 
-          # Determine multi-item beats and insight/punchline beat
           barriers_idx = None
           protocol_idx = None
           insight_idx = None
@@ -823,50 +854,100 @@ jobs:
               insight_idx = 3
 
           def render_pills(filename, header_label, items, active_i):
-              # Strictly inside y=210..560 (HUD safe zone, above actor head)
-              im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-              dr = ImageDraw.Draw(im)
-              # Soft backdrop panel y=216..428
-              dr.rounded_rectangle([54, 216, W - 54, 428], radius=22, fill=DARK + (196,), outline=ACCENT + (185,), width=2)
-              dr.text((W // 2, 248), fa(header_label), font=font_r, fill=BG_LIGHT + (235,), anchor="mm")
-
-              n = len(items)
-              gap = 14
-              total_w = (W - 140)
-              pill_w = (total_w - gap * (n - 1)) // n
-              # RTL ordering: first spoken item on the right
+              pills_html = []
               for idx, label in enumerate(items):
                   is_active = (idx == active_i)
-                  alpha = 255 if is_active else 90  # 1.0 vs 0.35 (Single Focus / Dim-Non-Active)
-                  rtl_pos = (n - 1) - idx
-                  x0 = 70 + rtl_pos * (pill_w + gap)
-                  x1 = x0 + pill_w
-                  y0, y1 = 278, 396
-                  fill_c = ACCENT + (235,) if is_active else PRIMARY + (alpha,)
-                  out_c = BG_LIGHT + (235,) if is_active else BG_LIGHT + (70,)
-                  txt_c = (255, 255, 255, alpha)
-                  dr.rounded_rectangle([x0, y0, x1, y1], radius=16, fill=fill_c, outline=out_c, width=3 if is_active else 1)
-                  # Wrap short pill label cleanly
-                  words = label.split()
-                  if len(words) >= 2 and dr.textbbox((0, 0), fa(label), font=font_b)[2] > pill_w - 22:
-                      mid = len(words) // 2
-                      l1, l2 = " ".join(words[:mid]), " ".join(words[mid:])
-                      dr.text(((x0 + x1) // 2, (y0 + y1) // 2 - 17), fa(l1), font=font_b, fill=txt_c, anchor="mm")
-                      dr.text(((x0 + x1) // 2, (y0 + y1) // 2 + 19), fa(l2), font=font_b, fill=txt_c, anchor="mm")
-                  else:
-                      dr.text(((x0 + x1) // 2, (y0 + y1) // 2), fa(label), font=font_b, fill=txt_c, anchor="mm")
-              im.save(filename, "PNG")
+                  cls = "pill active" if is_active else "pill inactive"
+                  pills_html.append(f'<div class="{cls}">{html.escape(label)}</div>')
+              page = f"""<!doctype html>
+              <html lang="fa" dir="rtl">
+              <head><meta charset="utf-8"><style>
+              @font-face {{
+                font-family: 'Vazirmatn';
+                src: url('file://{cwd}/public/fonts/Vazirmatn-Regular.woff2') format('woff2');
+                font-weight: 400;
+              }}
+              @font-face {{
+                font-family: 'Vazirmatn';
+                src: url('file://{cwd}/public/fonts/Vazirmatn-Bold.woff2') format('woff2');
+                font-weight: 700;
+              }}
+              * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+              html, body {{
+                width: {W}px; height: {H}px; overflow: hidden;
+                background: transparent !important;
+                font-family: 'Vazirmatn', sans-serif;
+              }}
+              .panel {{
+                position: absolute; left: 54px; right: 54px; top: 216px; height: 212px;
+                background: rgba(28, 35, 42, 0.77);
+                border: 2px solid {accent_hex}b9;
+                border-radius: 22px;
+                padding: 16px 18px 20px;
+                display: flex; flex-direction: column; justify-content: space-between;
+                direction: rtl;
+              }}
+              .hdr {{
+                text-align: center; font-size: 24px; color: rgba(245, 242, 237, 0.94); font-weight: 400;
+              }}
+              .row {{
+                display: flex; flex-direction: row; gap: 14px; align-items: stretch; justify-content: center;
+                height: 118px;
+              }}
+              .pill {{
+                flex: 1; border-radius: 16px;
+                display: flex; align-items: center; justify-content: center; text-align: center;
+                padding: 8px 10px; font-size: 27px; font-weight: 700; line-height: 1.32;
+                color: #ffffff;
+              }}
+              .pill.active {{
+                background: {accent_hex}eb;
+                border: 3px solid rgba(245, 242, 237, 0.94);
+                opacity: 1.0;
+              }}
+              .pill.inactive {{
+                background: {primary_hex}59;
+                border: 1px solid rgba(245, 242, 237, 0.28);
+                opacity: 0.35;
+              }}
+              </style></head>
+              <body>
+                <div class="panel">
+                  <div class="hdr">{html.escape(header_label)}</div>
+                  <div class="row">{"".join(pills_html)}</div>
+                </div>
+              </body></html>"""
+              html_path = filename.replace(".png", ".html")
+              with open(html_path, "w", encoding="utf-8") as hf:
+                  hf.write(page)
+              cmd = [
+                  chrome_bin,
+                  "--headless=new",
+                  "--no-sandbox",
+                  "--disable-gpu",
+                  "--disable-dev-shm-usage",
+                  "--hide-scrollbars",
+                  "--force-device-scale-factor=1",
+                  f"--window-size={W},{H}",
+                  "--default-background-color=00000000",
+                  "--run-all-compositor-stages-before-draw",
+                  "--virtual-time-budget=1500",
+                  f"--screenshot={os.path.abspath(filename)}",
+                  f"file://{os.path.abspath(html_path)}",
+              ]
+              subprocess.run(cmd, check=True)
 
-          segments = []  # list of dict: {file, start, end, rule}
+          segments = []
           audit_lines = [
               "NARRATIVE_FIRST_RULES_ACTIVE=TRUE",
+              "renderer=chromium_rtl_harfbuzz_zero_pillow",
               "hud_zone_y=210..560",
               "actor_contract=left=140,top=233,scale=0.78",
               "dim_non_active_opacity_active=1.00",
               "dim_non_active_opacity_inactive=0.35",
           ]
 
-          clean_cut_frames = 20  # 15..25 frames @ 30fps
+          clean_cut_frames = 20
           clean_cut_sec = clean_cut_frames / 30.0
           cut_start = None
           cut_end = None
@@ -883,10 +964,8 @@ jobs:
                   return
               b0 = float(beats[b_idx]["startSec"])
               b1 = float(beats[b_idx]["endSec"])
-              # Clamp so we never bleed into the clean_cut_empty window before insight_idx
               if cut_start is not None and b0 < cut_start < b1 + 0.05:
                   b1 = cut_start
-              # Also never start before intro finishes (3.55s)
               b0 = max(b0, 3.60)
               if b1 - b0 < 0.8:
                   return

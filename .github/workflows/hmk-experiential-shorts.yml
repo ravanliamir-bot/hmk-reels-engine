@@ -1,198 +1,23 @@
-name: HMK Experiential Shorts Render
+name: HMK Experiential Shorts Render [RETIRED]
 
 on:
   workflow_dispatch:
     inputs:
-      episode_id:
-        description: "Episode ID (e.g. istdp-exp-01-onoff-pause)"
-        required: true
-        type: string
-      title:
-        description: "Short title"
-        required: true
-        type: string
-      script_text:
-        description: "Plain Persian script text (no diacritics)"
-        required: true
-        type: string
-      voice_name:
-        description: "Google Gemini TTS voice (Charon or Orus only)"
+      reason:
+        description: "RETIRED - do not use. Use hmk-auto-keyword-to-trial.yml or hmk-linkedin-video.yml instead."
         required: false
-        default: "Charon"
-        type: choice
-        options:
-          - Charon
-          - Orus
+        default: "retired"
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  render_experiential_short:
-    name: "Render Experiential Short (Google TTS Only)"
+  retired_guard:
+    name: "RETIRED WORKFLOW (Disabled)"
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - name: Checkout main
-        uses: actions/checkout@v4
-        with:
-          ref: main
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Validate GEMINI_API_KEY and voice_name
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          VOICE_NAME: ${{ inputs.voice_name }}
+      - name: Block execution
         run: |
-          test -n "$GEMINI_API_KEY" || { echo "::error::Missing GEMINI_API_KEY secret"; exit 1; }
-          if [ "$VOICE_NAME" != "Charon" ] && [ "$VOICE_NAME" != "Orus" ]; then
-            echo "::error::Invalid voice_name '$VOICE_NAME'. Only Charon or Orus are allowed."
-            exit 1
-          fi
-          echo "Validated voice_name=$VOICE_NAME"
-
-      - name: Install system deps (ffmpeg + Chromium libs)
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
-          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
-
-      - name: Generate Google Gemini TTS audio (Charon/Orus only, no fallbacks)
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          VOICE_NAME: ${{ inputs.voice_name }}
-          SCRIPT_TEXT: ${{ inputs.script_text }}
-        run: |
-          mkdir -p out
-          python3 - << 'PY'
-          import base64, json, os, re, time, urllib.error, urllib.request
-
-          api_key = os.environ["GEMINI_API_KEY"]
-          voice = os.environ.get("VOICE_NAME", "Charon").strip()
-          if voice not in ("Charon", "Orus"):
-              raise RuntimeError(f"Only Google TTS voices Charon/Orus are allowed; got {voice}")
-
-          raw_text = os.environ["SCRIPT_TEXT"].strip()
-          text = re.sub(r"[\u064B-\u0652]", "", raw_text)
-          if not text:
-              raise RuntimeError("script_text is empty")
-
-          url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
-          segments = [s.strip() for s in text.split("|||") if s.strip()] or [text]
-          full_text = "\n\n".join(segments)
-          pcm_sr = 24000
-
-          payload = {
-              "contents": [{"parts": [{"text": full_text}]}],
-              "generationConfig": {
-                  "responseModalities": ["AUDIO"],
-                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
-              },
-          }
-          data_bytes = json.dumps(payload).encode("utf-8")
-          resp = None
-          for attempt in range(4):
-              try:
-                  req = urllib.request.Request(
-                      url,
-                      data=data_bytes,
-                      headers={"Content-Type": "application/json"},
-                      method="POST",
-                  )
-                  resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
-                  break
-              except urllib.error.HTTPError as e:
-                  err_body = ""
-                  try:
-                      err_body = e.read().decode("utf-8", errors="ignore")[:300]
-                  except Exception:
-                      pass
-                  print(f"TTS attempt {attempt+1} HTTP {e.code}: {err_body}")
-                  if e.code in (429, 500, 503) and attempt < 3:
-                      time.sleep(15 * (attempt + 1))
-                  else:
-                      raise
-              except Exception as e:
-                  print(f"TTS attempt {attempt+1} error: {e}")
-                  if attempt < 3:
-                      time.sleep(10 * (attempt + 1))
-                  else:
-                      raise
-
-          b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
-          combined_pcm = base64.b64decode(b64)
-          total_dur = len(combined_pcm) / (pcm_sr * 2)
-
-          with open("out/voice_raw.pcm", "wb") as f:
-              f.write(combined_pcm)
-
-          print(f"Saved out/voice_raw.pcm ({total_dur:.2f}s) with Google TTS voice: {voice}")
-          PY
-
-      - name: Master Google TTS audio (tempo=1.10, -14 LUFS, trim silence)
-        run: |
-          ffmpeg -y -f s16le -ar 24000 -ac 1 -i out/voice_raw.pcm \
-            -af "atempo=1.10,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,apad=pad_dur=0.06,loudnorm=I=-14:TP=-1.0:LRA=11" \
-            -ar 48000 -ac 2 \
-            out/audio_master.wav
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/audio_master.wav > out/audio_duration.txt
-          echo "Mastered audio duration: $(cat out/audio_duration.txt)s"
-
-      - name: Align word/beat timestamps with faster-whisper
-        env:
-          SCRIPT_TEXT: ${{ inputs.script_text }}
-        run: |
-          pip install --quiet --no-cache-dir faster-whisper
-          python3 scripts/align_audio.py \
-            --audio out/audio_master.wav \
-            --output out/render_props.json \
-            --model small \
-            --fps 30
-
-      - name: Install dependencies & TypeScript check
-        run: |
-          npm install --no-audit --no-fund --legacy-peer-deps
-          npx tsc -p tsconfig.json --noEmit
-
-      - name: Fetch official Vazirmatn Persian fonts
-        run: |
-          mkdir -p public/fonts
-          curl -fsSL -o public/fonts/Vazirmatn-Regular.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Regular.woff2"
-          curl -fsSL -o public/fonts/Vazirmatn-Bold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Bold.woff2"
-          curl -fsSL -o public/fonts/Vazirmatn-ExtraBold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-ExtraBold.woff2"
-
-      - name: Render Remotion composition & mux mastered audio
-        env:
-          COMP_ID: HmkV2-SaviorComplex
-          EPISODE_ID: ${{ inputs.episode_id }}
-          TITLE: ${{ inputs.title }}
-        run: |
-          npx remotion render src/index.ts "$COMP_ID" "out/${EPISODE_ID}_raw.mp4" \
-            --props=out/render_props.json \
-            --muted --concurrency=4 --codec=h264
-
-          ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav \
-            -c:v libx264 -preset fast -crf 22 -pix_fmt yuv420p \
-            -c:a aac -b:a 160k -ar 48000 \
-            -movflags +faststart \
-            "out/${EPISODE_ID}_short.mp4"
-
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name -of default=noprint_wrappers=1 "out/${EPISODE_ID}_short.mp4" > out/qa_report.txt
-          ffmpeg -nostats -i "out/${EPISODE_ID}_short.mp4" -filter_complex ebur128=peak=true -f null - 2>&1 | tail -n 15 >> out/qa_report.txt
-          echo "Title: $TITLE" >> out/qa_report.txt
-          cat out/qa_report.txt
-
-      - name: Upload rendered MP4 & QA metadata artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: hmk-exp-${{ inputs.episode_id }}
-          path: |
-            out/${{ inputs.episode_id }}_short.mp4
-            out/qa_report.txt
-            out/audio_duration.txt
-            out/render_props.json
-          retention-days: 14
+          echo "::error::hmk-experiential-shorts.yml is RETIRED because it rendered HmkV2-SaviorComplex without dynamic title/script/cover props, causing duplicate Trial Reels with hardcoded 'از سکوت می‌ترسی یا از فکرش؟' text. Use hmk-auto-keyword-to-trial.yml (IG/YT) or hmk-linkedin-video.yml (LinkedIn) instead."
+          exit 1

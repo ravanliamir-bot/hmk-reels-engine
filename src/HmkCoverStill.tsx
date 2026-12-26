@@ -227,9 +227,9 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
         <div
           style={{
             position: "absolute",
-            right: -115,
-            top: 820,
-            transform: `scale(0.92) translateY(${interpolate(pop, [0, 1], [36, 0])}px)`,
+            right: 40,
+            top: 900,
+            transform: `scale(0.76) translateY(${interpolate(pop, [0, 1], [36, 0])}px)`,
             transformOrigin: "top right",
             filter: `drop-shadow(0 0 32px rgba(${heartRgb}, 0.36))`,
           }}
@@ -457,9 +457,9 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
         <div
           style={{
             position: "absolute",
-            left: -135,
-            top: 880,
-            transform: `scale(0.86) translateY(${interpolate(pop, [0, 1], [40, 0])}px)`,
+            left: 140,
+            top: 900,
+            transform: `scale(0.78) translateY(${interpolate(pop, [0, 1], [40, 0])}px)`,
             transformOrigin: "top left",
             opacity: 0.92,
             filter: `drop-shadow(0 0 28px rgba(${heartRgb}, 0.34))`,
@@ -722,7 +722,7 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
   ];
 
   const glowX = charOnLeft ? "26%" : "74%";
-  const charLeft = charOnLeft ? -95 : 425;
+  const charLeft = charOnLeft ? 10 : 400;
   const textSideStyle: React.CSSProperties = charOnLeft
     ? { right: 78, left: 320, textAlign: "right", alignItems: "flex-end" }
     : { left: 78, right: 320, textAlign: "right", alignItems: "flex-end" };
@@ -747,8 +747,8 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
         style={{
           position: "absolute",
           left: charLeft,
-          top: 430,
-          transform: "scale(1.18)",
+          top: 560,
+          transform: "scale(0.82)",
           transformOrigin: "top left",
           filter: `drop-shadow(0 0 36px rgba(${heartRgb}, 0.28))`,
         }}
