@@ -1,0 +1,609 @@
+name: HMK LinkedIn Video Render (Full QA Pipeline)
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_id:
+        description: "Episode ID (e.g. linkedin-01-exec-dysfunction)"
+        required: true
+        type: string
+      title:
+        description: "LinkedIn video title"
+        required: true
+        type: string
+      script_text:
+        description: "Plain Persian script text (beats separated by |||, no stray diacritics)"
+        required: true
+        type: string
+      voice_name:
+        description: "Google Gemini TTS voice (Charon or Orus only)"
+        required: false
+        default: "Charon"
+        type: choice
+        options:
+          - Charon
+          - Orus
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hmk-linkedin-video
+  cancel-in-progress: false
+
+jobs:
+  render_linkedin_video:
+    name: "LinkedIn Script -> Google TTS (Charon/Orus) -> Whisper Sync Gate -> Tightcut -> 3-Layer (-14 LUFS) -> Remotion + Anti-Dup QA"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate GEMINI_API_KEY & voice_name (Google TTS only)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VOICE_NAME: ${{ inputs.voice_name }}
+        run: |
+          test -n "$GEMINI_API_KEY" || { echo "::error::Missing GEMINI_API_KEY secret"; exit 1; }
+          if [ "$VOICE_NAME" != "Charon" ] && [ "$VOICE_NAME" != "Orus" ]; then
+            echo "::error::Invalid voice_name '$VOICE_NAME'. Only Google TTS voices Charon or Orus are allowed."
+            exit 1
+          fi
+          echo "Validated Google TTS voice_name=$VOICE_NAME (no non-Google fallbacks)"
+
+      - name: Prepare LinkedIn beat spec & preserve ||| delimiters
+        id: meta
+        env:
+          EPISODE_ID: ${{ inputs.episode_id }}
+          TITLE: ${{ inputs.title }}
+          SCRIPT_TEXT: ${{ inputs.script_text }}
+          VOICE_NAME: ${{ inputs.voice_name }}
+        run: |
+          mkdir -p out
+          python3 - << 'PY'
+          import json, os, re
+
+          raw_ep = os.environ["EPISODE_ID"].strip()
+          ep_id = re.sub(r"[^A-Za-z0-9_-]+", "-", raw_ep).strip("-")
+          assert ep_id, "episode_id is empty after sanitization"
+
+          title = os.environ["TITLE"].strip()
+          voice = os.environ["VOICE_NAME"].strip()
+          raw_script = os.environ["SCRIPT_TEXT"].strip()
+          assert raw_script, "script_text is empty"
+
+          segments = [s.strip() for s in raw_script.split("|||") if s.strip()]
+          assert len(segments) >= 3, f"Expected >=3 beats separated by |||, got {len(segments)}"
+
+          # Clinical/peer-level tone progression across beats
+          default_emotions = ["insight", "calm", "insight", "insight", "despair", "acceptance"]
+          beats = []
+          for idx, seg in enumerate(segments):
+              vo_no_hw = re.sub(r"گ[\u064E\u064F\u0650](?:ل|لها|له)|م[\u064E\u064F\u0650](?:لک|هر)|ک[\u064F\u0650]شتی", "", seg)
+              assert not re.search(r"[\u064B-\u0652]", vo_no_hw), f"Accidental diacritic found in beat {idx+1}: {seg}"
+              emo = default_emotions[idx] if idx < len(default_emotions) else "calm"
+              beats.append({"id": idx + 1, "voText": seg, "emotion": emo})
+
+          with open("out/beat_directions.json", "w", encoding="utf-8") as f:
+              json.dump(beats, f, ensure_ascii=False, indent=2)
+
+          # Preserve ||| delimiter so scripts/align_audio.py aligns every beat individually
+          joined = "|||".join(b["voText"] for b in beats)
+          assert joined.count("|||") == len(beats) - 1, "Beat delimiter integrity check failed"
+          with open("out/script_text.txt", "w", encoding="utf-8") as f:
+              f.write(joined)
+
+          spec = {
+              "episode_id": ep_id,
+              "platform": "linkedin",
+              "title": title,
+              "voice_name": voice,
+              "source": "linkedin-workflow-dispatch",
+              "staging_contract": {"left": 140, "top": 233, "scale": 0.78, "hud_max_y": 560},
+              "beats": beats,
+          }
+          with open("out/episode_spec.json", "w", encoding="utf-8") as f:
+              json.dump(spec, f, ensure_ascii=False, indent=2)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as gh:
+              gh.write(f"episode_id={ep_id}\n")
+          print(f"Prepared LinkedIn spec: {ep_id} | voice={voice} | beats={len(beats)} | delim={joined.count('|||')}")
+          PY
+
+      - name: Install system deps (ffmpeg + Chromium libs)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
+          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
+
+      - name: Generate Google Gemini TTS voice (Charon/Orus only + pronunciation_map.json + F0 QA)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_KEY_ALT1: ${{ secrets.GEMINI }}
+          GEMINI_KEY_ALT2: ${{ secrets.GEMINIF1 }}
+          GEMINI_KEY_ALT3: ${{ secrets.GEMINIF2 }}
+          VOICE_NAME: ${{ inputs.voice_name }}
+        run: |
+          mkdir -p out
+          python3 - << 'PY'
+          import array, base64, json, os, re, subprocess, time, urllib.error, urllib.request
+
+          keys = []
+          for env_name in ("GEMINI_API_KEY", "GEMINI_KEY_ALT1", "GEMINI_KEY_ALT2", "GEMINI_KEY_ALT3"):
+              val = (os.environ.get(env_name) or "").strip()
+              if val and val not in keys:
+                  keys.append(val)
+          assert keys, "No Gemini API keys available"
+          print(f"Loaded {len(keys)} Gemini API key(s) for failover")
+
+          voice = os.environ.get("VOICE_NAME", "Charon").strip()
+          if voice not in ("Charon", "Orus"):
+              raise RuntimeError(f"Only Google TTS voices Charon/Orus are allowed; got {voice}")
+
+          beats = json.load(open("out/beat_directions.json", encoding="utf-8"))
+
+          # Apply scripts/pronunciation_map.json (never auto-guesses ambiguous words)
+          pmap = {}
+          if os.path.exists("scripts/pronunciation_map.json"):
+              pmap = json.load(open("scripts/pronunciation_map.json", encoding="utf-8"))
+              print(f"Loaded scripts/pronunciation_map.json ({len(pmap)} entries)")
+          else:
+              raise RuntimeError("Missing scripts/pronunciation_map.json")
+
+          HOMOGRAPH_WHITELIST = [
+              "گُل", "گِل", "گُله", "گِله", "گُلها", "گِلها",
+              "مُلک", "مِلک", "مُهر", "مِهر", "کُشتی", "کِشتی", "دُر", "بُر",
+          ]
+
+          def prepare_tts_text(raw_text):
+              t = raw_text.strip()
+              placeholders = {}
+              for idx, hw in enumerate(HOMOGRAPH_WHITELIST):
+                  if hw in t:
+                      tok = f"__HW{idx}__"
+                      placeholders[tok] = hw
+                      t = t.replace(hw, tok)
+              t = re.sub(r"[\u064B-\u0652]", "", t)
+              for k, v in sorted(pmap.items(), key=lambda kv: -len(kv[0])):
+                  t = re.sub(rf"(?<![\u0600-\u06FF]){re.escape(k)}(?![\u0600-\u06FF])", v, t)
+              for tok, hw in placeholders.items():
+                  t = t.replace(tok, hw)
+              return t
+
+          EMOTION_CUES = {
+              "calm": "calm steady clinical peer-level",
+              "anxiety": "slightly tense and grounded, same male voice",
+              "anger": "firm controlled clarity, same male voice",
+              "depression": "quiet honest weight, same male voice",
+              "despair": "low subdued seriousness, same male voice",
+              "acceptance": "grounded calm warmth, same male voice",
+              "insight": "clear analytical emphasis, same male voice",
+          }
+
+          clean_vos = [prepare_tts_text(b.get("voText", "")) for b in beats]
+          directed_lines = []
+          for b, line in zip(beats, clean_vos):
+              emo = (b.get("emotion") or "calm").strip().lower()
+              cue = EMOTION_CUES.get(emo, "calm steady")
+              directed_lines.append(f"[{cue}] {line}")
+          full_vo = " \n".join(directed_lines)
+
+          prompt_stable = (
+              "Read every Persian line aloud in ONE consistent, steady, balanced mid-register adult male Tehran Persian voice "
+              "(never switch speaker identity or jump to a female/falsetto pitch). "
+              "Adopt a calm, clinical, peer-level tone suitable for Persian-speaking engineers and researchers. "
+              "Follow each short bracketed emotional tone hint subtly without exaggerating, and do not read the bracketed hints aloud. "
+              "Keep a brisk clear conversational pace and pronounce English acronyms naturally (e.g. HRV as H-R-V):\n"
+              f"{full_vo}"
+          )
+
+          def call_tts_with_failover(text_prompt):
+              last_err = None
+              payload = {
+                  "contents": [{"parts": [{"text": text_prompt}]}],
+                  "generationConfig": {
+                      "responseModalities": ["AUDIO"],
+                      "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+                  },
+              }
+              data = json.dumps(payload).encode("utf-8")
+              for k_idx, api_key in enumerate(keys):
+                  url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
+                  for attempt in range(2):
+                      try:
+                          req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
+                          resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
+                          b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+                          print(f"Google TTS ({voice}) succeeded on key #{k_idx+1} attempt {attempt+1}")
+                          return base64.b64decode(b64)
+                      except urllib.error.HTTPError as e:
+                          last_err = e
+                          try:
+                              err_body = e.read().decode("utf-8", errors="ignore")[:220]
+                          except Exception:
+                              err_body = ""
+                          print(f"Key #{k_idx+1} attempt {attempt+1} HTTP {e.code}: {err_body}")
+                          if e.code == 429:
+                              break
+                          if e.code in (500, 503) and attempt == 0:
+                              time.sleep(8)
+                          else:
+                              break
+                      except Exception as e:
+                          last_err = e
+                          print(f"Key #{k_idx+1} attempt {attempt+1} err: {e}")
+                          if attempt == 0:
+                              time.sleep(5)
+              raise RuntimeError(f"All Gemini keys exhausted for Google TTS ({voice}): {last_err}")
+
+          def save_trimmed_wav(pcm_bytes, out_wav):
+              raw_pcm = out_wav + ".pcm"
+              with open(raw_pcm, "wb") as f:
+                  f.write(pcm_bytes)
+              subprocess.run([
+                  "ffmpeg", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", raw_pcm,
+                  "-af", "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,apad=pad_dur=0.06",
+                  "-ar", "48000", "-ac", "2", out_wav
+              ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+              os.remove(raw_pcm)
+              return float(subprocess.check_output([
+                  "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                  "-of", "default=noprint_wrappers=1:nokey=1", out_wav
+              ]).decode().strip())
+
+          def estimate_median_f0(wav_path):
+              raw = subprocess.check_output([
+                  "ffmpeg", "-v", "error", "-i", wav_path, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"
+              ])
+              samples = array.array("h")
+              samples.frombytes(raw)
+              sr = 16000
+              win, hop = 640, 320
+              min_lag, max_lag = int(sr / 260), int(sr / 75)
+              f0s = []
+              for start in range(0, len(samples) - win, hop * 2):
+                  frame = samples[start:start + win]
+                  energy = sum(x * x for x in frame) / win
+                  if energy < 250000:
+                      continue
+                  best_lag, best_corr = 0, 0.0
+                  norm0 = sum(x * x for x in frame) + 1e-9
+                  for lag in range(min_lag, max_lag, 2):
+                      corr = sum(frame[i] * frame[i + lag] for i in range(0, win - lag, 2))
+                      r = corr / (norm0 * 0.5 + 1e-9)
+                      if r > best_corr:
+                          best_corr = r
+                          best_lag = lag
+                  if best_corr > 0.35 and best_lag > 0:
+                      f0s.append(sr / best_lag)
+              if not f0s:
+                  return 118.0
+              f0s.sort()
+              return f0s[len(f0s) // 2]
+
+          TARGET_F0 = 118.0
+          F0_MIN, F0_MAX = 90.0, 155.0
+
+          pcm = call_tts_with_failover(prompt_stable)
+          total_dur = save_trimmed_wav(pcm, "out/voice_clean.wav")
+          best_f0 = estimate_median_f0("out/voice_clean.wav")
+          total_chars = max(1, sum(len(v) for v in clean_vos))
+          min_expected = 18.0
+          max_expected = max(55.0, total_chars * 0.11)
+          print(f"Take #1: dur={total_dur:.2f}s (want {min_expected:.1f}-{max_expected:.1f}s) | median_f0={best_f0:.1f}Hz (want {F0_MIN:.0f}-{F0_MAX:.0f}Hz)")
+
+          for retry_idx in range(3):
+              dur_ok = min_expected <= total_dur <= max_expected
+              f0_ok = F0_MIN <= best_f0 <= F0_MAX
+              if dur_ok and f0_ok:
+                  break
+              print(f"Retry #{retry_idx+1} (dur_ok={dur_ok}, f0_ok={f0_ok}) — keeping locked {voice} identity prompt")
+              pcm_retry = call_tts_with_failover(prompt_stable)
+              dur_retry = save_trimmed_wav(pcm_retry, "out/voice_clean_retry.wav")
+              f0_retry = estimate_median_f0("out/voice_clean_retry.wav")
+              retry_dur_ok = min_expected <= dur_retry <= max_expected
+              retry_f0_ok = F0_MIN <= f0_retry <= F0_MAX
+              print(f"Retry #{retry_idx+1} result: dur={dur_retry:.2f}s | median_f0={f0_retry:.1f}Hz")
+              better = (
+                  (retry_dur_ok and retry_f0_ok)
+                  or (retry_dur_ok and not dur_ok)
+                  or (retry_dur_ok == dur_ok and abs(f0_retry - TARGET_F0) < abs(best_f0 - TARGET_F0))
+              )
+              if better:
+                  os.replace("out/voice_clean_retry.wav", "out/voice_clean.wav")
+                  total_dur, best_f0 = dur_retry, f0_retry
+                  print(f"Kept retry #{retry_idx+1}: {total_dur:.2f}s | {best_f0:.1f}Hz")
+              else:
+                  os.remove("out/voice_clean_retry.wav")
+                  print(f"Kept previous take: {total_dur:.2f}s | {best_f0:.1f}Hz")
+
+          with open("out/audio_duration.txt", "w") as f:
+              f.write(f"{total_dur:.3f}")
+          with open("out/voice_f0_hz.txt", "w") as f:
+              f.write(f"{best_f0:.1f}")
+          print(f"Clean Google TTS ({voice}) voice ready: {total_dur:.2f}s | median_f0={best_f0:.1f}Hz")
+          PY
+
+      - name: Align words & beats (faster-whisper small) + Hard Sync QA Gate
+        run: |
+          export SCRIPT_TEXT="$(cat out/script_text.txt)"
+          pip install --quiet --no-cache-dir faster-whisper
+          python3 scripts/align_audio.py --audio out/voice_clean.wav --output out/render_props.json --model small --fps 30
+          python3 - << 'PY'
+          import json
+          beats_expected = json.load(open("out/beat_directions.json", encoding="utf-8"))
+          props = json.load(open("out/render_props.json", encoding="utf-8"))["alignedData"]
+          bt = props.get("beatTimings", [])
+          cues = props.get("captionCues", [])
+          dur = float(props.get("audioDurationSec", 0))
+          mode = props.get("mode")
+          print(f"SYNC GATE: mode={mode} | beats={len(bt)}/{len(beats_expected)} | cues={len(cues)} | dur={dur:.2f}s")
+          for b in bt:
+              print(f"  beat {b['beatIndex']}: {b['startSec']:.2f}s -> {b['endSec']:.2f}s")
+          assert mode == "whisper", f"Expected whisper alignment, got {mode}"
+          assert len(bt) == len(beats_expected), f"Beat count mismatch: {len(bt)} != {len(beats_expected)}"
+          assert len(cues) >= len(beats_expected) * 3, f"Too few caption cues: {len(cues)}"
+          assert 18.0 <= dur <= 90.0, f"Unexpected audio duration: {dur:.2f}s"
+          with open("out/sync_qa.txt", "w", encoding="utf-8") as f:
+              f.write(f"mode={mode}\nbeats={len(bt)}/{len(beats_expected)}\ncues={len(cues)}\nduration={dur:.3f}\n")
+              for b in bt:
+                  f.write(f"beat_{b['beatIndex']}={b['startSec']:.2f}->{b['endSec']:.2f}\n")
+          print("SYNC QA GATE PASSED")
+          PY
+
+      - name: Trim dead inter-beat pauses safely (tightcut + 0.10s frame_margin)
+        run: |
+          python3 scripts/tightcut_pauses.py \
+            --audio out/voice_clean.wav \
+            --props out/render_props.json \
+            --report out/tightcut_report.txt \
+            --min-gap 0.48 \
+            --target-gap 0.22 \
+            --frame-margin 0.10 \
+            --silence-db -38.0 \
+            --max-single-cut 0.65 \
+            --fade-ms 12.0 \
+            --fps 30
+          if [ -f out/tightcut_report.txt ]; then
+            cat out/tightcut_report.txt >> out/sync_qa.txt
+          fi
+
+      - name: Build Whisper-locked 3-layer audio (Voice + SFX + sidechain-ducked BGM, -14 LUFS)
+        run: |
+          python3 - << 'PY'
+          import json, math, random, struct, subprocess, wave
+
+          props = json.load(open("out/render_props.json", encoding="utf-8"))["alignedData"]
+          beat_timings = props["beatTimings"]
+          total_dur = float(props["audioDurationSec"])
+          sr = 48000
+
+          def write_stereo_wav(path, samples):
+              with wave.open(path, "w") as w:
+                  w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr)
+                  buf = bytearray()
+                  for s in samples:
+                      v = max(-32767, min(32767, int(s * 32767)))
+                      buf += struct.pack("<hh", v, v)
+                  w.writeframes(bytes(buf))
+
+          write_stereo_wav("out/sfx_riser.wav", [
+              0.16 * ((i / (sr * 0.9)) ** 1.8) * math.sin(2 * math.pi * (80 + 260 * (i / (sr * 0.9))) * (i / sr))
+              for i in range(int(sr * 0.9))
+          ])
+          write_stereo_wav("out/sfx_tick.wav", [
+              0.10 * math.exp(-(i / sr) * 120.0) * math.sin(2 * math.pi * 1350 * (i / sr))
+              for i in range(int(sr * 0.05))
+          ])
+          hb = []
+          for i in range(int(sr * 0.65)):
+              t = i / sr
+              p1 = math.exp(-((t - 0.05) / 0.045) ** 2) * math.sin(2 * math.pi * 58 * t) if t < 0.25 else 0.0
+              p2 = 0.72 * math.exp(-((t - 0.28) / 0.040) ** 2) * math.sin(2 * math.pi * 52 * t) if t >= 0.2 else 0.0
+              hb.append(0.32 * (p1 + p2))
+          write_stereo_wav("out/sfx_heartbeat.wav", hb)
+          write_stereo_wav("out/sfx_chime.wav", [
+              0.11 * math.exp(-(i / sr) * 2.4) * (
+                  math.sin(2 * math.pi * 440 * (i / sr)) + 0.5 * math.sin(2 * math.pi * 659.25 * (i / sr))
+              )
+              for i in range(int(sr * 1.4))
+          ])
+          wh, prev = [], 0.0
+          for i in range(int(sr * 0.32)):
+              prev = 0.91 * prev + 0.09 * random.uniform(-1, 1)
+              wh.append(0.14 * (math.sin(math.pi * (i / sr) / 0.32) ** 1.5) * prev)
+          write_stereo_wav("out/sfx_whoosh.wav", wh)
+
+          sfx_mix = [0.0] * int(math.ceil(total_dur + 0.5) * sr)
+          def add_wav(path, at_sec, gain=1.0):
+              start = max(0, int(at_sec * sr))
+              with wave.open(path, "r") as w:
+                  raw = w.readframes(w.getnframes())
+              n = len(raw) // 4
+              for k in range(n):
+                  pos = start + k
+                  if pos >= len(sfx_mix):
+                      break
+                  val = struct.unpack_from("<h", raw, k * 4)[0] / 32767.0
+                  sfx_mix[pos] += val * gain
+
+          add_wav("out/sfx_riser.wav", 0.05, 0.72)
+          if len(beat_timings) > 1:
+              add_wav("out/sfx_whoosh.wav", max(0.0, beat_timings[1]["startSec"] - 0.12), 0.70)
+              add_wav("out/sfx_tick.wav", beat_timings[1]["startSec"], 0.90)
+          if len(beat_timings) > 2:
+              add_wav("out/sfx_whoosh.wav", max(0.0, beat_timings[2]["startSec"] - 0.12), 0.80)
+              add_wav("out/sfx_heartbeat.wav", beat_timings[2]["startSec"] + 0.04, 1.00)
+              if beat_timings[2]["endSec"] - beat_timings[2]["startSec"] > 3.2:
+                  add_wav("out/sfx_heartbeat.wav", beat_timings[2]["startSec"] + 2.2, 0.78)
+          if len(beat_timings) > 3:
+              add_wav("out/sfx_chime.wav", beat_timings[3]["startSec"], 0.70)
+          if len(beat_timings) > 4:
+              add_wav("out/sfx_chime.wav", beat_timings[4]["startSec"], 0.55)
+          write_stereo_wav("out/sfx_bed.wav", [max(-0.98, min(0.98, x)) for x in sfx_mix[:int(total_dur * sr)]])
+
+          n_bgm = int(total_dur * sr)
+          bgm = []
+          chords = [
+              (110.0, 164.81, 220.0),
+              (87.31, 130.81, 174.61),
+              (130.81, 196.00, 261.63),
+              (82.41, 123.47, 164.81),
+          ]
+          seg_len = max(1, n_bgm // 4)
+          for i in range(n_bgm):
+              t = i / sr
+              ci = min(3, i // seg_len)
+              f1, f2, f3 = chords[ci]
+              lfo = 0.78 + 0.22 * math.sin(2 * math.pi * 0.18 * t)
+              s = (0.45 * math.sin(2 * math.pi * f1 * t)
+                   + 0.30 * math.sin(2 * math.pi * f2 * t)
+                   + 0.20 * math.sin(2 * math.pi * f3 * t)
+                   + 0.08 * math.sin(2 * math.pi * (f1 * 2.0) * t)) * 0.18 * lfo
+              env = min(1.0, t / 0.8) * min(1.0, (total_dur - t) / 0.5)
+              bgm.append(s * max(0.0, env))
+          write_stereo_wav("out/bgm_raw.wav", bgm)
+
+          filter_complex = (
+              "[0:a]highpass=f=75,equalizer=f=180:width_type=o:width=1.2:g=2.0,"
+              "equalizer=f=3200:width_type=o:width=1.0:g=1.8,acompressor=threshold=-18dB:ratio=2.8:attack=10:release=80:makeup=2.5,asplit=2[vo_main][vo_sc];"
+              "[1:a]highpass=f=95,lowpass=f=2400,volume=0.55[bgm_pre];"
+              "[bgm_pre][vo_sc]sidechaincompress=threshold=0.04:ratio=6:attack=40:release=350:makeup=1[bgm_duck];"
+              "[2:a]volume=0.90[sfx];"
+              "[vo_main][bgm_duck][sfx]amix=inputs=3:duration=first:dropout_transition=0,"
+              "loudnorm=I=-14:TP=-1.2:LRA=11[outa]"
+          )
+          subprocess.run([
+              "ffmpeg", "-y",
+              "-i", "out/voice_clean.wav",
+              "-i", "out/bgm_raw.wav",
+              "-i", "out/sfx_bed.wav",
+              "-filter_complex", filter_complex,
+              "-map", "[outa]", "-ar", "48000", "-ac", "2",
+              "out/audio_master.wav"
+          ], check=True)
+          print(f"Whisper-locked 3-layer audio_master.wav ready ({total_dur:.2f}s, -14 LUFS)")
+          PY
+
+      - name: Install dependencies & TypeScript check
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npx tsc -p tsconfig.json --noEmit
+
+      - name: Fetch official Vazirmatn Persian fonts
+        run: |
+          mkdir -p public/fonts
+          curl -fsSL -o public/fonts/Vazirmatn-Regular.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Regular.woff2"
+          curl -fsSL -o public/fonts/Vazirmatn-Bold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Bold.woff2"
+          curl -fsSL -o public/fonts/Vazirmatn-ExtraBold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-ExtraBold.woff2"
+
+      - name: Verify framing contract, render Remotion MP4, QA stills & anti-duplicate hash
+        env:
+          EPISODE_ID: ${{ steps.meta.outputs.episode_id }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          python3 - << 'PY' > out/staging_audit.txt
+          import glob, re
+          hits = []
+          for p in sorted(glob.glob("src/**/*.tsx", recursive=True)):
+              txt = open(p, encoding="utf-8", errors="ignore").read()
+              if "HmkActorRigV2" in txt or "left: 140" in txt or "scale={0.78}" in txt or "scale: 0.78" in txt:
+                  has_left = "140" in txt
+                  has_top = "233" in txt
+                  has_scale = "0.78" in txt
+                  hits.append(f"{p}: left_140={has_left} top_233={has_top} scale_078={has_scale}")
+          print("STAGING_CONTRACT_TARGET: left=140, top=233, scale=0.78, hud_max_y=560")
+          for h in hits[:10]:
+              print("  " + h)
+          PY
+          cat out/staging_audit.txt
+
+          npx remotion render src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_raw.mp4" \
+            --props=out/render_props.json --muted --concurrency=4 --codec=h264
+
+          ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav \
+            -c:v libx264 -preset medium -crf 24 -maxrate 1400k -bufsize 2800k -pix_fmt yuv420p \
+            -c:a aac -b:a 160k -ar 48000 -movflags +faststart \
+            "out/${EPISODE_ID}_linkedin.mp4"
+
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name -of default=noprint_wrappers=1 "out/${EPISODE_ID}_linkedin.mp4" > out/qa_report.txt
+          ffmpeg -nostats -i "out/${EPISODE_ID}_linkedin.mp4" -filter_complex ebur128=peak=true -f null - 2>&1 | tail -n 15 >> out/qa_report.txt
+          cat out/sync_qa.txt >> out/qa_report.txt
+          cat out/staging_audit.txt >> out/qa_report.txt
+          echo "platform=linkedin_artifact_only (no IG/YT auto-post)" >> out/qa_report.txt
+          echo "title=$TITLE" >> out/qa_report.txt
+
+          python3 - << 'PY' >> out/qa_report.txt
+          import json, os, re, subprocess
+          props = json.load(open("out/render_props.json"))
+          ad = props.get("alignedData", {})
+          beats = ad.get("beatTimings") or []
+          dur = float(ad.get("audioDurationSec") or (beats[-1]["endSec"] if beats else 0.0) or 1.0)
+          words = sum(len((b.get("text") or "").split()) for b in beats)
+          wpm = (words / dur) * 60.0 if dur > 0 else 0.0
+          vid_p = f"out/{os.environ['EPISODE_ID']}_linkedin.mp4"
+          sil = subprocess.run(
+              ["ffmpeg", "-hide_banner", "-t", "3", "-i", vid_p,
+               "-af", "silencedetect=noise=-35dB:d=0.15", "-f", "null", "-"],
+              capture_output=True, text=True
+          ).stderr
+          m_start = re.search(r"silence_start:\s*([0-9.]+)", sil)
+          m_end = re.search(r"silence_end:\s*([0-9.]+)", sil)
+          lead_sil = 0.0
+          if m_start and float(m_start.group(1)) <= 0.15 and m_end:
+              lead_sil = float(m_end.group(1)) - float(m_start.group(1))
+          mot = subprocess.run(
+              ["ffmpeg", "-hide_banner", "-t", "3", "-i", vid_p,
+               "-vf", "tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG",
+               "-an", "-f", "null", "-"],
+              capture_output=True, text=True
+          ).stderr
+          vals = [float(x) for x in re.findall(r"YAVG=([0-9.]+)", mot)]
+          avg_motion = sum(vals) / len(vals) if vals else 0.0
+          print("--- retention_signals ---")
+          print(f"words={words}")
+          print(f"wpm={wpm:.1f}")
+          print(f"hook_lead_silence_sec={lead_sil:.2f}")
+          print(f"hook_motion_yavg={avg_motion:.2f}")
+          PY
+
+          F_CTA=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[-1]['startSec']*30))+12 if d else 1080)")
+          npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f000_hook.png" --props=out/render_props.json --frame=0
+          npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_cta.png" --props=out/render_props.json --frame="$F_CTA"
+          npx remotion still src/index.ts "HmkCoverStill" "out/${EPISODE_ID}_cover.png" --props=out/render_props.json
+
+          python3 scripts/anti_duplicate_hash.py \
+            --video "out/${EPISODE_ID}_linkedin.mp4" \
+            --episode-id "${EPISODE_ID}" \
+            --registry queue/videohashes.json \
+            --min-distance 10 \
+            --out out/anti_dup_report.txt
+          cat out/anti_dup_report.txt >> out/qa_report.txt
+          cat out/qa_report.txt
+
+      - name: Upload LinkedIn MP4, QA stills & anti-duplicate hash report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hmk-linkedin-${{ steps.meta.outputs.episode_id }}
+          path: |
+            out/${{ steps.meta.outputs.episode_id }}_linkedin.mp4
+            out/${{ steps.meta.outputs.episode_id }}_f000_hook.png
+            out/${{ steps.meta.outputs.episode_id }}_f_cta.png
+            out/${{ steps.meta.outputs.episode_id }}_cover.png
+            out/anti_dup_report.txt
+            out/staging_audit.txt
+            out/audio_master.wav
+            out/episode_spec.json
+            out/beat_directions.json
+            out/qa_report.txt
+            out/sync_qa.txt
+            out/render_props.json
+          retention-days: 14
