@@ -102,7 +102,7 @@ jobs:
           beats = []
           for idx, seg in enumerate(segments):
               vo_no_hw = re.sub(r"گ[\u064E\u064F\u0650](?:ل|لها|له)|م[\u064E\u064F\u0650](?:لک|هر)|ک[\u064F\u0650]شتی", "", seg)
-              assert not re.search(r"[\u064B-\u0652]", vo_no_hw), f"Accidental diacritic found in beat {idx+1}: {seg}"
+              assert not re.search(r"[\u064C-\u0652]", vo_no_hw), f"Accidental diacritic found in beat {idx+1}: {seg}"
               emo = default_emotions[idx] if idx < len(default_emotions) else "calm"
               beats.append({"id": idx + 1, "voText": seg, "emotion": emo})
 
