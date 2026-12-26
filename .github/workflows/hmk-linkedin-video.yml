@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   render_linkedin_video:
-    name: "LinkedIn Script -> Google TTS (Charon/Orus) -> Whisper Sync Gate -> Tightcut -> 3-Layer (-14 LUFS) -> Remotion + Anti-Dup QA"
+    name: "LinkedIn Script -> Google TTS -> Whisper Sync -> Tightcut -> 3-Layer (-14 LUFS) -> Calm Slate Clinical Visuals + Anti-Dup QA"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -83,7 +83,6 @@ jobs:
           segments = [s.strip() for s in raw_script.split("|||") if s.strip()]
           assert len(segments) >= 3, f"Expected >=3 beats separated by |||, got {len(segments)}"
 
-          # Clinical/peer-level tone progression across beats
           default_emotions = ["insight", "calm", "insight", "insight", "despair", "acceptance"]
           beats = []
           for idx, seg in enumerate(segments):
@@ -95,7 +94,6 @@ jobs:
           with open("out/beat_directions.json", "w", encoding="utf-8") as f:
               json.dump(beats, f, ensure_ascii=False, indent=2)
 
-          # Preserve ||| delimiter so scripts/align_audio.py aligns every beat individually
           joined = "|||".join(b["voText"] for b in beats)
           assert joined.count("|||") == len(beats) - 1, "Beat delimiter integrity check failed"
           with open("out/script_text.txt", "w", encoding="utf-8") as f:
@@ -104,6 +102,7 @@ jobs:
           spec = {
               "episode_id": ep_id,
               "platform": "linkedin",
+              "visual_theme": "calm-slate-clinical (#3b6275 / #9a7852 / #f6f4f0)",
               "title": title,
               "voice_name": voice,
               "source": "linkedin-workflow-dispatch",
@@ -150,7 +149,6 @@ jobs:
 
           beats = json.load(open("out/beat_directions.json", encoding="utf-8"))
 
-          # Apply scripts/pronunciation_map.json (never auto-guesses ambiguous words)
           pmap = {}
           if os.path.exists("scripts/pronunciation_map.json"):
               pmap = json.load(open("scripts/pronunciation_map.json", encoding="utf-8"))
@@ -498,20 +496,117 @@ jobs:
           npm install --no-audit --no-fund --legacy-peer-deps
           npx tsc -p tsconfig.json --noEmit
 
-      - name: Fetch official Vazirmatn Persian fonts
+      - name: Fetch official Vazirmatn Persian fonts (WOFF2 + TTF)
         run: |
           mkdir -p public/fonts
           curl -fsSL -o public/fonts/Vazirmatn-Regular.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Regular.woff2"
           curl -fsSL -o public/fonts/Vazirmatn-Bold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Bold.woff2"
           curl -fsSL -o public/fonts/Vazirmatn-ExtraBold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-ExtraBold.woff2"
+          curl -fsSL -o out/Vazirmatn-Bold.ttf "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Bold.ttf"
+          curl -fsSL -o out/Vazirmatn-Regular.ttf "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Regular.ttf"
 
-      - name: Verify framing contract, render Remotion MP4, QA stills & anti-duplicate hash
+      - name: Build Calm Slate Clinical LinkedIn intro slate & persistent top header badge
+        env:
+          TITLE: ${{ inputs.title }}
+          EPISODE_ID: ${{ steps.meta.outputs.episode_id }}
+        run: |
+          pip install --quiet --no-cache-dir pillow arabic-reshaper python-bidi
+          python3 - << 'PY'
+          import os, textwrap
+          from PIL import Image, ImageDraw, ImageFont
+          import arabic_reshaper
+          from bidi.algorithm import get_display
+
+          W, H = 1080, 1920
+          SLATE = (59, 98, 117)       # #3b6275 Calm Slate
+          SLATE_DARK = (30, 51, 62)   # #1e333e
+          BRONZE = (154, 120, 82)     # #9a7852 Muted Bronze
+          IVORY_TOP = (246, 244, 240) # #f6f4f0 Warm Ivory
+          IVORY_BOT = (224, 234, 238) # #e0eaee Soft Slate Mist
+          MUTED = (82, 105, 118)
+
+          def fa(text):
+              return get_display(arabic_reshaper.reshape(text))
+
+          font_bold_lg = ImageFont.truetype("out/Vazirmatn-Bold.ttf", 62)
+          font_bold_md = ImageFont.truetype("out/Vazirmatn-Bold.ttf", 36)
+          font_reg_md = ImageFont.truetype("out/Vazirmatn-Regular.ttf", 32)
+          font_reg_sm = ImageFont.truetype("out/Vazirmatn-Regular.ttf", 26)
+
+          # --- 1) Full-screen Calm Slate Clinical Intro Card (t=0.0..3.4s) ---
+          img = Image.new("RGBA", (W, H), IVORY_TOP + (255,))
+          draw = ImageDraw.Draw(img)
+          for y in range(H):
+              t = y / float(H - 1)
+              r = int(IVORY_TOP[0] * (1 - t) + IVORY_BOT[0] * t)
+              g = int(IVORY_TOP[1] * (1 - t) + IVORY_BOT[1] * t)
+              b = int(IVORY_TOP[2] * (1 - t) + IVORY_BOT[2] * t)
+              draw.line([(0, y), (W, y)], fill=(r, g, b, 255))
+
+          # Structural architectural blocks for unmistakable visual separation vs dark IG reels
+          draw.rectangle([0, 0, W, 240], fill=SLATE + (255,))
+          draw.rectangle([0, 240, W, 252], fill=BRONZE + (255,))
+          draw.rectangle([0, 252, 28, H], fill=SLATE + (255,))
+          draw.rectangle([W - 28, 252, W, H], fill=BRONZE + (255,))
+          draw.rectangle([0, H - 180, W, H], fill=SLATE_DARK + (255,))
+
+          # Subtle clinical grid accents in ivory area
+          for gy in (520, 1440):
+              draw.line([(96, gy), (W - 96, gy)], fill=(59, 98, 117, 45), width=2)
+
+          # Header text
+          draw.text((W // 2, 120), "CLINICAL BRIEF  |  LINKEDIN", font=font_bold_md, fill=IVORY_TOP + (255,), anchor="mm")
+
+          # Centered card container
+          draw.rounded_rectangle([84, 580, W - 84, 1340], radius=28, fill=(255, 255, 255, 235), outline=SLATE + (70,), width=3)
+          draw.rectangle([W // 2 - 110, 650, W // 2 + 110, 658], fill=BRONZE + (255,))
+
+          # Wrap Persian title cleanly (split by | if present)
+          raw_title = os.environ["TITLE"].strip()
+          parts = [p.strip() for p in raw_title.split("|") if p.strip()]
+          main_title = parts[0] if parts else raw_title
+          sub_title = parts[1] if len(parts) > 1 else ""
+
+          wrapped = textwrap.wrap(main_title, width=22)
+          cy = 810
+          for line in wrapped[:4]:
+              draw.text((W // 2, cy), fa(line), font=font_bold_lg, fill=SLATE_DARK + (255,), anchor="mm")
+              cy += 96
+
+          if sub_title:
+              cy += 18
+              draw.rectangle([W // 2 - 70, cy - 10, W // 2 + 70, cy - 6], fill=BRONZE + (255,))
+              cy += 42
+              draw.text((W // 2, cy), fa(sub_title), font=font_bold_md, fill=SLATE + (255,), anchor="mm")
+
+          # Grounded research citation line
+          draw.text((W // 2, 1250), "Pihlaja et al. (2022)  ·  Hyndych et al. (2025)", font=font_reg_sm, fill=MUTED + (255,), anchor="mm")
+
+          # Footer branding
+          draw.text((W // 2, H - 110), "HAMID KETABFOROOSH  ·  ISTDP & BURNOUT", font=font_reg_sm, fill=IVORY_TOP + (235,), anchor="mm")
+          draw.text((W // 2, H - 62), "hamidhmk.ir", font=font_bold_md, fill=BRONZE + (255,), anchor="mm")
+
+          img.save("out/li_intro_card.png", "PNG")
+
+          # --- 2) Persistent top header badge (y=0..108, well above y=560 HUD) ---
+          badge = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+          bdraw = ImageDraw.Draw(badge)
+          bdraw.rectangle([0, 0, W, 108], fill=SLATE + (232,))
+          bdraw.rectangle([0, 108, W, 114], fill=BRONZE + (255,))
+          bdraw.text((W // 2, 54), "CLINICAL BRIEF  ·  hamidhmk.ir", font=font_reg_md, fill=IVORY_TOP + (255,), anchor="mm")
+          bdraw.rectangle([0, H - 12, W, H], fill=BRONZE + (235,))
+          badge.save("out/li_top_badge.png", "PNG")
+
+          print("Generated out/li_intro_card.png and out/li_top_badge.png (Calm Slate Clinical theme)")
+          PY
+
+      - name: Verify framing contract, render Remotion MP4, composite Calm Slate intro, QA stills & anti-duplicate hash
         env:
           EPISODE_ID: ${{ steps.meta.outputs.episode_id }}
           TITLE: ${{ inputs.title }}
         run: |
           python3 - << 'PY' > out/staging_audit.txt
-          import glob, re
+          import glob
           hits = []
           for p in sorted(glob.glob("src/**/*.tsx", recursive=True)):
               txt = open(p, encoding="utf-8", errors="ignore").read()
@@ -521,6 +616,7 @@ jobs:
                   has_scale = "0.78" in txt
                   hits.append(f"{p}: left_140={has_left} top_233={has_top} scale_078={has_scale}")
           print("STAGING_CONTRACT_TARGET: left=140, top=233, scale=0.78, hud_max_y=560")
+          print("LINKEDIN_VISUAL_IDENTITY: Calm Slate Clinical (#3b6275 / #9a7852 / #f6f4f0), 3.4s intro slate + persistent top badge (y<=114)")
           for h in hits[:10]:
               print("  " + h)
           PY
@@ -529,9 +625,23 @@ jobs:
           npx remotion render src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_raw.mp4" \
             --props=out/render_props.json --muted --concurrency=4 --codec=h264
 
-          ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav \
+          # Composite:
+          #   - t=0.0..3.45s: Calm Slate Clinical intro slate with live bronze progress bar (smooth alpha fade 3.05..3.55s)
+          #   - entire duration: subtle Calm Slate top header badge (y=0..114, well above y=560 HUD, zero actor clipping)
+          #   - audio: 3-layer Whisper-locked -14 LUFS audio starts immediately at t=0.0s
+          ffmpeg -y \
+            -i "out/${EPISODE_ID}_raw.mp4" \
+            -loop 1 -framerate 30 -t 3.7 -i "out/li_intro_card.png" \
+            -loop 1 -framerate 30 -i "out/li_top_badge.png" \
+            -i out/audio_master.wav \
+            -filter_complex "\
+              [0:v][2:v]overlay=0:0:shortest=1[v_badged];\
+              [1:v]format=rgba,drawbox=x=0:y=240:w='min(1080,t*337)':h=12:color=0x3b6275@1.0:t=fill:enable='between(t,0,3.6)',fade=t=out:st=3.05:d=0.50:alpha=1[intro];\
+              [v_badged][intro]overlay=0:0:eof_action=pass[v_out]" \
+            -map "[v_out]" -map "3:a" \
             -c:v libx264 -preset medium -crf 24 -maxrate 1400k -bufsize 2800k -pix_fmt yuv420p \
             -c:a aac -b:a 160k -ar 48000 -movflags +faststart \
+            -shortest \
             "out/${EPISODE_ID}_linkedin.mp4"
 
           ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name -of default=noprint_wrappers=1 "out/${EPISODE_ID}_linkedin.mp4" > out/qa_report.txt
@@ -575,10 +685,11 @@ jobs:
           print(f"hook_motion_yavg={avg_motion:.2f}")
           PY
 
-          F_CTA=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[-1]['startSec']*30))+12 if d else 1080)")
-          npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f000_hook.png" --props=out/render_props.json --frame=0
-          npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_cta.png" --props=out/render_props.json --frame="$F_CTA"
-          npx remotion still src/index.ts "HmkCoverStill" "out/${EPISODE_ID}_cover.png" --props=out/render_props.json
+          CTA_SEC=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(f\"{d[-1]['startSec'] + 0.5:.2f}\" if d else '35.00')")
+          ffmpeg -y -ss 0.0 -i "out/${EPISODE_ID}_linkedin.mp4" -frames:v 1 "out/${EPISODE_ID}_f000_hook.png"
+          ffmpeg -y -ss 6.0 -i "out/${EPISODE_ID}_linkedin.mp4" -frames:v 1 "out/${EPISODE_ID}_f_mid_actor.png"
+          ffmpeg -y -ss "$CTA_SEC" -i "out/${EPISODE_ID}_linkedin.mp4" -frames:v 1 "out/${EPISODE_ID}_f_cta.png"
+          cp out/li_intro_card.png "out/${EPISODE_ID}_cover.png"
 
           python3 scripts/anti_duplicate_hash.py \
             --video "out/${EPISODE_ID}_linkedin.mp4" \
@@ -589,6 +700,13 @@ jobs:
           cat out/anti_dup_report.txt >> out/qa_report.txt
           cat out/qa_report.txt
 
+          # Hard gate: fail workflow if anti_dup_risk=TRUE
+          if grep -q "anti_dup_risk=TRUE" out/anti_dup_report.txt; then
+            echo "::error::Anti-duplicate gate failed (anti_dup_risk=TRUE)!"
+            exit 1
+          fi
+          echo "ANTI-DUPLICATE GATE PASSED (anti_dup_risk=FALSE)"
+
       - name: Upload LinkedIn MP4, QA stills & anti-duplicate hash report artifact
         uses: actions/upload-artifact@v4
         with:
@@ -596,6 +714,7 @@ jobs:
           path: |
             out/${{ steps.meta.outputs.episode_id }}_linkedin.mp4
             out/${{ steps.meta.outputs.episode_id }}_f000_hook.png
+            out/${{ steps.meta.outputs.episode_id }}_f_mid_actor.png
             out/${{ steps.meta.outputs.episode_id }}_f_cta.png
             out/${{ steps.meta.outputs.episode_id }}_cover.png
             out/anti_dup_report.txt
