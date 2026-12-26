@@ -187,11 +187,16 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
             </div>
             <div
               style={{
-                fontSize: 84,
+                fontSize: "clamp(58px, 6.2vw, 76px)",
                 fontWeight: 900,
                 lineHeight: 1.22,
                 color: "#F8FAFC",
                 textShadow: "0 12px 40px rgba(0,0,0,0.75)",
+                maxHeight: 280,
+                overflow: "hidden",
+                display: "-webkit-box",
+                WebkitLineClamp: 3,
+                WebkitBoxOrient: "vertical",
               }}
             >
               {hook?.title ?? HMK_LOCKED_SCRIPT.topic}
@@ -513,11 +518,16 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
 
           <div
             style={{
-              fontSize: 80,
+              fontSize: "clamp(54px, 5.8vw, 72px)",
               fontWeight: 900,
               lineHeight: 1.24,
               color: "#F8FAFC",
               textShadow: `0 10px 36px rgba(0,0,0,0.75)`,
+              maxHeight: 260,
+              overflow: "hidden",
+              display: "-webkit-box",
+              WebkitLineClamp: 3,
+              WebkitBoxOrient: "vertical",
             }}
           >
             {hook?.title ?? HMK_LOCKED_SCRIPT.topic}

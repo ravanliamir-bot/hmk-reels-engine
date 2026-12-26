@@ -217,7 +217,7 @@ export const HmkDynamicEnumeration: React.FC<HmkDynamicEnumerationProps> = ({
               minHeight: slot.height,
               transform: `translate(-50%, -50%) scale(${scale})`,
               opacity: cardOpacity,
-              zIndex: isActive ? 50 : 10 + idx,
+              zIndex: isActive ? 38 : 10 + idx,
               padding: "16px 20px",
               borderRadius: 20,
               background: isActive
