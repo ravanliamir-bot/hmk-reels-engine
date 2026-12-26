@@ -767,7 +767,8 @@ jobs:
                   has_scale = "0.78" in txt
                   hits.append(f"{p}: left_140={has_left} top_233={has_top} scale_078={has_scale}")
           print("STAGING_CONTRACT_TARGET: left=140, top=233, scale=0.78, hud_max_y=560")
-          print("LINKEDIN_VISUAL_IDENTITY: Calm Slate Clinical (#3b6275 / #9a7852 / #f6f4f0), 3.4s intro slate + persistent top badge (y<=114)")
+          theme_line = open("out/theme_variant.txt", encoding="utf-8").read().strip() if __import__("os").path.exists("out/theme_variant.txt") else "unknown"
+          print(f"LINKEDIN_VISUAL_IDENTITY: {theme_line}, 3.4s intro slate + persistent top badge (y<=114)")
           for h in hits[:10]:
               print("  " + h)
           PY
@@ -780,15 +781,171 @@ jobs:
           #   - t=0.0..3.45s: Calm Slate Clinical intro slate with live bronze progress bar (smooth alpha fade 3.05..3.55s)
           #   - entire duration: subtle Calm Slate top header badge (y=0..114, well above y=560 HUD, zero actor clipping)
           #   - audio: 3-layer Whisper-locked -14 LUFS audio starts immediately at t=0.0s
+          # Narrative-First Visual Storytelling Rules (strictly inside y=210..560, zero actor overlap):
+          #   1) Single Focus (Dim-Non-Active): active item opacity=1.0, inactive items=0.35
+          #   2) Meaningful Clear (clean_cut_empty): wipe y=210..560 for 20 frames (0.67s @ 30fps) before insight beat
+          python3 - << 'PY_NARR'
+          import json, os
+          from PIL import Image, ImageDraw, ImageFont
+          import arabic_reshaper
+          from bidi.algorithm import get_display
+
+          W, H = 1080, 1920
+          accent_hex = open("out/li_accent_hex.txt").read().strip().replace("0x", "")
+          primary_hex = open("out/li_primary_hex.txt").read().strip().replace("0x", "")
+          ACCENT = tuple(int(accent_hex[i:i+2], 16) for i in (0, 2, 4))
+          PRIMARY = tuple(int(primary_hex[i:i+2], 16) for i in (0, 2, 4))
+          DARK = (28, 35, 42)
+          BG_LIGHT = (245, 242, 237)
+
+          def fa(text):
+              return get_display(arabic_reshaper.reshape(text))
+
+          font_b = ImageFont.truetype("out/Vazirmatn-Bold.ttf", 28)
+          font_r = ImageFont.truetype("out/Vazirmatn-Regular.ttf", 23)
+
+          props = json.load(open("out/render_props.json", encoding="utf-8"))
+          beats = props.get("alignedData", {}).get("beatTimings") or []
+
+          # Determine multi-item beats and insight/punchline beat
+          barriers_idx = None
+          protocol_idx = None
+          insight_idx = None
+          for i, b in enumerate(beats):
+              t = b.get("text") or ""
+              if barriers_idx is None and ("موانع" in t or "انگ" in t or "۶۲ مطالعه" in t):
+                  barriers_idx = i
+              if protocol_idx is None and ("Trial Therapy" in t or "معارفه" in t or "۱۵ دقیقه" in t) and i < len(beats) - 1:
+                  protocol_idx = i
+              if insight_idx is None and ("این‌جا دقیقاً" in t or "معنا پیدا" in t or "پروتکل" in t) and i >= 2:
+                  insight_idx = i
+          if insight_idx is None and len(beats) >= 4:
+              insight_idx = 3
+
+          def render_pills(filename, header_label, items, active_i):
+              # Strictly inside y=210..560 (HUD safe zone, above actor head)
+              im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+              dr = ImageDraw.Draw(im)
+              # Soft backdrop panel y=216..428
+              dr.rounded_rectangle([54, 216, W - 54, 428], radius=22, fill=DARK + (196,), outline=ACCENT + (185,), width=2)
+              dr.text((W // 2, 248), fa(header_label), font=font_r, fill=BG_LIGHT + (235,), anchor="mm")
+
+              n = len(items)
+              gap = 14
+              total_w = (W - 140)
+              pill_w = (total_w - gap * (n - 1)) // n
+              # RTL ordering: first spoken item on the right
+              for idx, label in enumerate(items):
+                  is_active = (idx == active_i)
+                  alpha = 255 if is_active else 90  # 1.0 vs 0.35 (Single Focus / Dim-Non-Active)
+                  rtl_pos = (n - 1) - idx
+                  x0 = 70 + rtl_pos * (pill_w + gap)
+                  x1 = x0 + pill_w
+                  y0, y1 = 278, 396
+                  fill_c = ACCENT + (235,) if is_active else PRIMARY + (alpha,)
+                  out_c = BG_LIGHT + (235,) if is_active else BG_LIGHT + (70,)
+                  txt_c = (255, 255, 255, alpha)
+                  dr.rounded_rectangle([x0, y0, x1, y1], radius=16, fill=fill_c, outline=out_c, width=3 if is_active else 1)
+                  # Wrap short pill label cleanly
+                  words = label.split()
+                  if len(words) >= 2 and dr.textbbox((0, 0), fa(label), font=font_b)[2] > pill_w - 22:
+                      mid = len(words) // 2
+                      l1, l2 = " ".join(words[:mid]), " ".join(words[mid:])
+                      dr.text(((x0 + x1) // 2, (y0 + y1) // 2 - 17), fa(l1), font=font_b, fill=txt_c, anchor="mm")
+                      dr.text(((x0 + x1) // 2, (y0 + y1) // 2 + 19), fa(l2), font=font_b, fill=txt_c, anchor="mm")
+                  else:
+                      dr.text(((x0 + x1) // 2, (y0 + y1) // 2), fa(label), font=font_b, fill=txt_c, anchor="mm")
+              im.save(filename, "PNG")
+
+          segments = []  # list of dict: {file, start, end, rule}
+          audit_lines = [
+              "NARRATIVE_FIRST_RULES_ACTIVE=TRUE",
+              "hud_zone_y=210..560",
+              "actor_contract=left=140,top=233,scale=0.78",
+              "dim_non_active_opacity_active=1.00",
+              "dim_non_active_opacity_inactive=0.35",
+          ]
+
+          clean_cut_frames = 20  # 15..25 frames @ 30fps
+          clean_cut_sec = clean_cut_frames / 30.0
+          cut_start = None
+          cut_end = None
+          if insight_idx is not None and insight_idx < len(beats):
+              cut_end = float(beats[insight_idx]["startSec"])
+              cut_start = max(3.6, cut_end - clean_cut_sec)
+              audit_lines.append(f"clean_cut_empty_frames={clean_cut_frames}")
+              audit_lines.append(f"clean_cut_empty_window={cut_start:.2f}s->{cut_end:.2f}s (before beat_{insight_idx})")
+          else:
+              audit_lines.append("clean_cut_empty_frames=0")
+
+          def add_multi_item_beat(b_idx, header, items, tag):
+              if b_idx is None or b_idx >= len(beats):
+                  return
+              b0 = float(beats[b_idx]["startSec"])
+              b1 = float(beats[b_idx]["endSec"])
+              # Clamp so we never bleed into the clean_cut_empty window before insight_idx
+              if cut_start is not None and b0 < cut_start < b1 + 0.05:
+                  b1 = cut_start
+              # Also never start before intro finishes (3.55s)
+              b0 = max(b0, 3.60)
+              if b1 - b0 < 0.8:
+                  return
+              step = (b1 - b0) / len(items)
+              for k in range(len(items)):
+                  out_p = f"out/li_narr_{tag}_{k}.png"
+                  render_pills(out_p, header, items, k)
+                  s_t = b0 + k * step
+                  e_t = b0 + (k + 1) * step
+                  segments.append({"file": out_p, "start": round(s_t, 3), "end": round(e_t, 3), "rule": f"dim_non_active:{tag}:{k}"})
+                  audit_lines.append(f"overlay_segment={tag}[{k}] {s_t:.2f}s->{e_t:.2f}s active={items[k]} (others=0.35)")
+
+          barrier_items = ["انگ اجتماعی", "هزینه درمان", "تفاوت مفهومی", "بی‌اعتمادی دارو"]
+          protocol_items = ["معارفه ۱۵ دقیقه‌ای", "Trial Therapy", "شروع متمرکز"]
+          add_multi_item_beat(barriers_idx, "موانع مراجعه در مهاجران ایرانی (Derr, 2016)", barrier_items, "barriers")
+          add_multi_item_beat(protocol_idx, "ساختار پروتکل ISTDP", protocol_items, "protocol")
+
+          with open("out/li_narrative_segments.json", "w", encoding="utf-8") as f:
+              json.dump(segments, f, ensure_ascii=False, indent=2)
+          with open("out/narrative_rules_audit.txt", "w", encoding="utf-8") as f:
+              f.write("\n".join(audit_lines) + "\n")
+          print("\n".join(audit_lines))
+          PY_NARR
+
+          ACCENT_HEX=$(cat out/li_accent_hex.txt)
+          FILTER_SCRIPT=$(python3 - << 'PY_FF'
+          import json
+          segs = json.load(open("out/li_narrative_segments.json", encoding="utf-8"))
+          accent = open("out/li_accent_hex.txt").read().strip()
+          inputs = []
+          fc = ["[0:v][2:v]overlay=0:0:shortest=1[v_cur0]"]
+          last = "v_cur0"
+          for i, s in enumerate(segs):
+              in_idx = 4 + i
+              inputs.append(f"-loop 1 -framerate 30 -i {s['file']}")
+              nxt = f"v_cur{i+1}"
+              fc.append(f"[{last}][{in_idx}:v]overlay=0:0:shortest=1:enable='between(t,{s['start']},{s['end']})'[{nxt}]")
+              last = nxt
+          fc.append(f"[1:v]format=rgba,drawbox=x=0:y=170:w='min(1080,t*337)':h=16:color={accent}@1.0:t=fill:enable='between(t,0,3.6)',drawbox=x='max(0,mod(t*520,1080)-180)':y=1340:w=180:h=10:color={accent}@0.95:t=fill:enable='between(t,0,3.6)',fade=t=out:st=3.05:d=0.50:alpha=1[intro]")
+          fc.append(f"[{last}][intro]overlay=0:0:eof_action=pass[v_out]")
+          with open("out/li_ff_inputs.txt", "w") as f:
+              f.write(" ".join(inputs))
+          with open("out/li_ff_filter.txt", "w") as f:
+              f.write(";".join(fc))
+          print(f"Prepared {len(segs)} narrative overlay inputs (accent={accent})")
+          PY_FF
+          )
+          echo "$FILTER_SCRIPT"
+          EXTRA_INPUTS=$(cat out/li_ff_inputs.txt)
+          FC_STR=$(cat out/li_ff_filter.txt)
+
+          # shellcheck disable=SC2086
           ffmpeg -y \
             -i "out/${EPISODE_ID}_raw.mp4" \
             -loop 1 -framerate 30 -t 3.7 -i "out/li_intro_card.png" \
             -loop 1 -framerate 30 -i "out/li_top_badge.png" \
             -i out/audio_master.wav \
-            -filter_complex "\
-              [0:v][2:v]overlay=0:0:shortest=1[v_badged];\
-              [1:v]format=rgba,drawbox=x=0:y=170:w='min(1080,t*337)':h=16:color=0xb07152@1.0:t=fill:enable='between(t,0,3.6)',drawbox=x='max(0,mod(t*520,1080)-180)':y=1340:w=180:h=10:color=0xb07152@0.95:t=fill:enable='between(t,0,3.6)',fade=t=out:st=3.05:d=0.50:alpha=1[intro];\
-              [v_badged][intro]overlay=0:0:eof_action=pass[v_out]" \
+            $EXTRA_INPUTS \
+            -filter_complex "$FC_STR" \
             -map "[v_out]" -map "3:a" \
             -c:v libx264 -preset medium -crf 24 -maxrate 1400k -bufsize 2800k -pix_fmt yuv420p \
             -c:a aac -b:a 160k -ar 48000 -movflags +faststart \
@@ -799,6 +956,7 @@ jobs:
           ffmpeg -nostats -i "out/${EPISODE_ID}_linkedin.mp4" -filter_complex ebur128=peak=true -f null - 2>&1 | tail -n 15 >> out/qa_report.txt
           cat out/sync_qa.txt >> out/qa_report.txt
           cat out/staging_audit.txt >> out/qa_report.txt
+          cat out/narrative_rules_audit.txt >> out/qa_report.txt
           echo "platform=linkedin_artifact_only (no IG/YT auto-post)" >> out/qa_report.txt
           echo "title=$TITLE" >> out/qa_report.txt
 
@@ -845,20 +1003,32 @@ jobs:
           python3 - << 'PY'
           import json
           reg = json.load(open("queue/videohashes.json", encoding="utf-8"))
-          li_v1 = {
-              "episode_id": "linkedin-01-exec-dysfunction",
-              "template": "calm-slate-clinical-v1",
-              "hashes": {
-                  "t0_0": "170131717169010f",
-                  "t1_5": "170911717169010f",
-                  "t3_0": "170911717169010f",
+          li_entries = [
+              {
+                  "episode_id": "linkedin-01-exec-dysfunction",
+                  "template": "calm-slate-clinical-v1",
+                  "hashes": {
+                      "t0_0": "170131717169010f",
+                      "t1_5": "170911717169010f",
+                      "t3_0": "170911717169010f",
+                  },
               },
-          }
-          if not any(r.get("episode_id") == li_v1["episode_id"] for r in reg):
-              reg.append(li_v1)
+              {
+                  "episode_id": "linkedin-02-allostatic-guilt",
+                  "template": "teal-editorial-v2",
+                  "hashes": {
+                      "t0_0": "162038310023d38e",
+                      "t1_5": "162838310023cf8e",
+                      "t3_0": "162838310023cf8e",
+                  },
+              },
+          ]
+          for li_e in li_entries:
+              if not any(r.get("episode_id") == li_e["episode_id"] for r in reg):
+                  reg.append(li_e)
           with open("/tmp/li_merged_videohashes.json", "w", encoding="utf-8") as f:
               json.dump(reg, f, ensure_ascii=False, indent=2)
-          print(f"Prepared merged anti-dup registry ({len(reg)} entries incl. LinkedIn Video 1)")
+          print(f"Prepared merged anti-dup registry ({len(reg)} entries incl. LinkedIn Video 1 + Video 2)")
           PY
           python3 scripts/anti_duplicate_hash.py \
             --video "out/${EPISODE_ID}_linkedin.mp4" \
@@ -888,6 +1058,7 @@ jobs:
             out/${{ steps.meta.outputs.episode_id }}_cover.png
             out/anti_dup_report.txt
             out/staging_audit.txt
+            out/narrative_rules_audit.txt
             out/audio_master.wav
             out/episode_spec.json
             out/beat_directions.json
