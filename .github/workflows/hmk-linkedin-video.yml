@@ -38,6 +38,7 @@ on:
           - slate_ivory
           - teal_editorial
           - warm_graphite
+          - midnight_cedar
 
 permissions:
   contents: read
@@ -586,6 +587,17 @@ jobs:
                   "header_text": "ISTDP BRIEF  |  LINKEDIN",
                   "layout": "lower_band",
               },
+              "midnight_cedar": {
+                  "name": "Midnight Slate & Cedar (#1c313e / #c49260 / #f2efe9)",
+                  "primary": "#1c313e",
+                  "dark": "#0f1c24",
+                  "accent": "#c49260",
+                  "bg_top": "#f2efe9",
+                  "bg_bot": "#d5e0e6",
+                  "muted": "#b8c7d0",
+                  "header_text": "DIASPORA BRIEF  ·  LINKEDIN",
+                  "layout": "dark_editorial",
+              },
           }
           th = THEMES.get(variant, THEMES["slate_ivory"])
           chrome_bin = open("out/chrome_bin.txt", encoding="utf-8").read().strip()
@@ -723,6 +735,46 @@ jobs:
               .footer {{ position:absolute; left:0; right:0; bottom:0; height:240px; background:{th['primary']}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; direction:ltr; }}
               .author {{ font-size:26px; color:{th['bg_top']}; opacity:0.94; letter-spacing:1.2px; }}
               .domain {{ font-size:38px; font-weight:700; color:{th['accent']}; }}
+              """
+          elif th["layout"] == "dark_editorial":
+              body_html = f"""
+              <div class="bg-full">
+                <div class="glow-band"></div>
+                <div class="frame-outer"></div>
+                <div class="top-strip">
+                  <span class="strip-label">{hdr_txt}</span>
+                  <span class="strip-dot"></span>
+                </div>
+                <div class="hero-block">
+                  <div class="eyebrow">ISTDP  ·  ONLINE THERAPY</div>
+                  <h1 class="title">{main_title}</h1>
+                  {sub_html}
+                  {cit_html}
+                </div>
+                <div class="corner-mark"></div>
+                <div class="footer-bar">
+                  <div class="domain">hamidhmk.ir</div>
+                  <div class="author">HAMID KETABFOROOSH · DIASPORA CLINICAL BRIEF</div>
+                </div>
+              </div>
+              """
+              layout_css = f"""
+              .bg-full {{ width:{W}px; height:{H}px; position:relative; background:linear-gradient(155deg, {th['primary']} 0%, {th['dark']} 68%, #0a141b 100%); }}
+              .glow-band {{ position:absolute; top:220px; left:-120px; width:1320px; height:420px; background:linear-gradient(90deg, transparent 0%, rgba(196,146,96,0.14) 50%, transparent 100%); transform:rotate(-8deg); }}
+              .frame-outer {{ position:absolute; top:70px; bottom:70px; left:64px; right:64px; border:2px solid rgba(196,146,96,0.38); border-radius:20px; pointer-events:none; }}
+              .top-strip {{ position:absolute; top:128px; left:118px; right:118px; display:flex; align-items:center; justify-content:space-between; direction:ltr; }}
+              .strip-label {{ font-size:30px; font-weight:700; color:{th['accent']}; letter-spacing:2.4px; }}
+              .strip-dot {{ width:24px; height:24px; border-radius:50%; background:{th['accent']}; box-shadow:0 0 0 10px rgba(196,146,96,0.18); }}
+              .hero-block {{ position:absolute; left:118px; right:118px; top:480px; bottom:330px; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; text-align:right; direction:rtl; border-right:10px solid {th['accent']}; padding-right:48px; }}
+              .eyebrow {{ font-size:26px; font-weight:700; color:{th['muted']}; letter-spacing:2px; direction:ltr; margin-bottom:28px; }}
+              .title {{ font-size:66px; font-weight:800; line-height:1.45; color:#f6f3ee; }}
+              .accent-bar {{ width:180px; height:7px; background:{th['accent']}; margin:38px 0 30px; border-radius:4px; }}
+              .subtitle {{ font-size:38px; font-weight:700; line-height:1.58; color:{th['accent']}; }}
+              .citations {{ font-size:26px; color:{th['muted']}; direction:ltr; margin-top:40px; text-align:right; }}
+              .corner-mark {{ position:absolute; left:118px; bottom:280px; width:120px; height:10px; background:{th['accent']}; border-radius:5px; }}
+              .footer-bar {{ position:absolute; left:118px; right:118px; bottom:128px; display:flex; align-items:center; justify-content:space-between; direction:ltr; border-top:2px solid rgba(242,239,233,0.18); padding-top:28px; }}
+              .author {{ font-size:24px; color:#d7e1e7; letter-spacing:1.2px; }}
+              .domain {{ font-size:34px; font-weight:700; color:{th['accent']}; }}
               """
           else:
               body_html = f"""
