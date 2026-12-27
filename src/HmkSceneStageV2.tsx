@@ -296,7 +296,13 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
           {showCompassBackdrop && (
             <AbsoluteFill
               style={{
-                background: `radial-gradient(circle 680px at 78% 18%, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(0, 0, 0, 0) 68%)`,
+                background: `radial-gradient(circle 680px at ${
+                  HMK_THEME.glowAnchor === "top-left" ? "20% 18%"
+                  : HMK_THEME.glowAnchor === "bottom-left" ? "20% 78%"
+                  : HMK_THEME.glowAnchor === "bottom-right" ? "80% 78%"
+                  : HMK_THEME.glowAnchor === "center" ? "50% 42%"
+                  : "78% 18%"
+                }, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(0, 0, 0, 0) 68%)`,
                 pointerEvents: "none",
               }}
             />
@@ -334,7 +340,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
         {/* Ambient Environmental Wash (60%+ dark void preserved) */}
         <AbsoluteFill
           style={{
-            background: `radial-gradient(ellipse at 50% 25%, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${(HMK_THEME.glowStrength / 100) * 0.55}) 0%, ${HMK_THEME.bgColor} 78%)`,
+            background: `radial-gradient(ellipse at ${HMK_THEME.glowAnchor === "top-left" || HMK_THEME.glowAnchor === "bottom-left" ? "26% 24%" : HMK_THEME.glowAnchor === "bottom-right" ? "74% 68%" : "50% 25%"}, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${(HMK_THEME.glowStrength / 100) * 0.55}) 0%, ${HMK_THEME.bgColor} 78%)`,
           }}
         />
 
