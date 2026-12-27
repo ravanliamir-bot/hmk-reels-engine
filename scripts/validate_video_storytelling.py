@@ -85,11 +85,13 @@ def validate_payload(payload: Dict[str, Any], rules: Dict[str, Any]) -> Dict[str
 
     full_text = " ".join(beats)
     norm_full = normalize_persian(full_text)
+    norm_with_cover = normalize_persian(f"{cover_headline} {full_text}")
     words = full_text.split()
 
     rr = rules["retention_rules"]
     ts = rules["taste_skill_craft"]
     pc = rules["persian_clinical_scriptwriter"]
+    ce = rules.get("cultural_equivalents_not_translation", {})
 
     # 1) Tanvin-safe diacritic check (blocks [\u064C-\u0652], allows \u064B e.g. دقیقاً)
     diacritic_re = re.compile(pc["diacritic_ban_regex"])
@@ -109,6 +111,17 @@ def validate_payload(payload: Dict[str, Any], rules: Dict[str, Any]) -> Dict[str
     for calque in pc["forbidden_calques"]:
         if normalize_persian(calque) in norm_full:
             issues.append(f"TRANSLATIONESE: '{calque}' -> rewrite in natural spoken Persian.")
+
+    # 3b) Cultural equivalents check (block literal English-idiom calques)
+    if ce.get("enabled"):
+        for entry in ce.get("banned_english_idiom_calques", []):
+            patterns = entry.get("patterns") or [entry.get("calque", "")]
+            matched = next((p for p in patterns if p and normalize_persian(p) in norm_with_cover), None)
+            if matched:
+                issues.append(
+                    f"ENGLISH_IDIOM_CALQUE: '{entry.get('calque')}' (matched '{matched}', from '{entry.get('english_source')}') "
+                    f"-> use natural Iranian Persian equivalent: '{entry.get('preferred_persian_equivalent')}'."
+                )
 
     for term in pc["forbidden_marketing_jargon"]:
         if normalize_persian(term) in norm_full:
