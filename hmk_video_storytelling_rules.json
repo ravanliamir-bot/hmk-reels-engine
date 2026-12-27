@@ -1,7 +1,43 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "engine": "hmk-reels-engine",
   "updated_at": "2026-12-27",
+  "cultural_equivalents_not_translation": {
+    "enabled": true,
+    "description": "NEVER translate English thought patterns or idioms word-for-word into Persian. Always close the English source and find the real Iranian Persian spoken/cultural equivalent first.",
+    "banned_english_idiom_calques": [
+      {
+        "calque": "زیر فرش پنهان کردن",
+        "patterns": ["زیر فرش پنهان", "زیر فرش قایم", "زیر فرش جارو"],
+        "english_source": "sweep under the rug",
+        "preferred_persian_equivalent": "می‌ریزی تو خودت"
+      },
+      {
+        "calque": "بار دیگران را برداشتن",
+        "patterns": ["بار دیگران را برمی‌دار", "بار دیگران رو برمی‌دار", "بار دیگران را برداشت", "بار بقیه را برمی‌دار"],
+        "english_source": "carrying others' weight / burden",
+        "preferred_persian_equivalent": "جور بقیه رو می‌کشی"
+      },
+      {
+        "calque": "از توان خودم محافظت کردن",
+        "patterns": ["از توان خودم محافظت", "از انرژی خودم محافظت", "از ظرفیت خودم محافظت"],
+        "english_source": "protecting my capacity / energy",
+        "preferred_persian_equivalent": "الان کشش ندارم"
+      },
+      {
+        "calque": "دست رد زدن",
+        "patterns": ["دست رد بزن", "دست رد زدن", "دست رد می‌زن"],
+        "english_source": "turn someone down / reject",
+        "preferred_persian_equivalent": "یه بار بگی نه"
+      },
+      {
+        "calque": "آدم بدی به نظر بیایی",
+        "patterns": ["آدم بدی به نظر بیا", "آدم بدی به نظر برس", "آدم بد به نظر"],
+        "english_source": "come across as / seem like the bad guy",
+        "preferred_persian_equivalent": "فکر کنن بدجنس شدی"
+      }
+    ]
+  },
   "retention_rules": {
     "rule_a_cover_to_first_line_match": {
       "enabled": true,
