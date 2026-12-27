@@ -1,0 +1,160 @@
+{
+  "version": "1.0.0",
+  "engine": "hmk-reels-engine",
+  "updated_at": "2026-12-27",
+  "retention_rules": {
+    "rule_a_cover_to_first_line_match": {
+      "enabled": true,
+      "description": "Beat 1 must immediately deliver a concrete sign or proof of the cover headline with zero generic intro.",
+      "forbidden_openers": [
+        "سلام",
+        "درود",
+        "دوستان عزیز",
+        "توی این ویدیو",
+        "در این ویدیو",
+        "امروز می‌خواهیم",
+        "امروز می‌خوایم",
+        "بیایید درباره",
+        "می‌خوام درباره"
+      ],
+      "min_keyword_overlap_or_concrete_cue": true
+    },
+    "rule_b_concrete_opening_hook": {
+      "enabled": true,
+      "description": "Second 1 opens with a tangible everyday object, behavior, or contrast (never abstract psychological labels).",
+      "max_words_beat_1": 28,
+      "forbidden_abstract_openers": [
+        "سندرم",
+        "طرحواره",
+        "اختلال",
+        "اضطراب دلبستگی",
+        "دلبستگی اضطرابی",
+        "مکانیسم دفاعی",
+        "ترومای"
+      ],
+      "concrete_cues": [
+        "گوشی",
+        "پیام",
+        "ساعت",
+        "شب",
+        "صبح",
+        "تلفن",
+        "میز",
+        "درب",
+        "در ",
+        "چای",
+        "قهوه",
+        "زنگ",
+        "قول",
+        "خستگی",
+        "سکوت",
+        "نفس",
+        "شانه",
+        "لبخند",
+        "چت",
+        "آینه",
+        "تایپ",
+        "سایلنت",
+        "دست",
+        "پا"
+      ]
+    },
+    "rule_c_mid_video_pattern_shift": {
+      "enabled": true,
+      "window_seconds": [15, 25],
+      "required_pattern": "2-card contrast",
+      "dim_non_active": {
+        "active_opacity": 1.0,
+        "inactive_opacity": 0.35
+      },
+      "clean_cut_empty_frames": [15, 25],
+      "contrast_pairs": [
+        ["ظاهراً", "در واقع"],
+        ["واکنش دفاعی", "احساس واقعی"],
+        ["ظاهرا", "واقعیت"],
+        ["روی کاغذ", "در عمل"],
+        ["نشان می‌دهد", "پنهان"]
+      ]
+    },
+    "rule_d_chained_end_bridge": {
+      "enabled": true,
+      "description": "Replace generic follow-me CTA with a specific bridge sentence to the next topic/video.",
+      "forbidden_generic_ctas": [
+        "منو فالو کن",
+        "فالو کنید",
+        "سابسکرایب کنید",
+        "لایک و فالو",
+        "follow me",
+        "subscribe",
+        "پیج رو فالو"
+      ],
+      "bridge_cues": [
+        "ویدیوی بعدی",
+        "قسمت بعدی",
+        "پست بعدی",
+        "قدم بعدی",
+        "قدم سخت‌ترش",
+        "دفعه بعد",
+        "بخش بعدی"
+      ]
+    }
+  },
+  "taste_skill_craft": {
+    "single_cohesive_palette": true,
+    "allow_neon_glow_overload": false,
+    "motion_curve": "spring_or_eased_no_linear_organic",
+    "stagger_frames": [3, 6],
+    "equal_edges": true,
+    "hud_max_y": 560,
+    "text_renderer": "chromium_rtl_harfbuzz_vazirmatn",
+    "rtl_attrs": {
+      "dir": "rtl",
+      "lang": "fa"
+    },
+    "font_family": "Vazirmatn",
+    "forbid_pillow_persian_text": true
+  },
+  "persian_clinical_scriptwriter": {
+    "beat_separator": "|||",
+    "beat_count_range": [4, 5],
+    "word_count_range": [75, 160],
+    "diacritic_ban_regex": "[\\u064C-\\u0652]",
+    "allow_tanvin_fathatan": true,
+    "exact_istdp_term": "روان‌درمانی کوتاه‌مدت فشرده",
+    "forbidden_istdp_shortcuts": [
+      "ISTDP",
+      "آی‌اس‌تی‌دی‌پی",
+      "درمان فشرده کوتاه"
+    ],
+    "forbidden_marketing_jargon": [
+      "لندینگ‌پیج",
+      "لندینگ پیج",
+      "قیف",
+      "قیف فروش",
+      "فروش",
+      "تخفیف",
+      "خرید",
+      "ظرفیت محدود",
+      "ثبت‌نام فوری",
+      "پیشنهاد ویژه"
+    ],
+    "forbidden_calques": [
+      "آیا تا به حال",
+      "در این ویدیو",
+      "در این ریل",
+      "این ویدیو برای شماست",
+      "حقیقت شگفت‌انگیز",
+      "بیایید بررسی کنیم",
+      "نکته‌ای که باید بدانید",
+      "شما نیاز دارید که",
+      "در پایان این ویدیو",
+      "بسیار مهم است که",
+      "مهم‌ترین چیز این است که",
+      "رازی که هیچکس به تو نمی‌گوید",
+      "دقیقاً اینجاست که خیلی‌ها",
+      "گوشی رو بذار زمین و از خودت بپرس",
+      "داستان برمی‌گرده",
+      "قسمت بدترش"
+    ]
+  }
+}
