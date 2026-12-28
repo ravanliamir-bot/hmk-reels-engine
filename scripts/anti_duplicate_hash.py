@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """
 HMK Anti-Duplicate Visual Hash Gate (pure ffmpeg + ffprobe + stdlib).
-Computes 64-bit dHash fingerprints across the FULL video timeline:
+Computes 64-bit dHash fingerprints across the FULL video timeline AND cover image:
 - Opening checkpoints: 0.0s, 1.5s, 3.0s (t0_0, t1_5, t3_0)
 - Mid/late checkpoints clamped to video duration: 25%, 50%, 75% (p25, p50, p75)
+- Optional cover image check (--cover) against last 10 stored cover hashes.
 
-Remains 100% backward compatible with legacy 3-hash entries in queue/videohashes.json
-by comparing only the intersection of available hash keys without crashing.
+Hard gate: exits with code 2 when dup_risk is TRUE unless --warn-only is passed.
 """
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
 from typing import Dict, List
 
@@ -47,13 +48,7 @@ def build_checkpoints(duration_sec: float) -> List[tuple[str, float]]:
     return points
 
 
-def dhash_frame(video_path: str, timestamp_sec: float) -> str:
-    cmd = [
-        "ffmpeg", "-v", "error", "-ss", str(timestamp_sec),
-        "-i", video_path, "-vframes", "1",
-        "-vf", "scale=9:8,format=gray", "-f", "rawvideo", "-"
-    ]
-    raw = subprocess.check_output(cmd)
+def _raw_to_dhash(raw: bytes) -> str:
     if len(raw) < 72:
         return "0" * 16
     bits = 0
@@ -62,6 +57,26 @@ def dhash_frame(video_path: str, timestamp_sec: float) -> str:
         for x in range(8):
             bits = (bits << 1) | (1 if raw[row + x] > raw[row + x + 1] else 0)
     return f"{bits:016x}"
+
+
+def dhash_frame(video_path: str, timestamp_sec: float) -> str:
+    cmd = [
+        "ffmpeg", "-v", "error", "-ss", str(timestamp_sec),
+        "-i", video_path, "-vframes", "1",
+        "-vf", "scale=9:8,format=gray", "-f", "rawvideo", "-",
+    ]
+    raw = subprocess.check_output(cmd)
+    return _raw_to_dhash(raw)
+
+
+def dhash_image(image_path: str) -> str:
+    cmd = [
+        "ffmpeg", "-v", "error",
+        "-i", image_path, "-vframes", "1",
+        "-vf", "scale=9:8,format=gray", "-f", "rawvideo", "-",
+    ]
+    raw = subprocess.check_output(cmd)
+    return _raw_to_dhash(raw)
 
 
 def hamming(h1: str, h2: str) -> int:
@@ -108,13 +123,39 @@ def compare_against_registry(
     }
 
 
+def compare_cover_against_registry(
+    cover_hash: str,
+    records: List[dict],
+    episode_id: str,
+) -> Dict[str, object]:
+    cover_records = [
+        r for r in records
+        if r.get("episode_id") != episode_id and isinstance(r.get("cover_hash"), str) and len(r.get("cover_hash", "")) == 16
+    ][-10:]
+    min_dist = 64
+    closest_id = "none"
+    for rec in cover_records:
+        d = hamming(cover_hash, str(rec["cover_hash"]))
+        if d < min_dist:
+            min_dist = d
+            closest_id = str(rec.get("episode_id", "unknown"))
+    return {
+        "cover_compared": len(cover_records),
+        "cover_min_hamming": min_dist,
+        "cover_closest_id": closest_id,
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--video", required=True)
     ap.add_argument("--episode-id", required=True)
+    ap.add_argument("--cover", default="", help="Optional path to cover PNG/JPG for dHash verification")
     ap.add_argument("--registry", default="queue/videohashes.json")
     ap.add_argument("--min-distance", type=int, default=10)
     ap.add_argument("--min-avg-distance", type=float, default=12.0)
+    ap.add_argument("--min-cover-distance", type=int, default=8)
+    ap.add_argument("--warn-only", action="store_true", help="Do not fail build on duplicate risk (debug only)")
     ap.add_argument("--out", default="")
     args = ap.parse_args()
 
@@ -132,7 +173,26 @@ def main():
     compared_keys = int(stats["compared_keys"])
     closest_id = str(stats["closest_id"])
 
-    dup_risk = (min_t0 < args.min_distance) or (min_avg < args.min_avg_distance)
+    video_dup_risk = (min_t0 < args.min_distance) or (min_avg < args.min_avg_distance)
+
+    cover_hash = ""
+    cover_compared = 0
+    cover_min_hamming = 64
+    cover_closest_id = "none"
+    cover_dup_risk = False
+    if args.cover:
+        cover_path = Path(args.cover)
+        if not cover_path.exists():
+            print(f"::error::Cover image not found for hash check: {args.cover}")
+            sys.exit(2)
+        cover_hash = dhash_image(str(cover_path))
+        cstats = compare_cover_against_registry(cover_hash, records, args.episode_id)
+        cover_compared = int(cstats["cover_compared"])
+        cover_min_hamming = int(cstats["cover_min_hamming"])
+        cover_closest_id = str(cstats["cover_closest_id"])
+        cover_dup_risk = cover_compared > 0 and cover_min_hamming < args.min_cover_distance
+
+    dup_risk = video_dup_risk or cover_dup_risk
     lines = [
         f"anti_dup_episode={args.episode_id}",
         f"anti_dup_duration_sec={duration_sec:.2f}",
@@ -143,6 +203,12 @@ def main():
         f"anti_dup_avg_hamming={min_avg:.2f}",
         f"anti_dup_min_hamming={min_frame}",
         f"anti_dup_closest={closest_id}",
+        f"anti_dup_video_risk={'TRUE' if video_dup_risk else 'FALSE'}",
+        f"anti_dup_cover_hash={cover_hash or 'none'}",
+        f"anti_dup_cover_compared={cover_compared}",
+        f"anti_dup_cover_min_hamming={cover_min_hamming}",
+        f"anti_dup_cover_closest={cover_closest_id}",
+        f"anti_dup_cover_risk={'TRUE' if cover_dup_risk else 'FALSE'}",
         f"anti_dup_risk={'TRUE' if dup_risk else 'FALSE'}",
     ]
     report = "\n".join(lines) + "\n"
@@ -151,7 +217,16 @@ def main():
         with open(args.out, "a", encoding="utf-8") as fh:
             fh.write(report)
     if dup_risk:
-        print(f"::warning::Visual similarity risk detected vs {closest_id} (t0={min_t0}, avg={min_avg:.2f}, keys={compared_keys})")
+        msg = (
+            f"Visual similarity risk detected "
+            f"(video_risk={video_dup_risk} vs {closest_id} t0={min_t0} avg={min_avg:.2f}; "
+            f"cover_risk={cover_dup_risk} vs {cover_closest_id} cover_hamming={cover_min_hamming})"
+        )
+        if args.warn_only:
+            print(f"::warning::{msg}")
+        else:
+            print(f"::error::{msg}")
+            sys.exit(2)
 
 
 if __name__ == "__main__":
