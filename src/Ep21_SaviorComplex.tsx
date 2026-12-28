@@ -427,7 +427,6 @@ const HmkKineticTypographyOpener: React.FC<{
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  const accentRgb = hexToRgbString(HMK_THEME.cardAccent);
 
   const exitOpacity = interpolate(
     frame,
@@ -455,10 +454,7 @@ const HmkKineticTypographyOpener: React.FC<{
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: HMK_THEME.bgColor,
-        backgroundImage: `radial-gradient(circle 680px at 50% 42%, rgba(${hexToRgbString(
-          HMK_THEME.glowColor
-        )}, 0.22) 0%, rgba(0, 0, 0, 0) 74%)`,
+        backgroundColor: "#f6f4f0",
         opacity: exitOpacity,
         display: "flex",
         flexDirection: "column",
@@ -479,6 +475,16 @@ const HmkKineticTypographyOpener: React.FC<{
           textAlign: "right",
         }}
       >
+        <div
+          style={{
+            width: 72,
+            height: 4,
+            borderRadius: 99,
+            backgroundColor: "#3b6275",
+            marginBottom: 32,
+          }}
+        />
+
         <div
           style={{
             display: "flex",
@@ -504,7 +510,7 @@ const HmkKineticTypographyOpener: React.FC<{
                   fontSize: isEmphasis ? 74 : 66,
                   fontWeight: 900,
                   lineHeight: 1.32,
-                  color: isEmphasis ? "#FFFFFF" : "rgba(241, 245, 249, 0.92)",
+                  color: isEmphasis ? "#1c2630" : "rgba(28, 38, 48, 0.86)",
                   opacity: Math.min(1, p * 1.15),
                   transform: `translateY(${y.toFixed(1)}px)`,
                   transformOrigin: "center center",
@@ -518,23 +524,38 @@ const HmkKineticTypographyOpener: React.FC<{
 
         <div
           style={{
-            width: `${interpolate(barProgress, [0, 1], [0, 220]).toFixed(1)}px`,
-            height: 8,
-            borderRadius: 99,
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
             marginTop: 34,
-            backgroundColor: HMK_THEME.cardAccent,
-            boxShadow: `0 0 18px rgba(${accentRgb}, 0.28)`,
           }}
-        />
+        >
+          <div
+            style={{
+              width: `${interpolate(barProgress, [0, 1], [0, 176]).toFixed(1)}px`,
+              height: 7,
+              borderRadius: 99,
+              backgroundColor: "#3b6275",
+            }}
+          />
+          <div
+            style={{
+              width: `${interpolate(barProgress, [0, 1], [0, 56]).toFixed(1)}px`,
+              height: 7,
+              borderRadius: 99,
+              backgroundColor: "#9a7852",
+            }}
+          />
+        </div>
 
         {hookSubtitle && (
           <div
             style={{
               marginTop: 24,
               fontSize: 32,
-              fontWeight: 600,
+              fontWeight: 700,
               lineHeight: 1.45,
-              color: "rgba(226, 232, 240, 0.72)",
+              color: "#3b6275",
               opacity: Math.min(1, subProgress),
               transform: `translateY(${interpolate(subProgress, [0, 1], [16, 0]).toFixed(1)}px)`,
               transformOrigin: "center center",
