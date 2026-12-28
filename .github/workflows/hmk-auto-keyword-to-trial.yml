@@ -15,6 +15,16 @@ on:
         required: false
         default: true
         type: boolean
+      opener_template:
+        description: "Optional cover template override (A..F, blank = auto-rotate)"
+        required: false
+        default: ""
+        type: string
+      cover_palette:
+        description: "Optional cover palette override (dark_editorial | crisp_ivory | warm_terracotta)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -496,6 +506,8 @@ jobs:
         if: steps.meta.outputs.skip != 'true'
         env:
           EPISODE_ID: ${{ steps.meta.outputs.episode_id }}
+          OVERRIDE_TEMPLATE: ${{ inputs.opener_template }}
+          OVERRIDE_PALETTE: ${{ inputs.cover_palette }}
         run: |
           python3 - << 'PY'
           import json, hashlib, os
@@ -510,8 +522,10 @@ jobs:
           h = int(hashlib.sha256(ep_id.encode("utf-8")).hexdigest()[:8], 16)
           tpl_choices = [t for t in templates if t != last_tpl] or templates
           pal_choices = [p for p in palettes if p != last_pal] or palettes
-          sel_tpl = tpl_choices[h % len(tpl_choices)]
-          sel_pal = pal_choices[(h // 7) % len(pal_choices)]
+          ov_tpl = os.environ.get("OVERRIDE_TEMPLATE", "").strip()
+          ov_pal = os.environ.get("OVERRIDE_PALETTE", "").strip()
+          sel_tpl = ov_tpl if ov_tpl in templates else tpl_choices[h % len(tpl_choices)]
+          sel_pal = ov_pal if ov_pal in palettes else pal_choices[(h // 7) % len(pal_choices)]
           rp = Path("out/render_props.json")
           data = json.loads(rp.read_text(encoding="utf-8"))
           data["episodeId"] = ep_id
@@ -582,8 +596,10 @@ jobs:
           h = int(hashlib.sha256(ep_id.encode("utf-8")).hexdigest()[:8], 16)
           tpl_choices = [t for t in templates if t != last_tpl] or templates
           pal_choices = [p for p in palettes if p != last_pal] or palettes
-          sel_tpl = tpl_choices[h % len(tpl_choices)]
-          sel_pal = pal_choices[(h // 7) % len(pal_choices)]
+          ov_tpl = os.environ.get("OVERRIDE_TEMPLATE", "").strip()
+          ov_pal = os.environ.get("OVERRIDE_PALETTE", "").strip()
+          sel_tpl = ov_tpl if ov_tpl in templates else tpl_choices[h % len(tpl_choices)]
+          sel_pal = ov_pal if ov_pal in palettes else pal_choices[(h // 7) % len(pal_choices)]
           rp = Path("out/render_props.json")
           data = json.loads(rp.read_text(encoding="utf-8"))
           data["episodeId"] = ep_id
