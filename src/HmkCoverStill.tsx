@@ -251,7 +251,7 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
             right: 40,
             top: 900,
             transform: `scale(0.76) translateY(${interpolate(pop, [0, 1], [36, 0])}px)`,
-            transformOrigin: "top right",
+            transformOrigin: "50% 62%",
             filter: isLight ? "none" : `drop-shadow(0 0 24px rgba(${heartRgb}, 0.28))`,
           }}
         >
@@ -435,7 +435,7 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
             left: 140,
             top: 930,
             transform: `scale(0.76) translateY(${interpolate(pop, [0, 1], [34, 0])}px)`,
-            transformOrigin: "top left",
+            transformOrigin: "50% 62%",
             filter: isLight ? "none" : `drop-shadow(0 0 24px rgba(${heartRgb}, 0.28))`,
           }}
         >
@@ -679,7 +679,7 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
           right: charOnLeft ? undefined : 60,
           top: 900,
           transform: `scale(0.78) translateY(${interpolate(pop, [0, 1], [32, 0])}px)`,
-          transformOrigin: charOnLeft ? "top left" : "top right",
+          transformOrigin: "50% 62%",
           filter: isLight ? "none" : `drop-shadow(0 0 24px rgba(${heartRgb}, 0.28))`,
         }}
       >
