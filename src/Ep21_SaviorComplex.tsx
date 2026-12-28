@@ -414,6 +414,278 @@ const ThemeSpotlightCard: React.FC<{
   );
 };
 
+const OPENER_END_FRAME = 120; // 0..4s @ 30fps
+
+const HmkKineticTypographyOpener: React.FC<{
+  frame: number;
+  fps: number;
+  topic: string;
+  hookSubtitle: string;
+}> = ({ frame, fps, topic, hookSubtitle }) => {
+  if (frame > OPENER_END_FRAME) return null;
+  const lines = topic
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const accentRgb = hexToRgbString(HMK_THEME.cardAccent);
+
+  const exitOpacity = interpolate(
+    frame,
+    [OPENER_END_FRAME - 14, OPENER_END_FRAME],
+    [1, 0],
+    {
+      easing: Easing.out(Easing.cubic),
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
+  );
+
+  const barProgress = spring({
+    frame: Math.max(0, frame - 8),
+    fps,
+    config: { damping: 18, stiffness: 190 },
+  });
+
+  const subProgress = spring({
+    frame: Math.max(0, frame - 12),
+    fps,
+    config: { damping: 20, stiffness: 170 },
+  });
+
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: HMK_THEME.bgColor,
+        backgroundImage: `radial-gradient(circle 680px at 50% 42%, rgba(${hexToRgbString(
+          HMK_THEME.glowColor
+        )}, 0.22) 0%, rgba(0, 0, 0, 0) 74%)`,
+        opacity: exitOpacity,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        padding: "0 84px 220px 84px",
+        pointerEvents: "none",
+        zIndex: 28,
+      }}
+    >
+      <div
+        dir="rtl"
+        lang="fa"
+        style={{
+          width: "100%",
+          maxWidth: 912,
+          fontFamily: HMK_V2_FONT,
+          textAlign: "right",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 18,
+          }}
+        >
+          {lines.map((line, idx) => {
+            const p = spring({
+              frame: Math.max(0, frame - idx * 4),
+              fps,
+              config: { damping: 19, stiffness: 210 },
+            });
+            const y = interpolate(p, [0, 1], [34, 0], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            });
+            const isEmphasis = idx === lines.length - 1;
+            return (
+              <div
+                key={`${idx}-${line}`}
+                style={{
+                  fontSize: isEmphasis ? 74 : 66,
+                  fontWeight: 900,
+                  lineHeight: 1.32,
+                  color: isEmphasis ? "#FFFFFF" : "rgba(241, 245, 249, 0.92)",
+                  opacity: Math.min(1, p * 1.15),
+                  transform: `translateY(${y.toFixed(1)}px)`,
+                  transformOrigin: "center center",
+                }}
+              >
+                {line}
+              </div>
+            );
+          })}
+        </div>
+
+        <div
+          style={{
+            width: `${interpolate(barProgress, [0, 1], [0, 220]).toFixed(1)}px`,
+            height: 8,
+            borderRadius: 99,
+            marginTop: 34,
+            backgroundColor: HMK_THEME.cardAccent,
+            boxShadow: `0 0 18px rgba(${accentRgb}, 0.28)`,
+          }}
+        />
+
+        {hookSubtitle && (
+          <div
+            style={{
+              marginTop: 24,
+              fontSize: 32,
+              fontWeight: 600,
+              lineHeight: 1.45,
+              color: "rgba(226, 232, 240, 0.72)",
+              opacity: Math.min(1, subProgress),
+              transform: `translateY(${interpolate(subProgress, [0, 1], [16, 0]).toFixed(1)}px)`,
+              transformOrigin: "center center",
+            }}
+          >
+            {hookSubtitle}
+          </div>
+        )}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const HmkContrastCardOpener: React.FC<{
+  frame: number;
+  fps: number;
+  hookSubtitle: string;
+  realityLine: string;
+}> = ({ frame, fps, hookSubtitle, realityLine }) => {
+  if (frame > OPENER_END_FRAME) return null;
+  const accentRgb = hexToRgbString(HMK_THEME.cardAccent);
+
+  const exitOpacity = interpolate(
+    frame,
+    [OPENER_END_FRAME - 14, OPENER_END_FRAME],
+    [1, 0],
+    {
+      easing: Easing.out(Easing.cubic),
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
+  );
+
+  const c1Enter = spring({
+    frame: Math.max(0, frame - 2),
+    fps,
+    config: { damping: 19, stiffness: 210 },
+  });
+  const c2Enter = spring({
+    frame: Math.max(0, frame - 24),
+    fps,
+    config: { damping: 18, stiffness: 200 },
+  });
+  // Dim-Non-Active handoff: card 1 dims to 0.35 once card 2 takes focus
+  const card1Focus = interpolate(frame, [24, 40], [1.0, 0.35], {
+    easing: Easing.inOut(Easing.cubic),
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const card2Focus = interpolate(frame, [24, 40], [0.35, 1.0], {
+    easing: Easing.inOut(Easing.cubic),
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: HMK_THEME.bgColor,
+        opacity: exitOpacity,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        padding: "0 72px 230px 72px",
+        gap: 28,
+        pointerEvents: "none",
+        zIndex: 28,
+      }}
+    >
+      <div
+        dir="rtl"
+        lang="fa"
+        style={{
+          width: "100%",
+          maxWidth: 936,
+          padding: "36px 40px",
+          borderRadius: 24,
+          backgroundColor: "rgba(30, 37, 56, 0.88)",
+          border: "1.5px solid rgba(226, 232, 240, 0.22)",
+          fontFamily: HMK_V2_FONT,
+          textAlign: "right",
+          opacity: Math.min(c1Enter, card1Focus),
+          transform: `translateY(${interpolate(c1Enter, [0, 1], [28, 0]).toFixed(1)}px)`,
+          transformOrigin: "center center",
+        }}
+      >
+        <div
+          style={{
+            fontSize: 28,
+            fontWeight: 700,
+            color: "rgba(226, 232, 240, 0.72)",
+            marginBottom: 10,
+          }}
+        >
+          ظاهراً
+        </div>
+        <div
+          style={{
+            fontSize: 48,
+            fontWeight: 800,
+            color: "#F1F5F9",
+            lineHeight: 1.38,
+          }}
+        >
+          {hookSubtitle}
+        </div>
+      </div>
+
+      <div
+        dir="rtl"
+        lang="fa"
+        style={{
+          width: "100%",
+          maxWidth: 936,
+          padding: "36px 40px",
+          borderRadius: 24,
+          backgroundColor: "rgba(18, 24, 38, 0.94)",
+          border: `2px solid rgba(${accentRgb}, 0.78)`,
+          fontFamily: HMK_V2_FONT,
+          textAlign: "right",
+          opacity: Math.min(c2Enter, card2Focus),
+          transform: `translateY(${interpolate(c2Enter, [0, 1], [28, 0]).toFixed(1)}px)`,
+          transformOrigin: "center center",
+        }}
+      >
+        <div
+          style={{
+            fontSize: 28,
+            fontWeight: 800,
+            color: HMK_THEME.cardAccent,
+            marginBottom: 10,
+          }}
+        >
+          واقعیت اینه
+        </div>
+        <div
+          style={{
+            fontSize: 48,
+            fontWeight: 900,
+            color: "#FFFFFF",
+            lineHeight: 1.38,
+          }}
+        >
+          {realityLine}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
@@ -507,6 +779,17 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
   const tensionTintOp = Number(((0.22 * sign2Weight) * (1 - loopBlend)).toFixed(3));
   const amberShiftOp = Number(((0.18 * sign1Weight) * (1 - loopBlend)).toFixed(3));
 
+  const openerMode = HMK_THEME.openerMode ?? "actor_stage";
+  const openerActive = openerMode !== "actor_stage" && frame <= OPENER_END_FRAME;
+  const openerFadeInStage =
+    openerMode === "actor_stage"
+      ? 1
+      : interpolate(frame, [OPENER_END_FRAME - 16, OPENER_END_FRAME], [0, 1], {
+          easing: Easing.out(Easing.cubic),
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        });
+
   const reframeBeat =
     beats.find((b) => b.id === "reframe") ?? beats[beats.length - 1];
   const rescuerStart = f(reframeBeat.startSec);
@@ -545,25 +828,30 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
           />
         )}
 
-        <HmkBrandSignatureHook heartCenterY={760} />
+        {openerFadeInStage > 0.01 && (
+          <AbsoluteFill style={{ opacity: openerFadeInStage, pointerEvents: "none" }}>
+            <HmkBrandSignatureHook heartCenterY={760} />
 
-        <div
-          style={{
-            position: "absolute",
-            left: HMK_THEME.ch.x,
-            top: HMK_THEME.ch.y,
-            width: 800,
-            height: 1020,
-            transform: `translate3d(${beatShiftX.toFixed(1)}px, ${beatShiftY.toFixed(1)}px, 0)`,
-            pointerEvents: "none",
-          }}
-        >
-          <HmkActorRigV2
-            keyframes={actorKeyframes}
-            audioEnvelope={liveEnvelope}
-            scale={Number((HMK_THEME.charScale * hookPulse * beatScaleBoost).toFixed(4))}
-          />
-        </div>
+            <div
+              style={{
+                position: "absolute",
+                left: HMK_THEME.ch.x,
+                top: HMK_THEME.ch.y,
+                width: 800,
+                height: 1020,
+                transform: `translate3d(${beatShiftX.toFixed(1)}px, ${beatShiftY.toFixed(1)}px, 0)`,
+                transformOrigin: "center center",
+                pointerEvents: "none",
+              }}
+            >
+              <HmkActorRigV2
+                keyframes={actorKeyframes}
+                audioEnvelope={liveEnvelope}
+                scale={Number((HMK_THEME.charScale * hookPulse * beatScaleBoost).toFixed(4))}
+              />
+            </div>
+          </AbsoluteFill>
+        )}
 
         <HmkVisualMetaphor
           symbol={activeBeat.visualSymbol}
@@ -601,11 +889,28 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
           question={HMK_LOCKED_SCRIPT.rescuerQuestion ?? reframeBeat.subtitle}
         />
 
+        {openerMode === "kinetic_typography" && openerActive && (
+          <HmkKineticTypographyOpener
+            frame={frame}
+            fps={fps}
+            topic={HMK_LOCKED_SCRIPT.topic}
+            hookSubtitle={beats[0]?.subtitle ?? ""}
+          />
+        )}
+        {openerMode === "contrast_card" && openerActive && (
+          <HmkContrastCardOpener
+            frame={frame}
+            fps={fps}
+            hookSubtitle={beats[0]?.subtitle ?? ""}
+            realityLine={beats[2]?.subtitle ?? beats[1]?.subtitle ?? ""}
+          />
+        )}
+
         <HmkCaptionTrack cues={captionCues} audioEnvelope={liveEnvelope} />
 
         <HmkBrandBadgeV2 position="bottom-center" glow={true} />
       </HmkSceneStageV2>
-      <HmkCoverOverlay />
+      {openerMode === "actor_stage" && <HmkCoverOverlay />}
     </AbsoluteFill>
   );
 };
