@@ -1,28 +1,14 @@
 #!/usr/bin/env python3
 """
-Strict video storytelling, retention, taste-skill & Persian clinical validator
-for ravanliamir-bot/hmk-reels-engine.
+Strict video storytelling, retention, Modern Story Arc (70 -> 90),
+taste-skill & Persian clinical validator for ravanliamir-bot/hmk-reels-engine.
 
 Zero external dependencies (Python 3 stdlib only).
 Reads rules from hmk_video_storytelling_rules.json (adjacent or repo root)
 and validates either:
-- JSON script payload:
-  {
-    "cover_headline": "...",
-    "beats": ["...", ...],
-    "meta": {
-      "hud_max_y": 560,
-      "stagger_frames": 4,
-      "dim_active": 1.0,
-      "dim_inactive": 0.35,
-      "clean_cut_empty_frames": 18,
-      "renderer": "chromium_rtl_harfbuzz_vazirmatn",
-      "uses_pillow": false,
-      "single_palette": true,
-      "next_topic_bridge": "..."
-    }
-  }
-- Plain text script with "|||" beat separators.
+- JSON script payload
+- Plain text script with "|||" beat separators
+- Built-in --self-test suite (boundary-setting passing script + failing anti-pattern script)
 """
 import argparse
 import json
@@ -75,6 +61,11 @@ def normalize_persian(text: str) -> str:
     )
 
 
+def split_sentences(text: str) -> List[str]:
+    parts = re.split(r"[.!؟؛\n]+", text)
+    return [p.strip() for p in parts if p.strip()]
+
+
 def validate_payload(payload: Dict[str, Any], rules: Dict[str, Any]) -> Dict[str, Any]:
     issues: List[str] = []
     warnings: List[str] = []
@@ -92,6 +83,7 @@ def validate_payload(payload: Dict[str, Any], rules: Dict[str, Any]) -> Dict[str
     ts = rules["taste_skill_craft"]
     pc = rules["persian_clinical_scriptwriter"]
     ce = rules.get("cultural_equivalents_not_translation", {})
+    msa = rules.get("modern_story_arc", {})
 
     # 1) Tanvin-safe diacritic check (blocks [\u064C-\u0652], allows \u064B e.g. دقیقاً)
     diacritic_re = re.compile(pc["diacritic_ban_regex"])
@@ -178,6 +170,42 @@ def validate_payload(payload: Dict[str, Any], rules: Dict[str, Any]) -> Dict[str
     if not any(normalize_persian(cue) in norm_last for cue in rule_d["bridge_cues"]):
         warnings.append("RULE_D_BRIDGE_MISSING: Final beat lacks a clear topic bridge (e.g., 'توی ویدیوی بعدی...').")
 
+    # 8b) Modern Story Arc (70 -> 90)
+    arc_status = {"start_at_70": True, "spike_at_90": True, "no_flat_spot": True}
+    if msa.get("enabled"):
+        s70 = msa.get("start_at_70", {})
+        if s70.get("enabled"):
+            for slow in s70.get("slow_intro_words", []):
+                ns = normalize_persian(slow)
+                if ns and norm_b1.startswith(ns):
+                    arc_status["start_at_70"] = False
+                    issues.append(f"MODERN_ARC_START_AT_70: Beat 1 starts with slow intro '{slow}'. Drop directly into tension/action.")
+
+        s90 = msa.get("spike_at_90", {})
+        if s90.get("enabled"):
+            idxs = s90.get("window_beats", [1, 2])
+            win_text = normalize_persian(" ".join(beats[i] for i in idxs if 0 <= i < len(beats)))
+            shift_cues = [normalize_persian(c) for c in s90.get("shift_cues", [])]
+            has_spike = has_contrast or any(c and c in win_text for c in shift_cues)
+            if not has_spike:
+                arc_status["spike_at_90"] = False
+                issues.append("MODERN_ARC_SPIKE_AT_90: Beats 2-3 lack a concrete contrast or tension shift (spike to 90).")
+
+        nfs = msa.get("no_flat_spot", {})
+        if nfs.get("enabled"):
+            max_sent = int(nfs.get("max_words_per_sentence", 28))
+            max_beat = int(nfs.get("max_words_per_beat", 42))
+            for idx, b in enumerate(beats):
+                bw = len(b.split())
+                if bw > max_beat:
+                    arc_status["no_flat_spot"] = False
+                    issues.append(f"MODERN_ARC_FLAT_BEAT: Beat {idx + 1} has {bw} words (max {max_beat}). Tighten to keep pacing sharp.")
+                for sent in split_sentences(b):
+                    sw = len(sent.split())
+                    if sw > max_sent:
+                        arc_status["no_flat_spot"] = False
+                        issues.append(f"MODERN_ARC_FLAT_SENTENCE: Beat {idx + 1} has a {sw}-word sentence (max {max_sent}). Split or cut filler.")
+
     # 9) Taste-skill visual/timing metadata checks (if supplied)
     if meta:
         hud_max_y = meta.get("hud_max_y")
@@ -209,20 +237,87 @@ def validate_payload(payload: Dict[str, Any], rules: Dict[str, Any]) -> Dict[str
         "word_count": len(words),
         "beat_1_word_count": len(b1_words),
         "has_mid_contrast": has_contrast,
+        "modern_story_arc": arc_status,
         "issues": issues,
         "warnings": warnings,
         "passed": len(issues) == 0,
     }
 
 
+def run_self_test(rules: Dict[str, Any]) -> int:
+    # Case 1: Current boundary-setting script from src/hmkScriptConfig.ts (should PASS)
+    good_payload = {
+        "cover_headline": "یه «نه» ساده گفتی؛\nچرا تا صبح عذاب داری؟",
+        "beats": [
+            "پیام رو باز می‌کنی، فقط نوشتی «امشب نمی‌رسم»؛ هنوز ارسال نشده، سه بار پاکش می‌کنی و دستت می‌لرزه.",
+            "اون دل‌شوره از بد بودن تو نیست. فقط بدنت عادت کرده هر وقت هوای خودتو داری، سریع آلارم بده که نکنه طرف دلخور شه.",
+            "ظاهرا داری ادب به خرج می‌دی که جمع نشکنه؛ ولی در واقع داری یه خشم کهنه می‌ریزی تو خودت، فقط برای اینکه نیم ساعت اول راحت‌تر بگذره.",
+            "توی روان‌درمانی کوتاه‌مدت فشرده دقیقا روی همین گلوگاه کار می‌کنیم که سر دوراهی بله یا نه گیر نکنی. این بار فقط بنویس: «الان دستم پره، نمی‌رسم؛ فردا یه تایم می‌ذاریم.»",
+            "ویدیوی بعدی سراغ یه گره نزدیک‌تر می‌ریم: چرا هر چی طرف بیشتر فاصله می‌گیره، تو بیشتر دلت می‌خواد دنبالش بدوی؟",
+        ],
+        "meta": {
+            "hud_max_y": 540,
+            "stagger_frames": 4,
+            "dim_active": 1.0,
+            "dim_inactive": 0.35,
+            "clean_cut_empty_frames": 18,
+            "renderer": "chromium_rtl_harfbuzz_vazirmatn",
+            "uses_pillow": False,
+            "single_palette": True,
+        },
+    }
+
+    # Case 2: Intentionally bad script (should FAIL multiple gates)
+    bad_payload = {
+        "cover_headline": "مرزبندی",
+        "beats": [
+            "سلام دوستان عزیز امروز می‌خوایم درباره موضوعی صحبت کنیم که خیلی مهمه و باید بلد باشید که چرا اینجوری می‌شه",
+            "وقتی احساسات رو زیر فرش پنهان می‌کنی و در ISTDP کار نمی‌کنی همه‌چیز سخت‌تر می‌شه و طول می‌کشه تا بفهمی دقیقا چه اتفاقی داره می‌افته چون همیشه عادت کردی ساکت بمونی و چیزی نگی و ادامه بدی",
+            "برای همین همه چی پیچیده‌تر می‌شه و اگر این الگو ادامه پیدا کنه فشار بیشتری روی تو میاد",
+            "منو فالو کن تا بیشتر یاد بگیری.",
+        ],
+        "meta": {"dim_active": 1.0, "dim_inactive": 0.35, "clean_cut_empty_frames": 18},
+    }
+
+    r_good = validate_payload(good_payload, rules)
+    r_bad = validate_payload(bad_payload, rules)
+
+    bad_codes = " | ".join(r_bad["issues"])
+    checks = {
+        "boundary_script_passed": r_good["passed"] is True,
+        "bad_script_failed": r_bad["passed"] is False,
+        "caught_start_at_70": "MODERN_ARC_START_AT_70" in bad_codes,
+        "caught_spike_at_90": "MODERN_ARC_SPIKE_AT_90" in bad_codes,
+        "caught_flat_spot": ("MODERN_ARC_FLAT_BEAT" in bad_codes or "MODERN_ARC_FLAT_SENTENCE" in bad_codes),
+        "caught_calque": "ENGLISH_IDIOM_CALQUE" in bad_codes,
+        "caught_istdp_shortcut": "ISTDP_TERMINOLOGY" in bad_codes,
+        "caught_generic_cta": "RULE_D_GENERIC_CTA" in bad_codes,
+    }
+    all_ok = all(checks.values())
+    print(json.dumps({
+        "self_test_passed": all_ok,
+        "rules_version": rules.get("version"),
+        "checks": checks,
+        "boundary_script_result": r_good,
+        "bad_script_issues": r_bad["issues"],
+    }, ensure_ascii=False, indent=2))
+    return 0 if all_ok else 1
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Validate HMK Persian video scripts against retention & taste-skill rules.")
-    parser.add_argument("input", help="Path to JSON payload or plain text script (||| separated)")
+    parser = argparse.ArgumentParser(description="Validate HMK Persian video scripts against retention, Modern Story Arc & taste-skill rules.")
+    parser.add_argument("input", nargs="?", help="Path to JSON payload or plain text script (||| separated)")
     parser.add_argument("--rules", default=None, help="Optional path to hmk_video_storytelling_rules.json")
     parser.add_argument("--strict", action="store_true", help="Exit non-zero if any hard issues exist")
+    parser.add_argument("--self-test", action="store_true", help="Run built-in validation self-tests")
     args = parser.parse_args()
 
     rules = load_rules(args.rules)
+    if args.self_test:
+        sys.exit(run_self_test(rules))
+    if not args.input:
+        parser.error("input path is required unless --self-test is provided")
+
     payload = load_payload(args.input)
     report = validate_payload(payload, rules)
     print(json.dumps(report, ensure_ascii=False, indent=2))
