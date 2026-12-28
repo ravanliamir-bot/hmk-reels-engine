@@ -1,38 +1,59 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "engine": "hmk-reels-engine",
-  "updated_at": "2026-12-27",
+  "updated_at": "2026-12-28",
   "cultural_equivalents_not_translation": {
     "enabled": true,
     "description": "NEVER translate English thought patterns or idioms word-for-word into Persian. Always close the English source and find the real Iranian Persian spoken/cultural equivalent first.",
     "banned_english_idiom_calques": [
       {
         "calque": "زیر فرش پنهان کردن",
-        "patterns": ["زیر فرش پنهان", "زیر فرش قایم", "زیر فرش جارو"],
+        "patterns": [
+          "زیر فرش پنهان",
+          "زیر فرش قایم",
+          "زیر فرش جارو"
+        ],
         "english_source": "sweep under the rug",
         "preferred_persian_equivalent": "می‌ریزی تو خودت"
       },
       {
         "calque": "بار دیگران را برداشتن",
-        "patterns": ["بار دیگران را برمی‌دار", "بار دیگران رو برمی‌دار", "بار دیگران را برداشت", "بار بقیه را برمی‌دار"],
+        "patterns": [
+          "بار دیگران را برمی‌دار",
+          "بار دیگران رو برمی‌دار",
+          "بار دیگران را برداشت",
+          "بار بقیه را برمی‌دار"
+        ],
         "english_source": "carrying others' weight / burden",
         "preferred_persian_equivalent": "جور بقیه رو می‌کشی"
       },
       {
         "calque": "از توان خودم محافظت کردن",
-        "patterns": ["از توان خودم محافظت", "از انرژی خودم محافظت", "از ظرفیت خودم محافظت"],
+        "patterns": [
+          "از توان خودم محافظت",
+          "از انرژی خودم محافظت",
+          "از ظرفیت خودم محافظت"
+        ],
         "english_source": "protecting my capacity / energy",
         "preferred_persian_equivalent": "الان کشش ندارم"
       },
       {
         "calque": "دست رد زدن",
-        "patterns": ["دست رد بزن", "دست رد زدن", "دست رد می‌زن"],
+        "patterns": [
+          "دست رد بزن",
+          "دست رد زدن",
+          "دست رد می‌زن"
+        ],
         "english_source": "turn someone down / reject",
         "preferred_persian_equivalent": "یه بار بگی نه"
       },
       {
         "calque": "آدم بدی به نظر بیایی",
-        "patterns": ["آدم بدی به نظر بیا", "آدم بدی به نظر برس", "آدم بد به نظر"],
+        "patterns": [
+          "آدم بدی به نظر بیا",
+          "آدم بدی به نظر برس",
+          "آدم بد به نظر"
+        ],
         "english_source": "come across as / seem like the bad guy",
         "preferred_persian_equivalent": "فکر کنن بدجنس شدی"
       }
@@ -97,19 +118,40 @@
     },
     "rule_c_mid_video_pattern_shift": {
       "enabled": true,
-      "window_seconds": [15, 25],
+      "window_seconds": [
+        15,
+        25
+      ],
       "required_pattern": "2-card contrast",
       "dim_non_active": {
         "active_opacity": 1.0,
         "inactive_opacity": 0.35
       },
-      "clean_cut_empty_frames": [15, 25],
+      "clean_cut_empty_frames": [
+        15,
+        25
+      ],
       "contrast_pairs": [
-        ["ظاهراً", "در واقع"],
-        ["واکنش دفاعی", "احساس واقعی"],
-        ["ظاهرا", "واقعیت"],
-        ["روی کاغذ", "در عمل"],
-        ["نشان می‌دهد", "پنهان"]
+        [
+          "ظاهراً",
+          "در واقع"
+        ],
+        [
+          "واکنش دفاعی",
+          "احساس واقعی"
+        ],
+        [
+          "ظاهرا",
+          "واقعیت"
+        ],
+        [
+          "روی کاغذ",
+          "در عمل"
+        ],
+        [
+          "نشان می‌دهد",
+          "پنهان"
+        ]
       ]
     },
     "rule_d_chained_end_bridge": {
@@ -139,7 +181,10 @@
     "single_cohesive_palette": true,
     "allow_neon_glow_overload": false,
     "motion_curve": "spring_or_eased_no_linear_organic",
-    "stagger_frames": [3, 6],
+    "stagger_frames": [
+      3,
+      6
+    ],
     "equal_edges": true,
     "hud_max_y": 560,
     "text_renderer": "chromium_rtl_harfbuzz_vazirmatn",
@@ -152,8 +197,14 @@
   },
   "persian_clinical_scriptwriter": {
     "beat_separator": "|||",
-    "beat_count_range": [4, 5],
-    "word_count_range": [75, 160],
+    "beat_count_range": [
+      4,
+      5
+    ],
+    "word_count_range": [
+      75,
+      160
+    ],
     "diacritic_ban_regex": "[\\u064C-\\u0652]",
     "allow_tanvin_fathatan": true,
     "exact_istdp_term": "روان‌درمانی کوتاه‌مدت فشرده",
@@ -192,5 +243,59 @@
       "داستان برمی‌گرده",
       "قسمت بدترش"
     ]
+  },
+  "modern_story_arc": {
+    "enabled": true,
+    "description": "Modern Story Arc (70 -> 90): start mid-tension with zero slow intro, spike to 90 in Beat 2-3 via concrete contrast/shift, and avoid flat bloated sentences or beats.",
+    "start_at_70": {
+      "enabled": true,
+      "description": "First beat drops viewer immediately into action/tension with zero slow intro words.",
+      "slow_intro_words": [
+        "سلام",
+        "درود",
+        "خب",
+        "بچه ها",
+        "بچه‌ها",
+        "دوستان",
+        "امروز",
+        "توی این ویدیو",
+        "در این ویدیو",
+        "می‌خوام درباره",
+        "می خوام درباره",
+        "بیایید درباره",
+        "بریم سراغ",
+        "شاید براتون پیش اومده",
+        "همه ما می‌دونیم",
+        "همه ما میدونیم"
+      ]
+    },
+    "spike_at_90": {
+      "enabled": true,
+      "description": "Beats 2-3 must spike tension with a concrete contrast or sharp emotional/pattern shift.",
+      "window_beats": [
+        1,
+        2
+      ],
+      "shift_cues": [
+        "اما",
+        "ولی",
+        "در واقع",
+        "واقعیت",
+        "ظاهرا",
+        "ظاهراً",
+        "نه از",
+        "نیست",
+        "برعکس",
+        "در برابر",
+        "آلارم",
+        "خشم"
+      ]
+    },
+    "no_flat_spot": {
+      "enabled": true,
+      "description": "Prevent bloated flat lectures by capping words per sentence and words per beat.",
+      "max_words_per_sentence": 28,
+      "max_words_per_beat": 42
+    }
   }
 }
