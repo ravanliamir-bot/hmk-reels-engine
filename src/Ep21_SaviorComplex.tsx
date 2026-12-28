@@ -501,9 +501,9 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
   };
   const sign1Weight = smoothWin(sign1StartF, sign1EndF, 10);
   const sign2Weight = smoothWin(sign2StartF, sign2EndF, 10);
-  const beatShiftX = (-76 * sign1Weight + 88 * sign2Weight) * (1 - loopBlend);
-  const beatShiftY = (-18 * sign1Weight - 34 * sign2Weight) * (1 - loopBlend);
-  const beatScaleBoost = 1 + (0.06 * sign1Weight + 0.13 * sign2Weight) * (1 - loopBlend);
+  const beatShiftX = (-36 * sign1Weight + 36 * sign2Weight) * (1 - loopBlend);
+  const beatShiftY = 0;
+  const beatScaleBoost = 1 + (0.02 * sign1Weight + 0.04 * sign2Weight) * (1 - loopBlend);
   const tensionTintOp = Number(((0.22 * sign2Weight) * (1 - loopBlend)).toFixed(3));
   const amberShiftOp = Number(((0.18 * sign1Weight) * (1 - loopBlend)).toFixed(3));
 
@@ -552,14 +552,16 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
             position: "absolute",
             left: HMK_THEME.ch.x,
             top: HMK_THEME.ch.y,
-            transform: `translate3d(${beatShiftX.toFixed(1)}px, ${beatShiftY.toFixed(1)}px, 0) scale(${(HMK_THEME.charScale * hookPulse * beatScaleBoost).toFixed(4)})`,
-            transformOrigin: "top left",
+            width: 800,
+            height: 1020,
+            transform: `translate3d(${beatShiftX.toFixed(1)}px, ${beatShiftY.toFixed(1)}px, 0)`,
             pointerEvents: "none",
           }}
         >
           <HmkActorRigV2
             keyframes={actorKeyframes}
             audioEnvelope={liveEnvelope}
+            scale={Number((HMK_THEME.charScale * hookPulse * beatScaleBoost).toFixed(4))}
           />
         </div>
 
