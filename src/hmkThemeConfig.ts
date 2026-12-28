@@ -5,6 +5,107 @@ export type HmkActorPose = "open" | "calm" | "shrug" | "guard";
 export type HmkOpenerTemplate = "A" | "B" | "C" | "D" | "E" | "F";
 export type HmkOpenerMode = "kinetic_typography" | "contrast_card" | "actor_stage";
 export type HmkGlowAnchor = "center" | "top-left" | "top-right" | "bottom-left" | "bottom-right";
+export type HmkCoverPaletteId = "dark_editorial" | "crisp_ivory" | "warm_terracotta";
+
+export interface HmkCoverPalette {
+  id: HmkCoverPaletteId;
+  polarity: "dark" | "light" | "warm";
+  bgColor: string;
+  glowColor: string;
+  cardBg: string;
+  cardBorder: string;
+  cardAccent: string;
+  headlineColor: string;
+  subtextColor: string;
+  badgeBg: string;
+  badgeText: string;
+  accentTextOnFill: string;
+  charFill: string;
+  charStroke: string;
+  heartColor: string;
+  pillBg: string;
+  pillText: string;
+  shadowColor: string;
+}
+
+export const HMK_COVER_PALETTES: HmkCoverPalette[] = [
+  {
+    id: "dark_editorial",
+    polarity: "dark",
+    bgColor: "#0B1618",
+    glowColor: "#3D8078",
+    cardBg: "rgba(18, 34, 38, 0.94)",
+    cardBorder: "rgba(217, 146, 98, 0.62)",
+    cardAccent: "#D99262",
+    headlineColor: "#F8FAFC",
+    subtextColor: "#D6E2E5",
+    badgeBg: "rgba(217, 146, 98, 0.18)",
+    badgeText: "#F3C39E",
+    accentTextOnFill: "#0B1618",
+    charFill: "#13282C",
+    charStroke: "#CBE3DE",
+    heartColor: "#D99262",
+    pillBg: "rgba(8, 16, 18, 0.88)",
+    pillText: "#F8FAFC",
+    shadowColor: "rgba(0, 0, 0, 0.62)",
+  },
+  {
+    id: "crisp_ivory",
+    polarity: "light",
+    bgColor: "#F5F1EA",
+    glowColor: "#C9BFB0",
+    cardBg: "rgba(255, 253, 249, 0.96)",
+    cardBorder: "rgba(20, 33, 36, 0.24)",
+    cardAccent: "#B35634",
+    headlineColor: "#142124",
+    subtextColor: "#334448",
+    badgeBg: "rgba(179, 86, 52, 0.13)",
+    badgeText: "#8C3D21",
+    accentTextOnFill: "#FFFDF9",
+    charFill: "#E8E1D6",
+    charStroke: "#1A3236",
+    heartColor: "#B35634",
+    pillBg: "rgba(20, 33, 36, 0.94)",
+    pillText: "#F5F1EA",
+    shadowColor: "rgba(20, 33, 36, 0.16)",
+  },
+  {
+    id: "warm_terracotta",
+    polarity: "warm",
+    bgColor: "#241612",
+    glowColor: "#A65B38",
+    cardBg: "rgba(42, 24, 19, 0.94)",
+    cardBorder: "rgba(240, 179, 122, 0.58)",
+    cardAccent: "#E89B5A",
+    headlineColor: "#FFF6EE",
+    subtextColor: "#EED7C8",
+    badgeBg: "rgba(232, 155, 90, 0.20)",
+    badgeText: "#FFD6AD",
+    accentTextOnFill: "#241612",
+    charFill: "#331D17",
+    charStroke: "#F5DFD0",
+    heartColor: "#E89B5A",
+    pillBg: "rgba(26, 14, 11, 0.90)",
+    pillText: "#FFF6EE",
+    shadowColor: "rgba(15, 7, 5, 0.66)",
+  },
+];
+
+function hashKey(str: string): number {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
+export function resolveHmkCoverPalette(key: string, paletteId?: string): HmkCoverPalette {
+  if (paletteId) {
+    const found = HMK_COVER_PALETTES.find((p) => p.id === paletteId);
+    if (found) return found;
+  }
+  return HMK_COVER_PALETTES[hashKey(key || "hmk") % HMK_COVER_PALETTES.length];
+}
 
 export interface HmkThemeConfig {
   bgColor: string;
@@ -56,7 +157,7 @@ export const HMK_THEME: HmkThemeConfig = {
   pose: "open",
   charScale: 0.96,
   charSide: "center",
-  openerTemplate: "D",
+  // openerTemplate intentionally omitted so A..F rotates dynamically by episode_id/topic
   openerMode: "contrast_card",
   coverThumbOffsetMs: 900,
   clShow: true,
