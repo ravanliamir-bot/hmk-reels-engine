@@ -56,6 +56,7 @@ def normalize_persian(text: str) -> str:
     return (
         text.replace("ي", "ی")
         .replace("ك", "ک")
+        .replace("\u064b", "")
         .replace("\u200c", " ")
         .strip()
     )
