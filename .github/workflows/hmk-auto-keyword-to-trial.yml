@@ -2,7 +2,7 @@ name: HMK Fenrir 3-Layer Autopilot (No RVC)
 
 on:
   schedule:
-    - cron: "0 */8 * * *"
+    - cron: "0 15 * * *"
   workflow_dispatch:
     inputs:
       keyword:
@@ -497,6 +497,29 @@ jobs:
         env:
           EPISODE_ID: ${{ steps.meta.outputs.episode_id }}
         run: |
+          python3 - << 'PY'
+          import json, hashlib, os
+          from pathlib import Path
+          ep_id = os.environ["EPISODE_ID"]
+          reg_p = Path("queue/videohashes.json")
+          recs = json.loads(reg_p.read_text(encoding="utf-8")) if reg_p.exists() else []
+          last_tpl = recs[-1].get("template", "")[:1] if recs else ""
+          last_pal = recs[-1].get("palette", "") if recs else ""
+          templates = ["A", "B", "C", "D", "E", "F"]
+          palettes = ["dark_editorial", "crisp_ivory", "warm_terracotta"]
+          h = int(hashlib.sha256(ep_id.encode("utf-8")).hexdigest()[:8], 16)
+          tpl_choices = [t for t in templates if t != last_tpl] or templates
+          pal_choices = [p for p in palettes if p != last_pal] or palettes
+          sel_tpl = tpl_choices[h % len(tpl_choices)]
+          sel_pal = pal_choices[(h // 7) % len(pal_choices)]
+          rp = Path("out/render_props.json")
+          data = json.loads(rp.read_text(encoding="utf-8"))
+          data["episodeId"] = ep_id
+          data["openerTemplate"] = sel_tpl
+          data["coverPalette"] = sel_pal
+          rp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(f"Pre-render cover rotation: template={sel_tpl}, palette={sel_pal}")
+          PY
           npx remotion render src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_raw.mp4" --props=out/render_props.json --muted --concurrency=4 --codec=h264
           ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav -c:v libx264 -preset medium -crf 27 -maxrate 1000k -bufsize 2000k -pix_fmt yuv420p -c:a aac -b:a 160k -ar 48000 -movflags +faststart "out/${EPISODE_ID}_ig.mp4"
           ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name -of default=noprint_wrappers=1 "out/${EPISODE_ID}_ig.mp4" > out/qa_report.txt
@@ -546,8 +569,35 @@ jobs:
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_sign2.png" --props=out/render_props.json --frame="$F_SIGN2"
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_sign3.png" --props=out/render_props.json --frame="$F_SIGN3"
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_cta.png" --props=out/render_props.json --frame="$F_CTA"
+          python3 - << 'PY'
+          import json, hashlib, os
+          from pathlib import Path
+          ep_id = os.environ["EPISODE_ID"]
+          reg_p = Path("queue/videohashes.json")
+          recs = json.loads(reg_p.read_text(encoding="utf-8")) if reg_p.exists() else []
+          last_tpl = recs[-1].get("template", "")[:1] if recs else ""
+          last_pal = recs[-1].get("palette", "") if recs else ""
+          templates = ["A", "B", "C", "D", "E", "F"]
+          palettes = ["dark_editorial", "crisp_ivory", "warm_terracotta"]
+          h = int(hashlib.sha256(ep_id.encode("utf-8")).hexdigest()[:8], 16)
+          tpl_choices = [t for t in templates if t != last_tpl] or templates
+          pal_choices = [p for p in palettes if p != last_pal] or palettes
+          sel_tpl = tpl_choices[h % len(tpl_choices)]
+          sel_pal = pal_choices[(h // 7) % len(pal_choices)]
+          rp = Path("out/render_props.json")
+          data = json.loads(rp.read_text(encoding="utf-8"))
+          data["episodeId"] = ep_id
+          data["openerTemplate"] = sel_tpl
+          data["coverPalette"] = sel_pal
+          rp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(f"cover_rotation_episode={ep_id}")
+          print(f"cover_rotation_template={sel_tpl}")
+          print(f"cover_rotation_palette={sel_pal}")
+          with open("out/qa_report.txt", "a", encoding="utf-8") as fh:
+              fh.write(f"cover_rotation_template={sel_tpl}\ncover_rotation_palette={sel_pal}\n")
+          PY
           npx remotion still src/index.ts "HmkCoverStill" "out/${EPISODE_ID}_cover.png" --props=out/render_props.json
-          python3 scripts/anti_duplicate_hash.py --video "out/${EPISODE_ID}_ig.mp4" --episode-id "${EPISODE_ID}" --registry queue/videohashes.json --min-distance 10 --out out/qa_report.txt
+          python3 scripts/anti_duplicate_hash.py --video "out/${EPISODE_ID}_ig.mp4" --cover "out/${EPISODE_ID}_cover.png" --episode-id "${EPISODE_ID}" --registry queue/videohashes.json --min-distance 10 --min-cover-distance 8 --out out/qa_report.txt
 
       - name: Upload rendered MP4, audio, script spec & QA stills
         if: steps.meta.outputs.skip != 'true'
