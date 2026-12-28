@@ -3,6 +3,7 @@ export type HmkSpotlightStyle = "gold-edge" | "glass-clean" | "accent-bar" | "mi
 export type HmkSubtitleStyle = "pill" | "bar" | "clean";
 export type HmkActorPose = "open" | "calm" | "shrug" | "guard";
 export type HmkOpenerTemplate = "A" | "B" | "C" | "D" | "E" | "F";
+export type HmkOpenerMode = "kinetic_typography" | "contrast_card" | "actor_stage";
 export type HmkGlowAnchor = "center" | "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 export interface HmkThemeConfig {
@@ -22,6 +23,7 @@ export interface HmkThemeConfig {
   pose: HmkActorPose;
   charScale: number;
   charSide?: "center" | "left" | "right";
+  openerMode?: HmkOpenerMode;
   openerTemplate?: HmkOpenerTemplate;
   coverThumbOffsetMs?: number;
   clShow: boolean;
@@ -54,6 +56,7 @@ export const HMK_THEME: HmkThemeConfig = {
   pose: "shrug",
   charScale: 0.78,
   charSide: "center",
+  openerMode: "kinetic_typography",
   openerTemplate: "B",
   coverThumbOffsetMs: 520,
   clShow: true,
