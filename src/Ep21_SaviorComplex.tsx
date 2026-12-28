@@ -576,7 +576,6 @@ const HmkContrastCardOpener: React.FC<{
   realityLine: string;
 }> = ({ frame, fps, hookSubtitle, realityLine }) => {
   if (frame > OPENER_END_FRAME) return null;
-  const accentRgb = hexToRgbString(HMK_THEME.cardAccent);
 
   const exitOpacity = interpolate(
     frame,
@@ -614,7 +613,7 @@ const HmkContrastCardOpener: React.FC<{
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: HMK_THEME.bgColor,
+        backgroundColor: "#edf3f1",
         opacity: exitOpacity,
         display: "flex",
         flexDirection: "column",
@@ -632,10 +631,33 @@ const HmkContrastCardOpener: React.FC<{
         style={{
           width: "100%",
           maxWidth: 936,
-          padding: "36px 40px",
-          borderRadius: 24,
-          backgroundColor: "rgba(30, 37, 56, 0.88)",
-          border: "1.5px solid rgba(226, 232, 240, 0.22)",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          borderBottom: "1.5px solid rgba(20, 38, 43, 0.14)",
+          paddingBottom: 18,
+          marginBottom: 4,
+          fontFamily: HMK_V2_FONT,
+          fontSize: 24,
+          fontWeight: 700,
+          color: "#2e6058",
+        }}
+      >
+        <span>دلبستگی اضطرابی-اجتنابی</span>
+        <span style={{ color: "#a6633c" }}>روان‌درمانی کوتاه‌مدت فشرده</span>
+      </div>
+
+      <div
+        dir="rtl"
+        lang="fa"
+        style={{
+          width: "100%",
+          maxWidth: 936,
+          padding: "38px 42px",
+          borderRadius: 22,
+          backgroundColor: "#ffffff",
+          border: "1.5px solid rgba(20, 38, 43, 0.14)",
+          boxShadow: "0 10px 28px rgba(20, 38, 43, 0.06)",
           fontFamily: HMK_V2_FONT,
           textAlign: "right",
           opacity: Math.min(c1Enter, card1Focus),
@@ -646,18 +668,18 @@ const HmkContrastCardOpener: React.FC<{
         <div
           style={{
             fontSize: 28,
-            fontWeight: 700,
-            color: "rgba(226, 232, 240, 0.72)",
-            marginBottom: 10,
+            fontWeight: 800,
+            color: "#2e6058",
+            marginBottom: 12,
           }}
         >
           ظاهراً
         </div>
         <div
           style={{
-            fontSize: 48,
+            fontSize: 50,
             fontWeight: 800,
-            color: "#F1F5F9",
+            color: "#14262b",
             lineHeight: 1.38,
           }}
         >
@@ -671,10 +693,11 @@ const HmkContrastCardOpener: React.FC<{
         style={{
           width: "100%",
           maxWidth: 936,
-          padding: "36px 40px",
-          borderRadius: 24,
-          backgroundColor: "rgba(18, 24, 38, 0.94)",
-          border: `2px solid rgba(${accentRgb}, 0.78)`,
+          padding: "38px 42px",
+          borderRadius: 22,
+          backgroundColor: "#14262b",
+          borderRight: "8px solid #c87d4b",
+          boxShadow: "0 14px 32px rgba(20, 38, 43, 0.14)",
           fontFamily: HMK_V2_FONT,
           textAlign: "right",
           opacity: Math.min(c2Enter, card2Focus),
@@ -686,17 +709,17 @@ const HmkContrastCardOpener: React.FC<{
           style={{
             fontSize: 28,
             fontWeight: 800,
-            color: HMK_THEME.cardAccent,
-            marginBottom: 10,
+            color: "#e2a274",
+            marginBottom: 12,
           }}
         >
           واقعیت اینه
         </div>
         <div
           style={{
-            fontSize: 48,
+            fontSize: 50,
             fontWeight: 900,
-            color: "#FFFFFF",
+            color: "#f7faf9",
             lineHeight: 1.38,
           }}
         >
@@ -861,7 +884,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
                 width: 800,
                 height: 1020,
                 transform: `translate3d(${beatShiftX.toFixed(1)}px, ${beatShiftY.toFixed(1)}px, 0)`,
-                transformOrigin: "center center",
+                transformOrigin: "50% 62%",
                 pointerEvents: "none",
               }}
             >

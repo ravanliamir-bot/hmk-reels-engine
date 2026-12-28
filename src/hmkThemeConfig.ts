@@ -3,6 +3,7 @@ export type HmkSpotlightStyle = "gold-edge" | "glass-clean" | "accent-bar" | "mi
 export type HmkSubtitleStyle = "pill" | "bar" | "clean";
 export type HmkActorPose = "open" | "calm" | "shrug" | "guard";
 export type HmkOpenerTemplate = "A" | "B" | "C" | "D" | "E" | "F";
+export type HmkOpenerMode = "kinetic_typography" | "contrast_card" | "actor_stage";
 export type HmkGlowAnchor = "center" | "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 export interface HmkThemeConfig {
@@ -23,6 +24,7 @@ export interface HmkThemeConfig {
   charScale: number;
   charSide?: "center" | "left" | "right";
   openerTemplate?: HmkOpenerTemplate;
+  openerMode?: HmkOpenerMode;
   coverThumbOffsetMs?: number;
   clShow: boolean;
   clStyle: HmkChecklistStyle;
@@ -38,33 +40,34 @@ export interface HmkThemeConfig {
 }
 
 export const HMK_THEME: HmkThemeConfig = {
-  bgColor: "#0A1019",
-  glowColor: "#22D3EE",
-  glowStrength: 62,
-  glowAnchor: "top-left",
-  vignette: 42,
+  bgColor: "#0E1F22",
+  glowColor: "#5DA699",
+  glowStrength: 34,
+  glowAnchor: "top-right",
+  vignette: 32,
   compassShow: true,
-  compassOp: 22,
-  compassColor: "#0E7490",
-  charFill: "#132031",
-  charStroke: "#CFFAFE",
+  compassOp: 16,
+  compassColor: "#2E6058",
+  charFill: "#142B30",
+  charStroke: "#CBE3DE",
   charStrokeWidth: 2.6,
-  heartColor: "#FDE68A",
-  heartGlow: 88,
-  pose: "guard",
-  charScale: 1.07,
-  charSide: "right",
-  openerTemplate: "C",
-  coverThumbOffsetMs: 690,
+  heartColor: "#D99262",
+  heartGlow: 72,
+  pose: "open",
+  charScale: 0.96,
+  charSide: "center",
+  openerTemplate: "D",
+  openerMode: "contrast_card",
+  coverThumbOffsetMs: 900,
   clShow: true,
   clStyle: "glass",
   spStyle: "accent-bar",
   subStyle: "bar",
-  cardAccent: "#FDE68A",
-  cardAlpha: 36,
-  spWidth: 660,
+  cardAccent: "#C87D4B",
+  cardAlpha: 38,
+  spWidth: 680,
   cl: { x: 48, y: 215 },
-  ch: { x: 635, y: 305 },
+  ch: { x: 140, y: 560 },
   sp: { x: 52, y: 1120 },
   sub: { x: 59, y: 1410 },
 };
