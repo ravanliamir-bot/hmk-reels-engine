@@ -145,6 +145,9 @@ def validate_payload(payload: Dict[str, Any], rules: Dict[str, Any]) -> Dict[str
     b1_words = beat_1.split()
     if len(b1_words) > rule_b["max_words_beat_1"]:
         warnings.append(f"RULE_B_LONG_HOOK: Beat 1 has {len(b1_words)} words (target <= {rule_b['max_words_beat_1']}).")
+    # 6b) 5x5x5 visceral hook warning (prevent slow wordy openings like DhfHZI8PNFr)
+    if len(b1_words) > 14:
+        warnings.append(f"VISCERAL_HOOK_WARNING: Beat 1 has {len(b1_words)} words (5x5x5 target <= 14 words).")
     for abstract_lbl in rule_b["forbidden_abstract_openers"]:
         if norm_b1.startswith(normalize_persian(abstract_lbl)):
             issues.append(f"RULE_B_ABSTRACT_OPENER: Beat 1 opens with abstract label '{abstract_lbl}'. Open with a tangible everyday object/behavior.")

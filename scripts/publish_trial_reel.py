@@ -93,7 +93,7 @@ def publish_reel(
     cover_url: str = "",
     thumb_offset_ms: int = 900,
     strategy: str = "SS_PERFORMANCE",
-    share_to_feed: bool = False,
+    share_to_feed: bool = True,
     lock_path: Path = Path(DEFAULT_LOCK_FILE),
     dedup_window_sec: int = DEFAULT_DEDUP_WINDOW_SEC,
     timeout_sec: int = 180,
@@ -191,7 +191,12 @@ def main() -> int:
     parser.add_argument(
         "--share-to-feed",
         action="store_true",
-        help="Publish directly to main feed (omits trial_params)",
+        help="Publish directly to main feed (default; omits trial_params)",
+    )
+    parser.add_argument(
+        "--trial",
+        action="store_true",
+        help="Publish as a Trial Reel instead of sharing directly to main feed",
     )
     parser.add_argument("--lock-file", default=DEFAULT_LOCK_FILE, help="Idempotency lock JSON path")
     parser.add_argument(
@@ -226,7 +231,7 @@ def main() -> int:
         cover_url=cover_url,
         thumb_offset_ms=thumb_offset_ms,
         strategy=strategy,
-        share_to_feed=args.share_to_feed,
+        share_to_feed=not args.trial,
         lock_path=Path(args.lock_file),
         dedup_window_sec=args.dedup_window_sec,
     )
