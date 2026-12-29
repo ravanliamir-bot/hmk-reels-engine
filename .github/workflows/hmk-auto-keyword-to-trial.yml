@@ -577,7 +577,7 @@ jobs:
           F_SIGN1=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[1]['startSec']*30))+8 if len(d)>1 else 240)")
           F_SIGN2=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[2]['startSec']*30))+8 if len(d)>2 else 540)")
           F_SIGN3=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[3]['startSec']*30))+8 if len(d)>3 else 840)")
-          F_CTA=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[4]['startSec']*30))+12 if len(d)>4 else 1140)")
+          F_CTA=$(python3 -c "import json; ad=json.load(open('out/render_props.json'))['alignedData']; d=ad['beatTimings']; max_f=max(0, int(ad.get('audioDurationSec', 28)*30)-15); target=int(round(d[4]['startSec']*30))+12 if len(d)>4 else (int(round(d[-1]['startSec']*30))+12 if d else max_f); print(max(0, min(target, max_f)))")
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f000_hook.png" --props=out/render_props.json --frame=0
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_sign1.png" --props=out/render_props.json --frame="$F_SIGN1"
           npx remotion still src/index.ts "HmkV2-SaviorComplex" "out/${EPISODE_ID}_f_sign2.png" --props=out/render_props.json --frame="$F_SIGN2"
