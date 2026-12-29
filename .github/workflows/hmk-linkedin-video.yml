@@ -39,6 +39,10 @@ on:
           - teal_editorial
           - warm_graphite
           - midnight_cedar
+          - oxblood_parchment
+          - forest_linen
+          - indigo_alabaster
+          - amber_obsidian
 
 permissions:
   contents: read
@@ -598,6 +602,50 @@ jobs:
                   "header_text": "DIASPORA BRIEF  ·  LINKEDIN",
                   "layout": "dark_editorial",
               },
+              "oxblood_parchment": {
+                  "name": "Oxblood Parchment Monograph (#4a252d / #a8865c / #f4efe8)",
+                  "primary": "#4a252d",
+                  "dark": "#261217",
+                  "accent": "#a8865c",
+                  "bg_top": "#f4efe8",
+                  "bg_bot": "#e9dfd3",
+                  "muted": "#6e5156",
+                  "header_text": "CLINICAL NOTE  |  LINKEDIN",
+                  "layout": "left_rail_monograph",
+              },
+              "forest_linen": {
+                  "name": "Deep Forest & Linen (#1b352e / #b57d56 / #f2efe7)",
+                  "primary": "#1b352e",
+                  "dark": "#0e1f1a",
+                  "accent": "#b57d56",
+                  "bg_top": "#f2efe7",
+                  "bg_bot": "#d7e0db",
+                  "muted": "#4b615a",
+                  "header_text": "DIASPORA STUDY  ·  LINKEDIN",
+                  "layout": "diagonal_poster",
+              },
+              "indigo_alabaster": {
+                  "name": "Indigo Alabaster Split (#212c42 / #c49a6c / #f7f7f4)",
+                  "primary": "#212c42",
+                  "dark": "#131927",
+                  "accent": "#c49a6c",
+                  "bg_top": "#f7f7f4",
+                  "bg_bot": "#e3e6ee",
+                  "muted": "#b4bece",
+                  "header_text": "ISTDP NOTE  |  LINKEDIN",
+                  "layout": "top_quote_split",
+              },
+              "amber_obsidian": {
+                  "name": "Amber Obsidian Minimal (#14191e / #c9985a / #f3efe8)",
+                  "primary": "#14191e",
+                  "dark": "#0b0f12",
+                  "accent": "#c9985a",
+                  "bg_top": "#f3efe8",
+                  "bg_bot": "#262f38",
+                  "muted": "#aeb7c0",
+                  "header_text": "CLINICAL BRIEF  ·  LINKEDIN",
+                  "layout": "minimal_frame_dark",
+              },
           }
           th = THEMES.get(variant, THEMES["slate_ivory"])
           chrome_bin = open("out/chrome_bin.txt", encoding="utf-8").read().strip()
@@ -775,6 +823,141 @@ jobs:
               .footer-bar {{ position:absolute; left:118px; right:118px; bottom:128px; display:flex; align-items:center; justify-content:space-between; direction:ltr; border-top:2px solid rgba(242,239,233,0.18); padding-top:28px; }}
               .author {{ font-size:24px; color:#d7e1e7; letter-spacing:1.2px; }}
               .domain {{ font-size:34px; font-weight:700; color:{th['accent']}; }}
+              """
+          elif th["layout"] == "left_rail_monograph":
+              body_html = f"""
+              <div class="bg-full">
+                <div class="spine-left">
+                  <div class="spine-text">{hdr_txt}</div>
+                  <div class="spine-year">ISTDP · 2026</div>
+                </div>
+                <div class="accent-rule"></div>
+                <div class="content-pane">
+                  <div class="kicker">PERSIAN DIASPORA CLINICAL MONOGRAPH</div>
+                  <h1 class="title">{main_title}</h1>
+                  {sub_html}
+                  {cit_html}
+                </div>
+                <div class="footer-pane">
+                  <div class="domain">hamidhmk.ir</div>
+                  <div class="author">HAMID KETABFOROOSH</div>
+                </div>
+              </div>
+              """
+              layout_css = f"""
+              .bg-full {{ width:{W}px; height:{H}px; position:relative; background:linear-gradient(175deg, {th['bg_top']} 0%, {th['bg_bot']} 100%); }}
+              .spine-left {{ position:absolute; top:0; bottom:0; left:0; width:210px; background:{th['primary']}; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:110px 0; }}
+              .spine-text {{ writing-mode:vertical-rl; transform:rotate(180deg); font-size:32px; font-weight:700; color:{th['bg_top']}; letter-spacing:4px; direction:ltr; }}
+              .spine-year {{ font-size:24px; font-weight:700; color:{th['accent']}; letter-spacing:1.5px; direction:ltr; }}
+              .accent-rule {{ position:absolute; top:0; bottom:0; left:210px; width:14px; background:{th['accent']}; }}
+              .content-pane {{ position:absolute; left:276px; right:84px; top:380px; bottom:300px; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; text-align:right; direction:rtl; }}
+              .kicker {{ font-size:22px; font-weight:700; color:{th['accent']}; letter-spacing:2px; direction:ltr; margin-bottom:28px; }}
+              .title {{ font-size:66px; font-weight:800; line-height:1.48; color:{th['dark']}; }}
+              .accent-bar {{ width:160px; height:8px; background:{th['primary']}; margin:36px 0 28px; border-radius:4px; }}
+              .subtitle {{ font-size:36px; font-weight:700; line-height:1.56; color:{th['primary']}; }}
+              .citations {{ font-size:25px; color:{th['muted']}; direction:ltr; margin-top:44px; text-align:right; }}
+              .footer-pane {{ position:absolute; left:276px; right:84px; bottom:110px; border-top:2px solid {th['primary']}33; padding-top:26px; display:flex; justify-content:space-between; align-items:center; direction:ltr; }}
+              .domain {{ font-size:34px; font-weight:800; color:{th['primary']}; }}
+              .author {{ font-size:22px; font-weight:700; color:{th['muted']}; letter-spacing:1.5px; }}
+              """
+          elif th["layout"] == "diagonal_poster":
+              body_html = f"""
+              <div class="bg-full">
+                <div class="top-wedge"></div>
+                <div class="diag-stripe"></div>
+                <div class="top-label">{hdr_txt}</div>
+                <div class="hero-card">
+                  <div class="tag-pill">DIASPORA THERAPY</div>
+                  <h1 class="title">{main_title}</h1>
+                  {sub_html}
+                  {cit_html}
+                </div>
+                <div class="bot-bar">
+                  <span class="author">HAMID KETABFOROOSH · ISTDP</span>
+                  <span class="domain">hamidhmk.ir</span>
+                </div>
+              </div>
+              """
+              layout_css = f"""
+              .bg-full {{ width:{W}px; height:{H}px; position:relative; background:{th['bg_top']}; overflow:hidden; }}
+              .top-wedge {{ position:absolute; top:0; left:0; width:{W}px; height:760px; background:{th['primary']}; clip-path:polygon(0 0, 100% 0, 100% 62%, 0 100%); }}
+              .diag-stripe {{ position:absolute; top:0; left:0; width:{W}px; height:782px; background:{th['accent']}; clip-path:polygon(0 97%, 100% 59.5%, 100% 62%, 0 100%); }}
+              .top-label {{ position:absolute; top:110px; right:90px; font-size:30px; font-weight:700; color:{th['accent']}; letter-spacing:2.4px; direction:ltr; }}
+              .hero-card {{ position:absolute; left:88px; right:88px; top:690px; bottom:270px; background:rgba(255,255,255,0.96); border:2px solid {th['primary']}2e; border-top:10px solid {th['accent']}; border-radius:20px; padding:68px 56px; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; text-align:right; direction:rtl; box-shadow:0 24px 60px rgba(14,31,26,0.10); }}
+              .tag-pill {{ font-size:22px; font-weight:700; color:{th['bg_top']}; background:{th['primary']}; padding:10px 22px; border-radius:999px; letter-spacing:1.8px; direction:ltr; margin-bottom:32px; }}
+              .title {{ font-size:64px; font-weight:800; line-height:1.48; color:{th['dark']}; }}
+              .accent-bar {{ width:150px; height:7px; background:{th['accent']}; margin:32px 0 26px; border-radius:4px; }}
+              .subtitle {{ font-size:36px; font-weight:700; line-height:1.55; color:{th['primary']}; }}
+              .citations {{ font-size:25px; color:{th['muted']}; direction:ltr; margin-top:42px; text-align:right; }}
+              .bot-bar {{ position:absolute; left:88px; right:88px; bottom:105px; display:flex; justify-content:space-between; align-items:center; direction:ltr; }}
+              .author {{ font-size:24px; font-weight:700; color:{th['primary']}; letter-spacing:1.5px; }}
+              .domain {{ font-size:34px; font-weight:800; color:{th['accent']}; }}
+              """
+          elif th["layout"] == "top_quote_split":
+              body_html = f"""
+              <div class="bg-full">
+                <div class="upper-clean">
+                  <div class="upper-hdr">{hdr_txt}</div>
+                  <div class="upper-cit">{cit_html}</div>
+                </div>
+                <div class="accent-seam"></div>
+                <div class="lower-navy">
+                  <div class="quote-mark">«»</div>
+                  <h1 class="title">{main_title}</h1>
+                  {sub_html}
+                  <div class="navy-footer">
+                    <span class="domain">hamidhmk.ir</span>
+                    <span class="author">HAMID KETABFOROOSH · CLINICAL BRIEF</span>
+                  </div>
+                </div>
+              </div>
+              """
+              layout_css = f"""
+              .bg-full {{ width:{W}px; height:{H}px; position:relative; background:{th['bg_top']}; }}
+              .upper-clean {{ position:absolute; top:0; left:0; right:0; height:620px; padding:120px 92px 60px; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-end; direction:ltr; }}
+              .upper-hdr {{ font-size:34px; font-weight:800; color:{th['primary']}; letter-spacing:2.4px; }}
+              .upper-cit .citations {{ font-size:28px; color:{th['primary']}; opacity:0.78; font-weight:700; text-align:right; }}
+              .accent-seam {{ position:absolute; top:620px; left:0; right:0; height:18px; background:{th['accent']}; }}
+              .lower-navy {{ position:absolute; top:638px; bottom:0; left:0; right:0; background:linear-gradient(180deg, {th['primary']} 0%, {th['dark']} 100%); padding:96px 92px 110px; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-end; text-align:right; direction:rtl; }}
+              .quote-mark {{ font-size:90px; font-weight:800; color:{th['accent']}; line-height:1; }}
+              .title {{ font-size:66px; font-weight:800; line-height:1.48; color:{th['bg_top']}; margin:20px 0; }}
+              .accent-bar {{ width:170px; height:7px; background:{th['accent']}; margin:24px 0; border-radius:4px; }}
+              .subtitle {{ font-size:36px; font-weight:700; line-height:1.55; color:{th['accent']}; }}
+              .navy-footer {{ width:100%; display:flex; justify-content:space-between; align-items:center; direction:ltr; border-top:2px solid rgba(247,247,244,0.18); padding-top:28px; }}
+              .domain {{ font-size:34px; font-weight:800; color:{th['accent']}; }}
+              .author {{ font-size:22px; color:{th['muted']}; letter-spacing:1.4px; }}
+              """
+          elif th["layout"] == "minimal_frame_dark":
+              body_html = f"""
+              <div class="bg-full">
+                <div class="outer-box"></div>
+                <div class="inner-box"></div>
+                <div class="center-stack">
+                  <div class="top-label">{hdr_txt}</div>
+                  <div class="v-line"></div>
+                  <h1 class="title">{main_title}</h1>
+                  {sub_html}
+                  {cit_html}
+                  <div class="v-line-sm"></div>
+                  <div class="domain">hamidhmk.ir</div>
+                  <div class="author">HAMID KETABFOROOSH</div>
+                </div>
+              </div>
+              """
+              layout_css = f"""
+              .bg-full {{ width:{W}px; height:{H}px; position:relative; background:radial-gradient(circle at 50% 42%, #242f3a 0%, {th['primary']} 58%, {th['dark']} 100%); }}
+              .outer-box {{ position:absolute; top:84px; bottom:84px; left:72px; right:72px; border:2px solid rgba(201,152,90,0.45); }}
+              .inner-box {{ position:absolute; top:104px; bottom:104px; left:92px; right:92px; border:1px solid rgba(243,239,232,0.16); }}
+              .center-stack {{ position:absolute; left:132px; right:132px; top:180px; bottom:180px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; direction:rtl; }}
+              .top-label {{ font-size:28px; font-weight:700; color:{th['accent']}; letter-spacing:3px; direction:ltr; }}
+              .v-line {{ width:2px; height:96px; background:{th['accent']}; margin:40px 0 48px; }}
+              .title {{ font-size:66px; font-weight:800; line-height:1.5; color:{th['bg_top']}; }}
+              .accent-bar {{ width:120px; height:6px; background:{th['accent']}; margin:34px 0 26px; }}
+              .subtitle {{ font-size:36px; font-weight:700; line-height:1.55; color:{th['accent']}; }}
+              .citations {{ font-size:25px; color:{th['muted']}; direction:ltr; margin-top:40px; }}
+              .v-line-sm {{ width:2px; height:64px; background:rgba(201,152,90,0.55); margin:54px 0 36px; }}
+              .domain {{ font-size:34px; font-weight:800; color:{th['accent']}; direction:ltr; }}
+              .author {{ font-size:22px; color:{th['muted']}; letter-spacing:2.2px; direction:ltr; margin-top:12px; }}
               """
           else:
               body_html = f"""
@@ -1151,6 +1334,24 @@ jobs:
                       "t0_0": "162038310023d38e",
                       "t1_5": "162838310023cf8e",
                       "t3_0": "162838310023cf8e",
+                  },
+              },
+              {
+                  "episode_id": "linkedin-03-l1-trial-therapy",
+                  "template": "warm-graphite-v3",
+                  "hashes": {
+                      "t0_0": "169600f03004008e",
+                      "t1_5": "169600f03004008e",
+                      "t3_0": "169600f03004008e",
+                  },
+              },
+              {
+                  "episode_id": "linkedin-04-migration-choice-v3",
+                  "template": "midnight-cedar-v4",
+                  "hashes": {
+                      "t0_0": "0d0f0d1d13f1695b",
+                      "t1_5": "0d0f0d1d13f16d5b",
+                      "t3_0": "0d0f0d1d13f16d5b",
                   },
               },
           ]
