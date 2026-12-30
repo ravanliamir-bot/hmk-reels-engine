@@ -528,7 +528,7 @@ jobs:
           last_tpl = recs[-1].get("template", "")[:1] if recs else ""
           last_pal = recs[-1].get("palette", "") if recs else ""
           templates = ["A", "B", "C", "D", "E", "F"]
-          palettes = ["dark_editorial", "crisp_ivory", "warm_terracotta"]
+          palettes = ["obsidian_amber", "oxblood_ivory", "emerald_coral", "dark_editorial", "crisp_ivory", "warm_terracotta"]
           h = int(hashlib.sha256(ep_id.encode("utf-8")).hexdigest()[:8], 16)
           tpl_choices = [t for t in templates if t != last_tpl] or templates
           pal_choices = [p for p in palettes if p != last_pal] or palettes
@@ -602,7 +602,7 @@ jobs:
           last_tpl = recs[-1].get("template", "")[:1] if recs else ""
           last_pal = recs[-1].get("palette", "") if recs else ""
           templates = ["A", "B", "C", "D", "E", "F"]
-          palettes = ["dark_editorial", "crisp_ivory", "warm_terracotta"]
+          palettes = ["obsidian_amber", "oxblood_ivory", "emerald_coral", "dark_editorial", "crisp_ivory", "warm_terracotta"]
           h = int(hashlib.sha256(ep_id.encode("utf-8")).hexdigest()[:8], 16)
           tpl_choices = [t for t in templates if t != last_tpl] or templates
           pal_choices = [p for p in palettes if p != last_pal] or palettes

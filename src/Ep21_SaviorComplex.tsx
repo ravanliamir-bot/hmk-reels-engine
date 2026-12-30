@@ -843,6 +843,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
   const runtimeInputProps = (getInputProps?.() ?? {}) as {
     coverPalette?: HmkCoverPaletteId;
     episodeId?: string;
+    openerTemplate?: string;
   };
   const episodeKey = runtimeInputProps.episodeId || "ep21";
   const activePalette = resolveHmkEditorialPalette(
@@ -862,6 +863,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
         palette={activePalette}
         paletteId={activePalette.id}
         episodeKey={episodeKey}
+        openerTemplate={runtimeInputProps.openerTemplate}
       >
         <AbsoluteFill
           style={{
