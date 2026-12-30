@@ -337,7 +337,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
   const compassRot = frame * 0.06 + hookSigRot;
   // Architectural opener geometry: crisp luminance split during first ~3s (0..92f),
   // then smoothly settles to a restrained editorial echo (0.28) so mid-video beats stay distinct.
-  const geoPresence = interpolate(frame, [0, 88, 128], [1.0, 0.94, 0.28], {
+  const geoPresence = interpolate(frame, [0, 96, 128], [1.0, 0.96, 0.0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),
@@ -439,162 +439,153 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
           }}
         />
 
-        {/* Architectural Opener Geometry (taste-skill restraint, distinct luminance layout per Reel) */}
-        <AbsoluteFill style={{ pointerEvents: "none", opacity: geoPresence }}>
-          {openerGeoIdx === 0 && (
-            <>
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  width: 410,
-                  height: "100%",
-                  background: `linear-gradient(180deg, rgba(${activeAccentRgb}, 0.26) 0%, rgba(255, 255, 255, 0.11) 52%, rgba(${activeGlowRgb}, 0.08) 100%)`,
-                  borderRight: `1.5px solid rgba(${activeAccentRgb}, 0.55)`,
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 196,
-                  background: `linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0%, rgba(${activeAccentRgb}, 0.14) 100%)`,
-                  borderBottom: `1.5px solid rgba(${activeAccentRgb}, 0.42)`,
-                }}
-              />
-            </>
-          )}
-          {openerGeoIdx === 1 && (
-            <>
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  clipPath: "polygon(0 0, 62% 0, 34% 100%, 0 100%)",
-                  background: `linear-gradient(160deg, rgba(${activeAccentRgb}, 0.28) 0%, rgba(255, 255, 255, 0.12) 48%, rgba(${activeGlowRgb}, 0.10) 100%)`,
-                }}
-              />
-              <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
-                <line x1="670" y1="0" x2="367" y2="1920" stroke={activeCardAccent} strokeWidth="2" opacity="0.65" />
-              </svg>
-            </>
-          )}
-          {openerGeoIdx === 2 && (
-            <>
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 410,
-                  background: `linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(${activeAccentRgb}, 0.20) 68%, rgba(${activeAccentRgb}, 0.0) 100%)`,
-                  borderBottom: `1.5px solid rgba(${activeAccentRgb}, 0.45)`,
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  right: 0,
-                  width: 72,
-                  height: "100%",
-                  background: `linear-gradient(180deg, rgba(${activeAccentRgb}, 0.34) 0%, rgba(${activeGlowRgb}, 0.14) 100%)`,
-                  borderLeft: `1.5px solid rgba(${activeAccentRgb}, 0.48)`,
-                }}
-              />
-            </>
-          )}
-          {openerGeoIdx === 3 && (
-            <>
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  right: 0,
-                  width: 454,
-                  height: "100%",
-                  background: `linear-gradient(180deg, rgba(${activeAccentRgb}, 0.24) 0%, rgba(255, 255, 255, 0.12) 55%, rgba(${activeGlowRgb}, 0.09) 100%)`,
-                  borderLeft: `1.5px solid rgba(${activeAccentRgb}, 0.52)`,
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 0,
-                  left: 0,
-                  width: 626,
-                  height: 290,
-                  background: `linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0%, rgba(${activeAccentRgb}, 0.10) 100%)`,
-                  borderTop: `1.5px solid rgba(${activeAccentRgb}, 0.36)`,
-                }}
-              />
-            </>
-          )}
-          {openerGeoIdx === 4 && (
-            <>
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  width: 152,
-                  height: "100%",
-                  background: `linear-gradient(180deg, rgba(255, 255, 255, 0.19) 0%, rgba(${activeAccentRgb}, 0.20) 100%)`,
-                  borderRight: `1.5px solid rgba(${activeAccentRgb}, 0.52)`,
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  right: 0,
-                  width: 152,
-                  height: "100%",
-                  background: `linear-gradient(180deg, rgba(255, 255, 255, 0.19) 0%, rgba(${activeAccentRgb}, 0.20) 100%)`,
-                  borderLeft: `1.5px solid rgba(${activeAccentRgb}, 0.52)`,
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  top: 220,
-                  left: 152,
-                  right: 152,
-                  height: 1.5,
-                  background: `rgba(${activeAccentRgb}, 0.45)`,
-                }}
-              />
-            </>
-          )}
-          {openerGeoIdx === 5 && (
-            <>
-              <div
-                style={{
-                  position: "absolute",
-                  top: 280,
-                  left: 0,
-                  right: 0,
-                  height: 340,
-                  background: `linear-gradient(90deg, rgba(${activeAccentRgb}, 0.24) 0%, rgba(255, 255, 255, 0.16) 52%, rgba(${activeGlowRgb}, 0.18) 100%)`,
-                  borderTop: `1.5px solid rgba(${activeAccentRgb}, 0.45)`,
-                  borderBottom: `1.5px solid rgba(${activeAccentRgb}, 0.45)`,
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  clipPath: "polygon(0 70%, 100% 85%, 100% 100%, 0 100%)",
-                  background: `linear-gradient(180deg, rgba(${activeAccentRgb}, 0.18) 0%, rgba(255, 255, 255, 0.10) 100%)`,
-                }}
-              />
-            </>
-          )}
-        </AbsoluteFill>
+        {/* Solid High-Contrast Editorial Opener Geometry (0–3.2s luminance polarity shift, taste-skill restraint) */}
+        {geoPresence > 0.01 && (
+          <AbsoluteFill style={{ pointerEvents: "none", opacity: geoPresence }}>
+            {openerGeoIdx === 0 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    width: 420,
+                    height: "100%",
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                    borderRight: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 420,
+                    right: 0,
+                    height: 188,
+                    backgroundColor: "rgba(11, 13, 18, 0.96)",
+                    borderBottom: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+              </>
+            )}
+            {openerGeoIdx === 1 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    clipPath: "polygon(0 0, 58% 0, 30% 100%, 0 100%)",
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                  }}
+                />
+                <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
+                  <line x1="626" y1="0" x2="324" y2="1920" stroke={activeCardAccent} strokeWidth="2.5" opacity="0.92" />
+                </svg>
+              </>
+            )}
+            {openerGeoIdx === 2 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 410,
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                    borderBottom: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 410,
+                    right: 0,
+                    width: 112,
+                    height: "100%",
+                    backgroundColor: "rgba(245, 242, 235, 0.90)",
+                    borderLeft: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+              </>
+            )}
+            {openerGeoIdx === 3 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    right: 0,
+                    width: 440,
+                    height: "100%",
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                    borderLeft: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    bottom: 0,
+                    left: 0,
+                    width: 640,
+                    height: 280,
+                    backgroundColor: "rgba(11, 13, 18, 0.96)",
+                    borderTop: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+              </>
+            )}
+            {openerGeoIdx === 4 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    width: 184,
+                    height: "100%",
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                    borderRight: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    right: 0,
+                    width: 184,
+                    height: "100%",
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                    borderLeft: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+              </>
+            )}
+            {openerGeoIdx === 5 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 520,
+                    backgroundColor: "rgba(245, 242, 235, 0.92)",
+                    borderBottom: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    clipPath: "polygon(0 72%, 100% 84%, 100% 100%, 0 100%)",
+                    backgroundColor: "rgba(245, 242, 235, 0.92)",
+                  }}
+                />
+              </>
+            )}
+          </AbsoluteFill>
+        )}
 
         {/* Depth-Layered Typography / Props Behind Actor */}
         {backgroundLayer && <AbsoluteFill>{backgroundLayer}</AbsoluteFill>}
