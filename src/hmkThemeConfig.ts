@@ -5,7 +5,13 @@ export type HmkActorPose = "open" | "calm" | "shrug" | "guard";
 export type HmkOpenerTemplate = "A" | "B" | "C" | "D" | "E" | "F";
 export type HmkOpenerMode = "kinetic_typography" | "contrast_card" | "actor_stage";
 export type HmkGlowAnchor = "center" | "top-left" | "top-right" | "bottom-left" | "bottom-right";
-export type HmkCoverPaletteId = "dark_editorial" | "crisp_ivory" | "warm_terracotta";
+export type HmkCoverPaletteId =
+  | "dark_editorial"
+  | "crisp_ivory"
+  | "warm_terracotta"
+  | "obsidian_amber"
+  | "oxblood_ivory"
+  | "emerald_coral";
 
 export interface HmkCoverPalette {
   id: HmkCoverPaletteId;
@@ -88,6 +94,66 @@ export const HMK_COVER_PALETTES: HmkCoverPalette[] = [
     pillBg: "rgba(26, 14, 11, 0.90)",
     pillText: "#FFF6EE",
     shadowColor: "rgba(15, 7, 5, 0.66)",
+  },
+  {
+    id: "obsidian_amber",
+    polarity: "dark",
+    bgColor: "#0B0D12",
+    glowColor: "#F59E0B",
+    cardBg: "rgba(17, 20, 28, 0.95)",
+    cardBorder: "rgba(245, 158, 11, 0.72)",
+    cardAccent: "#F59E0B",
+    headlineColor: "#F5F2EB",
+    subtextColor: "#D8D3C8",
+    badgeBg: "rgba(245, 158, 11, 0.18)",
+    badgeText: "#FCD34D",
+    accentTextOnFill: "#0B0D12",
+    charFill: "#161B24",
+    charStroke: "#F5F2EB",
+    heartColor: "#F59E0B",
+    pillBg: "rgba(11, 13, 18, 0.92)",
+    pillText: "#F5F2EB",
+    shadowColor: "rgba(0, 0, 0, 0.72)",
+  },
+  {
+    id: "oxblood_ivory",
+    polarity: "warm",
+    bgColor: "#2A0E14",
+    glowColor: "#B34A5E",
+    cardBg: "rgba(52, 19, 26, 0.95)",
+    cardBorder: "rgba(244, 237, 228, 0.55)",
+    cardAccent: "#E5B887",
+    headlineColor: "#F4EDE4",
+    subtextColor: "#E7D6D0",
+    badgeBg: "rgba(229, 184, 135, 0.18)",
+    badgeText: "#F7DEC0",
+    accentTextOnFill: "#2A0E14",
+    charFill: "#3B151D",
+    charStroke: "#F4EDE4",
+    heartColor: "#E06D53",
+    pillBg: "rgba(28, 9, 13, 0.92)",
+    pillText: "#F4EDE4",
+    shadowColor: "rgba(14, 4, 6, 0.70)",
+  },
+  {
+    id: "emerald_coral",
+    polarity: "dark",
+    bgColor: "#0F2421",
+    glowColor: "#2E6B62",
+    cardBg: "rgba(19, 44, 40, 0.95)",
+    cardBorder: "rgba(224, 109, 83, 0.70)",
+    cardAccent: "#E06D53",
+    headlineColor: "#F5F2EB",
+    subtextColor: "#CFE0DC",
+    badgeBg: "rgba(224, 109, 83, 0.20)",
+    badgeText: "#F6B4A4",
+    accentTextOnFill: "#0F2421",
+    charFill: "#16332F",
+    charStroke: "#E4F0EC",
+    heartColor: "#E06D53",
+    pillBg: "rgba(10, 26, 23, 0.92)",
+    pillText: "#F5F2EB",
+    shadowColor: "rgba(4, 12, 10, 0.68)",
   },
 ];
 
