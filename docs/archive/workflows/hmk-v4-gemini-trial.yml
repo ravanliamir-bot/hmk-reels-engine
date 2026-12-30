@@ -1,0 +1,267 @@
+name: HMK V4 Gemini TTS + RVC HMK_v3 Trial Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_id:
+        description: "Episode ID"
+        required: false
+        default: "kw-v4-01-hyper-vigilance"
+        type: string
+      composition_id:
+        description: "V4 Remotion composition ID"
+        required: false
+        default: "HmkV2-SaviorComplex"
+        type: string
+      voice_name:
+        description: "Locked Google Gemini TTS voice (Iapetus -> RVC HMK_v3)"
+        required: false
+        default: "Iapetus"
+        type: choice
+        options:
+          - Iapetus
+      script_text:
+        description: "Plain Tehrani Persian script (no diacritics)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  ENGINE_CONFIG: src/v4/config/engine.config.json
+  RVC_MODEL_LOCK: HMK_v3
+  TTS_VOICE_LOCK: Iapetus
+
+jobs:
+  render_v4_gemini:
+    name: "Gemini TTS (Iapetus -> RVC HMK_v3) + V4 Render (-14 LUFS)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate engine.config.json & GEMINI_API_KEY
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          test -n "$GEMINI_API_KEY" || { echo "::error::Missing GEMINI_API_KEY secret"; exit 1; }
+          python3 - << 'PY'
+          import json
+          cfg = json.load(open("src/v4/config/engine.config.json", encoding="utf-8"))
+          assert cfg["voiceover"]["tts_voice"] == "Iapetus", "TTS voice must be Iapetus"
+          assert cfg["voiceover"]["rvc_model"] == "HMK_v3", "RVC model must be HMK_v3"
+          assert cfg["voiceover"]["diacritics_allowed"] is False, "Diacritics disallowed"
+          assert cfg["publishing"]["trial_params"]["graduation_strategy"] == "MANUAL", "Trial-only MANUAL locked"
+          print("Config OK:", cfg["engine_version"], cfg["voiceover"]["tts_voice"], "->", cfg["voiceover"]["rvc_model"])
+          PY
+
+      - name: Install system deps (ffmpeg + Chromium libs)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || \
+          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2
+
+      - name: Cache RVC runtime & HMK_v3 weights
+        uses: actions/cache@v4
+        with:
+          path: |
+            rvc_repo
+            rvc_infer_env
+            downloads/rvc_model_v3
+          key: hmk-rvc-v3-${{ runner.os }}-${{ hashFiles('scripts/bootstrap_rvc.sh') }}
+
+      - name: Bootstrap RVC HMK_v3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/bootstrap_rvc.sh
+
+      - name: Generate Google Gemini TTS audio (Iapetus, no diacritics) + subtle SFX WAVs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VOICE_NAME: ${{ inputs.voice_name }}
+          SCRIPT_TEXT: ${{ inputs.script_text }}
+        run: |
+          mkdir -p out
+          python3 - << 'PY'
+          import base64, json, math, os, random, re, struct, urllib.request, wave
+
+          api_key = os.environ["GEMINI_API_KEY"]
+          voice = os.environ.get("VOICE_NAME", "Iapetus")
+          if voice != "Iapetus":
+              raise RuntimeError(f"Voice locked to Iapetus; got {voice}")
+          raw_text = os.environ["SCRIPT_TEXT"].strip()
+          text = re.sub(r"[\u064B-\u0652]", "", raw_text)
+
+          url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
+          import time, urllib.error
+          segments = [s.strip() for s in text.split("|||") if s.strip()]
+          if not segments:
+              segments = [text]
+          full_text = "\n\n".join(segments)
+          pcm_sr = 24000
+          payload = {
+              "contents": [{"parts": [{"text": full_text}]}],
+              "generationConfig": {
+                  "responseModalities": ["AUDIO"],
+                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+              },
+          }
+          data_bytes = json.dumps(payload).encode("utf-8")
+          resp = None
+          for attempt in range(4):
+              try:
+                  req = urllib.request.Request(
+                      url,
+                      data=data_bytes,
+                      headers={"Content-Type": "application/json"},
+                      method="POST",
+                  )
+                  resp = json.loads(urllib.request.urlopen(req, timeout=120).read().decode("utf-8"))
+                  break
+              except urllib.error.HTTPError as e:
+                  err_body = ""
+                  try:
+                      err_body = e.read().decode("utf-8", errors="ignore")[:300]
+                  except Exception:
+                      pass
+                  print(f"TTS single-call attempt {attempt+1} HTTP {e.code}: {err_body}")
+                  if e.code in (429, 500, 503) and attempt < 3:
+                      time.sleep(15 * (attempt + 1))
+                  else:
+                      raise
+              except Exception as e:
+                  print(f"TTS single-call attempt {attempt+1} error: {e}")
+                  if attempt < 3:
+                      time.sleep(10 * (attempt + 1))
+                  else:
+                      raise
+          b64 = resp["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+          combined_pcm = base64.b64decode(b64)
+          total_dur = len(combined_pcm) / (pcm_sr * 2)
+          total_chars = max(1, sum(len(s) for s in segments))
+          beat_timings = []
+          cursor_sec = 0.0
+          for idx, seg in enumerate(segments):
+              seg_dur = total_dur * (len(seg) / total_chars)
+              beat_timings.append({"beatIndex": idx, "startSec": round(cursor_sec, 2), "endSec": round(cursor_sec + seg_dur, 2), "text": seg})
+              cursor_sec += seg_dur
+          with open("out/voice_raw.pcm", "wb") as f:
+              f.write(combined_pcm)
+          with open("out/beat_timings.json", "w", encoding="utf-8") as f:
+              json.dump(beat_timings, f, ensure_ascii=False, indent=2)
+          print(f"Saved out/voice_raw.pcm (1 call, {len(segments)} beats, {total_dur:.2f}s) with locked voice:", voice)
+
+          sr = 48000
+          def write_wav(path, samples):
+              with wave.open(path, "w") as w:
+                  w.setnchannels(2)
+                  w.setsampwidth(2)
+                  w.setframerate(sr)
+                  frames = bytearray()
+                  for s in samples:
+                      v = max(-32767, min(32767, int(s * 32767)))
+                      frames += struct.pack("<hh", v, v)
+                  w.writeframes(bytes(frames))
+
+          thud = [0.18 * math.exp(-(i / sr) * 9.0) * min(1.0, (i / sr) / 0.01) * math.sin(2 * math.pi * (95.0 - 45.0 * min(1.0, (i / sr) / 0.35)) * (i / sr)) for i in range(int(sr * 0.45))]
+          write_wav("out/sfx_thud.wav", thud)
+
+          whoosh, prev = [], 0.0
+          for i in range(int(sr * 0.35)):
+              t = i / sr
+              prev = 0.92 * prev + 0.08 * random.uniform(-1, 1)
+              whoosh.append(0.14 * (math.sin(math.pi * (t / 0.35)) ** 1.6) * prev)
+          write_wav("out/sfx_whoosh.wav", whoosh)
+
+          tick = [0.06 * math.exp(-(i / sr) * 140.0) * math.sin(2 * math.pi * 1400 * (i / sr)) for i in range(int(sr * 0.04))]
+          write_wav("out/sfx_tick.wav", tick)
+          PY
+
+      - name: Convert voice via RVC HMK_v3 & master to -14 LUFS
+        run: |
+          python3 scripts/voiceover_pipeline.py \
+            --input-pcm out/voice_raw.pcm \
+            --output-wav out/audio_master.wav \
+            --sfx-dir out \
+            --model-name HMK_v3 \
+            --f0-method rmvpe \
+            --index-rate 0.70 \
+            --filter-radius 3 \
+            --protect 0.33 \
+            --tempo 1.10
+          ffmpeg -y -i out/audio_master.wav \
+            -af "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB,areverse,apad=pad_dur=0.06" \
+            out/audio_master_trimmed.wav
+          mv out/audio_master_trimmed.wav out/audio_master.wav
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/audio_master.wav > out/audio_duration.txt
+          echo "Audio duration: $(cat out/audio_duration.txt)s"
+
+      - name: Align word/beat timestamps with faster-whisper & build RMS envelope
+        env:
+          SCRIPT_TEXT: ${{ inputs.script_text }}
+        run: |
+          pip install --quiet --no-cache-dir faster-whisper
+          python3 scripts/align_audio.py             --audio out/audio_master.wav             --output out/render_props.json             --model small             --fps 30
+
+      - name: Install dependencies & TypeScript check
+        run: |
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npx tsc -p tsconfig.json --noEmit
+
+      - name: Fetch official Vazirmatn Persian fonts
+        run: |
+          mkdir -p public/fonts
+          curl -fsSL -o public/fonts/Vazirmatn-Regular.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Regular.woff2"
+          curl -fsSL -o public/fonts/Vazirmatn-Bold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-Bold.woff2"
+          curl -fsSL -o public/fonts/Vazirmatn-ExtraBold.woff2 "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/webfonts/Vazirmatn-ExtraBold.woff2"
+          ls -lh public/fonts/
+
+      - name: Render V4 composition & mux mastered audio
+        env:
+          COMP_ID: ${{ inputs.composition_id }}
+          EPISODE_ID: ${{ inputs.episode_id }}
+        run: |
+          npx remotion render src/index.ts "$COMP_ID" "out/${EPISODE_ID}_raw.mp4" \
+            --props=out/render_props.json \
+            --muted --concurrency=4 --codec=h264
+
+          ffmpeg -y -i "out/${EPISODE_ID}_raw.mp4" -i out/audio_master.wav \
+            -c:v libx264 -preset fast -crf 22 -pix_fmt yuv420p \
+            -c:a aac -b:a 160k -ar 48000 \
+            -movflags +faststart \
+            "out/${EPISODE_ID}_ig.mp4"
+
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,codec_name -of default=noprint_wrappers=1 "out/${EPISODE_ID}_ig.mp4" > out/qa_report.txt
+          ffmpeg -nostats -i "out/${EPISODE_ID}_ig.mp4" -filter_complex ebur128=peak=true -f null - 2>&1 | tail -n 15 >> out/qa_report.txt
+          cat out/qa_report.txt
+
+          F_SIGN1=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[1]['startSec']*30))+8 if len(d)>1 else 240)")
+          F_SIGN2=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[2]['startSec']*30))+8 if len(d)>2 else 540)")
+          F_SIGN3=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[3]['startSec']*30))+8 if len(d)>3 else 840)")
+          F_CTA=$(python3 -c "import json; d=json.load(open('out/render_props.json'))['alignedData']['beatTimings']; print(int(round(d[4]['startSec']*30))+12 if len(d)>4 else 1140)")
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f000_hook.png" --props=out/render_props.json --frame=0
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f_sign1.png" --props=out/render_props.json --frame="$F_SIGN1"
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f_sign2.png" --props=out/render_props.json --frame="$F_SIGN2"
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f_sign3.png" --props=out/render_props.json --frame="$F_SIGN3"
+          npx remotion still src/index.ts "$COMP_ID" "out/${EPISODE_ID}_f_cta.png" --props=out/render_props.json --frame="$F_CTA"
+
+      - name: Upload V4 MP4, QA stills, and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: hmk-v4-${{ inputs.episode_id }}
+          path: |
+            out/${{ inputs.episode_id }}_ig.mp4
+            out/${{ inputs.episode_id }}_f*.png
+            out/qa_report.txt
+            out/audio_duration.txt
+            out/render_props.json
+          retention-days: 14
