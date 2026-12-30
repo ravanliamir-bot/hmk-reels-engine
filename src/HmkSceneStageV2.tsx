@@ -337,7 +337,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
   const compassRot = frame * 0.06 + hookSigRot;
   // Architectural opener geometry: crisp luminance split during first ~3s (0..92f),
   // then smoothly settles to a restrained editorial echo (0.28) so mid-video beats stay distinct.
-  const geoPresence = interpolate(frame, [0, 96, 128], [1.0, 0.96, 0.0], {
+  const geoPresence = interpolate(frame, [0, 96, 128], [1.0, 0.96, 0.38], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.out(Easing.cubic),

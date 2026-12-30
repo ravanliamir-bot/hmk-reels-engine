@@ -971,7 +971,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
 
         <HmkBrandBadgeV2 position="bottom-center" glow={true} />
       </HmkSceneStageV2>
-      {openerMode === "actor_stage" && <HmkCoverOverlay />}
+      {openerMode === "actor_stage" && !runtimeInputProps.openerTemplate && <HmkCoverOverlay />}
     </AbsoluteFill>
   );
 };
