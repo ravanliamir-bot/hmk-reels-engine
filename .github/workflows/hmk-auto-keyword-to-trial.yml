@@ -21,7 +21,17 @@ on:
         default: ""
         type: string
       cover_palette:
-        description: "Optional cover palette override (dark_editorial | crisp_ivory | warm_terracotta)"
+        description: "Optional cover palette override (dark_editorial | crisp_ivory | warm_terracotta | obsidian_amber | oxblood_ivory | emerald_coral)"
+        required: false
+        default: ""
+        type: string
+      queue_id:
+        description: "Optional episode JSON id in queue/ig-yt/episodes/<id>.json (blank = fallback to src/hmkScriptConfig.ts)"
+        required: false
+        default: ""
+        type: string
+      script_json:
+        description: "Optional inline JSON script payload (overrides src/hmkScriptConfig.ts when provided)"
         required: false
         default: ""
         type: string
