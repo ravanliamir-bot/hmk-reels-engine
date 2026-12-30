@@ -2,7 +2,7 @@ import type { HmkVisualSymbol } from "./HmkVisualMetaphor";
 import type { HmkEmotionCategory } from "./hmkMotionConfig";
 
 export interface HmkScriptBeat {
-  id: "hook" | "sign1" | "sign2" | "reframe";
+  id: "hook" | "sign1" | "sign2" | "sign3" | "reframe";
   startSec: number;
   endSec: number;
   title: string;
