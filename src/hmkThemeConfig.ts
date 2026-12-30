@@ -283,3 +283,57 @@ export const hexToRgbString = (hex: string): string => {
   const num = parseInt(full, 16);
   return `${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}`;
 };
+
+
+export type HmkVisualVariantId = "variant_a_obsidian_amber" | "variant_b_oxblood_ivory" | "variant_c_emerald_coral";
+
+export interface HmkVisualVariant {
+  id: HmkVisualVariantId;
+  paletteId: HmkCoverPaletteId;
+  actorTone: {
+    charFill: string;
+    charStroke: string;
+    heartColor: string;
+    rimColor: string;
+  };
+  label: string;
+}
+
+/**
+ * A/B-testable environment + character color pairs derived from the 3 high-contrast editorial palettes.
+ */
+export const HMK_AB_VISUAL_VARIANTS: Record<HmkVisualVariantId, HmkVisualVariant> = {
+  variant_a_obsidian_amber: {
+    id: "variant_a_obsidian_amber",
+    paletteId: "obsidian_amber",
+    actorTone: {
+      charFill: "#161B24",
+      charStroke: "#F5F2EB",
+      heartColor: "#F59E0B",
+      rimColor: "#FCD34D",
+    },
+    label: "Obsidian / Amber",
+  },
+  variant_b_oxblood_ivory: {
+    id: "variant_b_oxblood_ivory",
+    paletteId: "oxblood_ivory",
+    actorTone: {
+      charFill: "#3B151D",
+      charStroke: "#F4EDE4",
+      heartColor: "#E06D53",
+      rimColor: "#E5B887",
+    },
+    label: "Oxblood / Ivory",
+  },
+  variant_c_emerald_coral: {
+    id: "variant_c_emerald_coral",
+    paletteId: "emerald_coral",
+    actorTone: {
+      charFill: "#16332F",
+      charStroke: "#E4F0EC",
+      heartColor: "#E06D53",
+      rimColor: "#F6B4A4",
+    },
+    label: "Emerald / Coral",
+  },
+};

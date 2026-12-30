@@ -1,4 +1,4 @@
-import { HMK_THEME } from "./hmkThemeConfig";
+import { HMK_THEME, HmkCoverPaletteId, resolveHmkEditorialPalette } from "./hmkThemeConfig";
 import React from "react";
 import { Easing, interpolate, useCurrentFrame } from "remotion";
 
@@ -319,6 +319,7 @@ const HandSilhouette: React.FC<{
 };
 
 export interface HmkActorRigV2Props {
+  paletteId?: HmkCoverPaletteId;
   keyframes: ActorV2Keyframe[];
   audioEnvelope?: number[]; // V2.5: 30fps normalized 0..1 vocal energy
   scale?: number;
@@ -370,7 +371,7 @@ export const HmkActorRigV2: React.FC<HmkActorRigV2Props> = ({
       ? 8
       : 0);
 
-  const breath = Math.sin(frame * 0.085) * (3.4 + voiceEnergy * 1.4);
+  const breath = (Math.sin(frame * 0.085) + 0.35 * Math.sin(frame * 0.042 + 0.7)) * (2.8 + voiceEnergy * 1.2);
   const spineBend = lerp(
     trBody.a.spineBendDeg ?? pA.spineBendDeg,
     trBody.b.spineBendDeg ?? pB.spineBendDeg,
@@ -384,7 +385,7 @@ export const HmkActorRigV2: React.FC<HmkActorRigV2Props> = ({
   const blinkCycle = frame % 102;
   const blinkScale =
     blinkCycle >= 96 && blinkCycle <= 101
-      ? Math.abs(blinkCycle - 98.5) / 2.5
+      ? Easing.inOut(Easing.sin)(Math.abs(blinkCycle - 98.5) / 2.5)
       : 1;
 
   // V2.5: Subtle vocal head nod when speaking
