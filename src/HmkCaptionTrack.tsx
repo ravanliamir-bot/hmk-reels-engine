@@ -1,6 +1,6 @@
 import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { HMK_THEME } from './hmkThemeConfig';
+import { HMK_THEME, HmkCoverPalette, hexToRgbString } from './hmkThemeConfig';
 
 export interface CaptionWord {
   word: string;
@@ -24,6 +24,7 @@ interface HmkCaptionTrackProps {
   fontFamily?: string;
   bottomOffsetPx?: number;
   leadFrames?: number;
+  palette?: HmkCoverPalette;
 }
 
 /**
@@ -64,7 +65,10 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
   audioEnvelope,
   fontFamily = "'VazirmatnLocal', 'Vazirmatn', sans-serif",
   leadFrames = 2,
+  palette,
 }) => {
+  const activeAccent = palette?.cardAccent ?? HMK_THEME.cardAccent;
+  const activeAccentRgb = hexToRgbString(activeAccent);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const leadSec = leadFrames / fps;
@@ -100,8 +104,8 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
     <div
       style={{
         position: 'absolute',
-        left: HMK_THEME.sub.x + (activeCue.xOffsetPx ?? 0),
-        right: 76,
+        left: 64 + (activeCue.xOffsetPx ?? 0),
+        right: 64,
         top: activeCue.topPx ?? HMK_THEME.sub.y,
         display: 'flex',
         justifyContent: 'center',
@@ -146,10 +150,11 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
           const scale = interpolate(weight, [0, 1], [1.0, activeCue.emphasis ? 1.28 : 1.22]);
           const liftY = interpolate(weight, [0, 1], [0, -6]);
           const color = weight > 0.12
-            ? HMK_THEME.cardAccent
+            ? activeAccent
             : isSpoken
-            ? '#F8FAFC'
-            : 'rgba(226, 232, 240, 0.48)';
+            ? (palette?.headlineColor ?? '#F8FAFC')
+            : 'rgba(226, 232, 240, 0.35)';
+          const focusAlpha = weight > 0.12 ? 1.0 : isSpoken ? 0.85 : 0.35;
           const glowAlpha = Math.min(0.95, (0.48 + voiceEnergy * 0.44) * weight);
 
           return (
@@ -157,12 +162,13 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
               key={`${idx}-${wt.word}`}
               style={{
                 display: 'inline-block',
+                opacity: focusAlpha,
                 transform: `translateY(${liftY.toFixed(1)}px) scale(${scale.toFixed(3)})`,
                 transformOrigin: 'center bottom',
                 color,
                 willChange: 'transform, color',
                 textShadow: weight > 0.08
-                  ? `0 0 20px rgba(245, 185, 66, ${glowAlpha.toFixed(2)}), 0 6px 24px rgba(0, 0, 0, 0.96)`
+                  ? `0 0 10px rgba(${activeAccentRgb}, ${(glowAlpha * 0.55).toFixed(2)}), 0 4px 16px rgba(0, 0, 0, 0.88)`
                   : '0 5px 18px rgba(0, 0, 0, 0.94)',
               }}
             >
@@ -174,11 +180,11 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
                     height: 3,
                     marginTop: 2,
                     borderRadius: 99,
-                    background: HMK_THEME.cardAccent,
+                    background: activeAccent,
                     transform: `scaleX(${Math.min(1, weight * 1.15).toFixed(3)})`,
                     transformOrigin: 'center',
                     opacity: Math.min(0.92, weight * 0.95),
-                    boxShadow: `0 0 10px rgba(245, 185, 66, ${(glowAlpha * 0.8).toFixed(2)})`,
+                    boxShadow: `0 0 10px rgba(${activeAccentRgb}, ${(glowAlpha * 0.8).toFixed(2)})`,
                   }}
                 />
               )}

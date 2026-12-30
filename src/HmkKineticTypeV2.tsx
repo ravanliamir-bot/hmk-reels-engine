@@ -1,5 +1,15 @@
 import React from "react";
 import { interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import type { HmkCoverPalette } from "./hmkThemeConfig";
+
+/** Adaptive font-size helper so Persian Vazirmatn headlines stay punchy without overflow */
+function adaptiveFontPx(text: string, maxPx: number, minPx: number, thresholdChars = 22): number {
+  const len = (text || "").trim().length;
+  if (len <= thresholdChars) return maxPx;
+  const shrink = Math.min(1, (len - thresholdChars) / 28);
+  return Math.round(maxPx - (maxPx - minPx) * shrink);
+}
+
 
 export const HMK_V2_FONT_CSS = `
 @font-face {
@@ -74,16 +84,24 @@ export const HmkKineticCallout: React.FC<{
   startFrame?: number;
   endFrame?: number;
   topPx?: number;
+  isActive?: boolean;
+  palette?: HmkCoverPalette;
 }> = ({
   title,
   subtitle,
   placement = "upper-left",
-  accentColor = "#FBBF24",
+  accentColor,
   durationInFrames = 90,
   startFrame = 0,
   endFrame,
   topPx,
+  isActive = true,
+  palette,
 }) => {
+  const resolvedAccent = accentColor ?? palette?.cardAccent ?? "#F59E0B";
+  const resolvedText = palette?.headlineColor ?? "#F8FAFC";
+  const resolvedCardBg = palette?.cardBg ?? "rgba(9, 13, 22, 0.72)";
+  const focusOpacity = isActive ? 1.0 : 0.35;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -98,7 +116,12 @@ export const HmkKineticCallout: React.FC<{
   const enter = spring({
     frame: localFrame,
     fps,
-    config: { damping: 16, stiffness: 165, mass: 0.9 },
+    config: { damping: 16, stiffness: 180, mass: 0.85 },
+  });
+  const subEnter = spring({
+    frame: Math.max(0, localFrame - 4),
+    fps,
+    config: { damping: 18, stiffness: 190, mass: 0.85 },
   });
   const exit = interpolate(
     localFrame,
@@ -118,13 +141,13 @@ export const HmkKineticCallout: React.FC<{
         display: "flex",
         flexDirection: "column",
         gap: 10,
-        opacity: enter * exit,
-        transform: `translateY(${slideY}px)`,
+        opacity: enter * exit * focusOpacity,
+        transform: `translateY(${slideY}px) scale(${interpolate(enter, [0, 1], [0.96, 1])})`,
         padding: "18px 26px",
         borderRadius: 20,
-        background: "rgba(9, 13, 22, 0.64)",
-        borderRight: `5px solid ${accentColor}`,
-        boxShadow: `0 16px 38px rgba(0,0,0,0.72), 0 0 28px ${accentColor}22`,
+        background: resolvedCardBg,
+        borderRight: `5px solid ${resolvedAccent}`,
+        boxShadow: "0 10px 26px rgba(0,0,0,0.52)",
         zIndex: 35,
         ...placementStyle,
         ...(topPx !== undefined ? { top: topPx } : {}),
@@ -133,11 +156,11 @@ export const HmkKineticCallout: React.FC<{
       <div
         style={{
           fontFamily: HMK_V2_FONT,
-          fontSize: 54,
+          fontSize: adaptiveFontPx(title, 54, 40, 20),
           lineHeight: 1.25,
           fontWeight: 800,
-          color: "#F8FAFC",
-          textShadow: `0 6px 20px rgba(0,0,0,0.95), 0 0 22px ${accentColor}40`,
+          color: resolvedText,
+          textShadow: "0 4px 14px rgba(0,0,0,0.72)",
         }}
       >
         {title}
@@ -148,8 +171,10 @@ export const HmkKineticCallout: React.FC<{
             fontFamily: HMK_V2_FONT,
             fontSize: 30,
             fontWeight: 700,
-            color: accentColor,
-            textShadow: "0 4px 14px rgba(0,0,0,0.95)",
+            color: resolvedAccent,
+            opacity: subEnter,
+            transform: `translateY(${interpolate(subEnter, [0, 1], [10, 0])}px)`,
+            textShadow: "0 2px 10px rgba(0,0,0,0.85)",
           }}
         >
           {subtitle}
@@ -166,20 +191,30 @@ export const HmkHookBanner: React.FC<{
   subline?: string;
   accentColor?: string;
   durationInFrames?: number;
+  palette?: HmkCoverPalette;
 }> = ({
   headline,
   accentWord,
   subline,
-  accentColor = "#FBBF24",
+  accentColor,
   durationInFrames = 60,
+  palette,
 }) => {
+  const resolvedAccent = accentColor ?? palette?.cardAccent ?? "#F59E0B";
+  const resolvedText = palette?.headlineColor ?? "#F8FAFC";
+  const resolvedSub = palette?.subtextColor ?? "#CBD5E1";
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
   const enter = spring({
     frame,
     fps,
-    config: { damping: 14, stiffness: 190, mass: 0.8 },
+    config: { damping: 14, stiffness: 210, mass: 0.78 },
+  });
+  const sublineEnter = spring({
+    frame: Math.max(0, frame - 5),
+    fps,
+    config: { damping: 16, stiffness: 195, mass: 0.82 },
   });
   const exit = interpolate(
     frame,
@@ -198,8 +233,8 @@ export const HmkHookBanner: React.FC<{
       style={{
         position: "absolute",
         top: 155,
-        left: 56,
-        right: 56,
+        left: 64,
+        right: 64,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -212,18 +247,18 @@ export const HmkHookBanner: React.FC<{
         background:
           "linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(5, 7, 11, 0.45) 100%)",
         border: "1px solid rgba(255, 255, 255, 0.12)",
-        boxShadow: `0 22px 48px rgba(0, 0, 0, 0.78), 0 0 36px ${accentColor}26`,
+        boxShadow: "0 14px 32px rgba(0, 0, 0, 0.56)",
         zIndex: 35,
       }}
     >
       <div
         style={{
           fontFamily: HMK_V2_FONT,
-          fontSize: 64,
+          fontSize: adaptiveFontPx(headline, 66, 46, 18),
           lineHeight: 1.25,
           fontWeight: 800,
-          color: "#F8FAFC",
-          textShadow: `0 6px 24px rgba(0,0,0,0.95), 0 0 26px ${accentColor}44`,
+          color: resolvedText,
+          textShadow: "0 4px 16px rgba(0,0,0,0.72)",
         }}
       >
         {accentWord && parts.length > 1 ? (
@@ -231,8 +266,8 @@ export const HmkHookBanner: React.FC<{
             {parts[0]}
             <span
               style={{
-                color: accentColor,
-                textShadow: `0 4px 22px ${accentColor}88, 0 6px 24px rgba(0,0,0,0.95)`,
+                color: resolvedAccent,
+                textShadow: "0 4px 16px rgba(0,0,0,0.72)",
               }}
             >
               {accentWord}
@@ -250,8 +285,10 @@ export const HmkHookBanner: React.FC<{
             fontFamily: HMK_V2_FONT,
             fontSize: 34,
             fontWeight: 700,
-            color: "#CBD5E1",
-            textShadow: "0 4px 16px rgba(0,0,0,0.95)",
+            color: resolvedSub,
+            opacity: sublineEnter,
+            transform: `translateY(${interpolate(sublineEnter, [0, 1], [12, 0])}px)`,
+            textShadow: "0 2px 12px rgba(0,0,0,0.85)",
           }}
         >
           {subline}
@@ -294,7 +331,7 @@ export const HookPunch: React.FC<{
           fontSize: 82,
           fontWeight: 800,
           color: "#F8FAFC",
-          textShadow: `0 10px 30px rgba(0,0,0,0.95), 0 0 36px ${accentColor}88`,
+          textShadow: "0 6px 20px rgba(0,0,0,0.78)",
         }}
       >
         {text}
@@ -326,7 +363,7 @@ export const DepthLayeredWord: React.FC<{
         color,
         opacity: op,
         letterSpacing: -2,
-        textShadow: `0 0 50px ${color}44`,
+        textShadow: "none",
         pointerEvents: "none",
       }}
     >
@@ -363,7 +400,7 @@ export const GlassShardTag: React.FC<{
         borderRadius: 18,
         background: "rgba(9, 13, 22, 0.64)",
         borderRight: `5px solid ${accentColor}`,
-        boxShadow: `0 16px 38px rgba(0,0,0,0.72), 0 0 28px ${accentColor}22`,
+        boxShadow: "0 10px 24px rgba(0,0,0,0.48)",
         opacity: enter * exit,
         transform: `translateX(${interpolate(enter, [0, 1], [-40, 0])}px)`,
       }}
@@ -418,7 +455,7 @@ export const NegativeSpaceSlam: React.FC<{
           fontSize: 64,
           fontWeight: 800,
           color: accentColor,
-          textShadow: `0 8px 24px rgba(0,0,0,0.98), 0 0 30px ${accentColor}66`,
+          textShadow: "0 4px 16px rgba(0,0,0,0.78)",
         }}
       >
         {text}
@@ -431,9 +468,12 @@ export const NegativeSpaceSlam: React.FC<{
 export const MinimalLowerThird: React.FC<{
   text: string;
   accentColor?: string;
-}> = ({ text, accentColor = "#FDE68A" }) => {
+  palette?: HmkCoverPalette;
+}> = ({ text, accentColor, palette }) => {
   const frame = useCurrentFrame();
-  const op = interpolate(frame, [0, 12], [0, 1], { extrapolateRight: "clamp" });
+  const { fps } = useVideoConfig();
+  const resolvedAccent = accentColor ?? palette?.badgeText ?? "#FDE68A";
+  const enter = spring({ frame, fps, config: { damping: 16, stiffness: 185, mass: 0.8 } });
 
   return (
     <div
@@ -443,7 +483,8 @@ export const MinimalLowerThird: React.FC<{
         bottom: 220,
         width: "100%",
         textAlign: "center",
-        opacity: op,
+        opacity: enter,
+        transform: `translateY(${interpolate(enter, [0, 1], [16, 0])}px) scale(${interpolate(enter, [0, 1], [0.96, 1])})`,
       }}
     >
       <span
@@ -451,7 +492,7 @@ export const MinimalLowerThird: React.FC<{
           fontFamily: HMK_V2_FONT,
           fontSize: 44,
           fontWeight: 700,
-          color: accentColor,
+          color: resolvedAccent,
           textShadow: "0 6px 20px rgba(0,0,0,0.95)",
         }}
       >

@@ -23,8 +23,9 @@ export const HmkStoryPopupCard: React.FC<HmkStoryPopupCardProps> = ({
   enterFrame = 0,
   exitFrame,
   accentColor = "#D97757",
-  topPx = 180,
+  topPx = 220,
 }) => {
+  const safeTopPx = Math.min(340, topPx);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const local = Math.max(0, frame - enterFrame);
@@ -32,7 +33,17 @@ export const HmkStoryPopupCard: React.FC<HmkStoryPopupCardProps> = ({
   const enter = spring({
     frame: local,
     fps,
-    config: { damping: 16, stiffness: 150, mass: 0.78 },
+    config: { damping: 16, stiffness: 175, mass: 0.78 },
+  });
+  const headlineEnter = spring({
+    frame: Math.max(0, local - 3),
+    fps,
+    config: { damping: 16, stiffness: 185, mass: 0.8 },
+  });
+  const subEnter = spring({
+    frame: Math.max(0, local - 6),
+    fps,
+    config: { damping: 18, stiffness: 185, mass: 0.82 },
   });
 
   const exitOpacity =
@@ -53,9 +64,9 @@ export const HmkStoryPopupCard: React.FC<HmkStoryPopupCardProps> = ({
       lang="fa"
       style={{
         position: "absolute",
-        top: topPx,
-        left: 84,
-        right: 84,
+        top: safeTopPx,
+        left: 64,
+        right: 64,
         opacity,
         transform: `translate3d(${translateX}px, ${translateY}px, 0)`,
         fontFamily: "Vazirmatn, sans-serif",
@@ -69,7 +80,7 @@ export const HmkStoryPopupCard: React.FC<HmkStoryPopupCardProps> = ({
           border: "1.5px solid rgba(148, 163, 184, 0.28)",
           borderRadius: "24px 6px 24px 24px",
           padding: "22px 30px 24px 28px",
-          boxShadow: "0 18px 40px rgba(2, 6, 23, 0.42)",
+          boxShadow: "0 10px 24px rgba(2, 6, 23, 0.34)",
           overflow: "hidden",
         }}
       >
@@ -107,6 +118,8 @@ export const HmkStoryPopupCard: React.FC<HmkStoryPopupCardProps> = ({
             fontSize: 36,
             fontWeight: 800,
             lineHeight: 1.32,
+            opacity: headlineEnter,
+            transform: `translateY(${interpolate(headlineEnter, [0, 1], [10, 0])}px)`,
           }}
         >
           {headline}
@@ -119,6 +132,8 @@ export const HmkStoryPopupCard: React.FC<HmkStoryPopupCardProps> = ({
               fontWeight: 500,
               marginTop: 8,
               lineHeight: 1.4,
+              opacity: subEnter,
+              transform: `translateY(${interpolate(subEnter, [0, 1], [10, 0])}px)`,
             }}
           >
             {subline}

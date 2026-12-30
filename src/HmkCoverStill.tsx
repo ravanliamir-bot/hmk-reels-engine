@@ -3,7 +3,7 @@ import { AbsoluteFill, Easing, getInputProps, interpolate, spring, useCurrentFra
 import {
   HMK_THEME,
   hexToRgbString,
-  resolveHmkCoverPalette,
+  resolveHmkEditorialPalette,
   type HmkCoverPalette,
   type HmkOpenerTemplate,
 } from "./hmkThemeConfig";
@@ -86,7 +86,7 @@ const BrandPill: React.FC<{ palette: HmkCoverPalette; accentRgb: string }> = ({ 
         borderRadius: 999,
         background: palette.pillBg,
         border: `2px solid rgba(${accentRgb}, 0.65)`,
-        boxShadow: `0 12px 32px ${palette.shadowColor}`,
+        boxShadow: `0 8px 20px ${palette.shadowColor}`,
         fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif",
         fontWeight: 900,
         fontSize: 38,
@@ -126,7 +126,7 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
   const hook = HMK_LOCKED_SCRIPT.beats[0];
   const seedKey = inputs.episodeId || `${HMK_LOCKED_SCRIPT.topic}-${hook?.title ?? ""}`;
   const tpl = resolveTemplate(templateOverride, inputs.openerTemplate, seedKey);
-  const palette = resolveHmkCoverPalette(seedKey, paletteOverride ?? inputs.coverPalette);
+  const palette = resolveHmkEditorialPalette(seedKey, paletteOverride ?? inputs.coverPalette);
   const isLight = palette.polarity === "light";
 
   const titleText = inputs.coverTitle || hook?.title || HMK_LOCKED_SCRIPT.topic;
@@ -149,7 +149,7 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
     config: { damping: 16, stiffness: 210 },
   });
 
-  const headlineShadow = isLight ? "none" : `0 12px 36px ${palette.shadowColor}`;
+  const headlineShadow = isLight ? "none" : `0 6px 18px ${palette.shadowColor}`;
   const baseRootStyle: React.CSSProperties = {
     backgroundColor: palette.bgColor,
     opacity,
@@ -232,8 +232,8 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
               padding: "28px 34px",
               borderRadius: 24,
               background: palette.cardBg,
-              border: `2px solid ${palette.cardBorder}`,
-              boxShadow: `0 18px 44px ${palette.shadowColor}`,
+              border: `1.5px solid ${palette.cardBorder}`,
+              boxShadow: `0 10px 24px ${palette.shadowColor}`,
               fontSize: 42,
               fontWeight: 800,
               color: palette.subtextColor,
@@ -312,8 +312,8 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
             padding: "58px 54px",
             borderRadius: 36,
             background: palette.cardBg,
-            border: `3px solid ${palette.cardBorder}`,
-            boxShadow: `0 24px 60px ${palette.shadowColor}`,
+            border: `1.5px solid ${palette.cardBorder}`,
+            boxShadow: `0 14px 32px ${palette.shadowColor}`,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -417,8 +417,8 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
                 padding: "30px 38px",
                 borderRadius: "28px 28px 8px 28px",
                 background: palette.cardBg,
-                border: `2px solid ${palette.cardBorder}`,
-                boxShadow: `0 18px 44px ${palette.shadowColor}`,
+                border: `1.5px solid ${palette.cardBorder}`,
+                boxShadow: `0 10px 24px ${palette.shadowColor}`,
                 fontSize: 44,
                 fontWeight: 800,
                 color: palette.subtextColor,
@@ -507,7 +507,7 @@ export const HmkCoverContent: React.FC<HmkCoverContentProps> = ({
               padding: "36px 44px",
               borderRadius: 28,
               background: palette.badgeBg,
-              border: `2px solid ${palette.cardBorder}`,
+              border: `1.5px solid ${palette.cardBorder}`,
               fontSize: 48,
               fontWeight: 800,
               color: palette.headlineColor,

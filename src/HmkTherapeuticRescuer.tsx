@@ -16,7 +16,7 @@ export const HmkTherapeuticRescuer: React.FC<HmkTherapeuticRescuerProps> = ({
   startFrame,
   endFrame,
   badgeLabel = "سوالِ نجات",
-  top = 890,
+  top = 230,
 }) => {
   const frame = useCurrentFrame();
   if (frame < startFrame || frame > endFrame) return null;
@@ -66,8 +66,8 @@ export const HmkTherapeuticRescuer: React.FC<HmkTherapeuticRescuerProps> = ({
         style={{
           position: "absolute",
           top,
-          left: 84,
-          right: 84,
+          left: 64,
+          right: 64,
           transform: `translateY(${dropY}px)`,
           display: "flex",
           flexDirection: "column",
@@ -110,7 +110,7 @@ export const HmkTherapeuticRescuer: React.FC<HmkTherapeuticRescuerProps> = ({
             background: "rgba(15, 23, 42, 0.88)",
             border: "1.5px solid rgba(251, 191, 36, 0.58)",
             boxShadow:
-              "0 20px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(251, 191, 36, 0.16)",
+              "0 12px 26px rgba(0, 0, 0, 0.48)",
             display: "flex",
             flexDirection: "row-reverse",
             alignItems: "center",

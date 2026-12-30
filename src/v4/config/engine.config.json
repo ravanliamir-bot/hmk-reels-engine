@@ -1,10 +1,41 @@
 {
-  "engine_version": "4.1-fenrir-3layer",
+  "engine_version": "4.2-fenrir-3layer-antiskip",
   "voiceover": {
     "tts_voice": "Fenrir",
     "rvc_model": "none",
     "audio_mode": "3layer-native-fenrir-sfx-bgm",
-    "diacritics_allowed": false
+    "diacritics_allowed": false,
+    "tanvin_allowed_ig": false
+  },
+  "visuals": {
+    "renderer": "remotion-chromium-vazirmatn-rtl",
+    "pillow_pil_allowed": false,
+    "cover_palettes": [
+      "dark_editorial",
+      "crisp_ivory",
+      "warm_terracotta",
+      "obsidian_amber",
+      "oxblood_ivory",
+      "emerald_coral"
+    ],
+    "actor_stage": {
+      "left": 140,
+      "top": 233,
+      "scale": 0.78,
+      "hud_max_y": 560
+    }
+  },
+  "hook_and_retention": {
+    "black_frame_flash_sec": 0.2,
+    "zero_dead_lead_silence": true,
+    "open_in_medias_res": true,
+    "concrete_object_anchor_beat_1": true,
+    "max_first_line_words": 7,
+    "banned_ai_cliches": [
+      "فلانی X نبود، Y بود",
+      "واقعیت اینه که"
+    ],
+    "docs_ref": "docs/IG_ANTI_SKIP_HOOK_PLAYBOOK.md"
   },
   "publishing": {
     "trial_params": {
