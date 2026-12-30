@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { evolvePath } from "@remotion/paths";
 import {
   AbsoluteFill,
+  getInputProps,
   Composition,
   Easing,
   interpolate,
@@ -9,7 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { HMK_THEME, hexToRgbString } from "./hmkThemeConfig";
+import { HMK_THEME, HmkCoverPaletteId, hexToRgbString, resolveHmkEditorialPalette } from "./hmkThemeConfig";
 import { HMK_LOCKED_SCRIPT, type HmkScriptBeat } from "./hmkScriptConfig";
 import { ActorV2Keyframe, HmkActorRigV2 } from "./HmkActorRigV2";
 import { HmkBrandSignatureHook } from "./HmkBrandSignatureHook";
@@ -839,8 +840,18 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
   const rescuerStart = f(reframeBeat.startSec);
   const rescuerEnd = Math.min(durationInFrames, f(reframeBeat.endSec));
 
+  const runtimeInputProps = (getInputProps?.() ?? {}) as {
+    coverPalette?: HmkCoverPaletteId;
+    episodeId?: string;
+  };
+  const episodeKey = runtimeInputProps.episodeId || "ep21";
+  const activePalette = resolveHmkEditorialPalette(
+    episodeKey,
+    runtimeInputProps.coverPalette
+  );
+
   return (
-    <AbsoluteFill style={{ backgroundColor: HMK_THEME.bgColor }}>
+    <AbsoluteFill style={{ backgroundColor: activePalette.bgColor }}>
       <style>{HMK_V2_FONT_CSS}</style>
 
       <HmkSceneStageV2
@@ -848,10 +859,13 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
         actorKeyframes={actorKeyframes}
         cameraMode="gentle_drift"
         showCompassBackdrop={HMK_THEME.compassShow}
+        palette={activePalette}
+        paletteId={activePalette.id}
+        episodeKey={episodeKey}
       >
         <AbsoluteFill
           style={{
-            background: `radial-gradient(circle 540px at ${HMK_THEME.glowAnchor === "top-left" ? "18% 22%" : HMK_THEME.glowAnchor === "top-right" ? "82% 24%" : HMK_THEME.glowAnchor === "bottom-left" ? "20% 78%" : HMK_THEME.glowAnchor === "bottom-right" ? "80% 76%" : `${heartX}px ${heartY}px`}, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(${pos.color}, ${(HMK_THEME.glowStrength / 100) * 0.4}) 44%, rgba(0, 0, 0, 0) 78%)`,
+            background: `radial-gradient(circle 540px at ${HMK_THEME.glowAnchor === "top-left" ? "18% 22%" : HMK_THEME.glowAnchor === "top-right" ? "82% 24%" : HMK_THEME.glowAnchor === "bottom-left" ? "20% 78%" : HMK_THEME.glowAnchor === "bottom-right" ? "80% 76%" : `${heartX}px ${heartY}px`}, rgba(${hexToRgbString(activePalette.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(${pos.color}, ${(HMK_THEME.glowStrength / 100) * 0.4}) 44%, rgba(0, 0, 0, 0) 78%)`,
             pointerEvents: "none",
           }}
         />
@@ -892,6 +906,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
                 keyframes={actorKeyframes}
                 audioEnvelope={liveEnvelope}
                 scale={Number((HMK_THEME.charScale * hookPulse * beatScaleBoost).toFixed(4))}
+                paletteId={activePalette.id}
               />
             </div>
           </AbsoluteFill>
@@ -950,7 +965,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
           />
         )}
 
-        <HmkCaptionTrack cues={captionCues} audioEnvelope={liveEnvelope} />
+        <HmkCaptionTrack cues={captionCues} audioEnvelope={liveEnvelope} palette={activePalette} />
 
         <HmkBrandBadgeV2 position="bottom-center" glow={true} />
       </HmkSceneStageV2>
