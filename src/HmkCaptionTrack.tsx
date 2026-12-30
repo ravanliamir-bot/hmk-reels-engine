@@ -104,8 +104,8 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
     <div
       style={{
         position: 'absolute',
-        left: HMK_THEME.sub.x + (activeCue.xOffsetPx ?? 0),
-        right: 76,
+        left: 64 + (activeCue.xOffsetPx ?? 0),
+        right: 64,
         top: activeCue.topPx ?? HMK_THEME.sub.y,
         display: 'flex',
         justifyContent: 'center',
@@ -168,7 +168,7 @@ export const HmkCaptionTrack: React.FC<HmkCaptionTrackProps> = ({
                 color,
                 willChange: 'transform, color',
                 textShadow: weight > 0.08
-                  ? `0 0 20px rgba(${activeAccentRgb}, ${glowAlpha.toFixed(2)}), 0 6px 24px rgba(0, 0, 0, 0.96)`
+                  ? `0 0 10px rgba(${activeAccentRgb}, ${(glowAlpha * 0.55).toFixed(2)}), 0 4px 16px rgba(0, 0, 0, 0.88)`
                   : '0 5px 18px rgba(0, 0, 0, 0.94)',
               }}
             >

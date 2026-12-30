@@ -116,7 +116,12 @@ export const HmkKineticCallout: React.FC<{
   const enter = spring({
     frame: localFrame,
     fps,
-    config: { damping: 16, stiffness: 165, mass: 0.9 },
+    config: { damping: 16, stiffness: 180, mass: 0.85 },
+  });
+  const subEnter = spring({
+    frame: Math.max(0, localFrame - 4),
+    fps,
+    config: { damping: 18, stiffness: 190, mass: 0.85 },
   });
   const exit = interpolate(
     localFrame,
@@ -142,7 +147,7 @@ export const HmkKineticCallout: React.FC<{
         borderRadius: 20,
         background: resolvedCardBg,
         borderRight: `5px solid ${resolvedAccent}`,
-        boxShadow: `0 16px 38px rgba(0,0,0,0.72), 0 0 28px ${resolvedAccent}22`,
+        boxShadow: "0 10px 26px rgba(0,0,0,0.52)",
         zIndex: 35,
         ...placementStyle,
         ...(topPx !== undefined ? { top: topPx } : {}),
@@ -155,7 +160,7 @@ export const HmkKineticCallout: React.FC<{
           lineHeight: 1.25,
           fontWeight: 800,
           color: resolvedText,
-          textShadow: `0 6px 20px rgba(0,0,0,0.95), 0 0 22px ${resolvedAccent}40`,
+          textShadow: "0 4px 14px rgba(0,0,0,0.72)",
         }}
       >
         {title}
@@ -167,7 +172,9 @@ export const HmkKineticCallout: React.FC<{
             fontSize: 30,
             fontWeight: 700,
             color: resolvedAccent,
-            textShadow: "0 4px 14px rgba(0,0,0,0.95)",
+            opacity: subEnter,
+            transform: `translateY(${interpolate(subEnter, [0, 1], [10, 0])}px)`,
+            textShadow: "0 2px 10px rgba(0,0,0,0.85)",
           }}
         >
           {subtitle}
@@ -202,7 +209,12 @@ export const HmkHookBanner: React.FC<{
   const enter = spring({
     frame,
     fps,
-    config: { damping: 12, stiffness: 220, mass: 0.72 },
+    config: { damping: 14, stiffness: 210, mass: 0.78 },
+  });
+  const sublineEnter = spring({
+    frame: Math.max(0, frame - 5),
+    fps,
+    config: { damping: 16, stiffness: 195, mass: 0.82 },
   });
   const exit = interpolate(
     frame,
@@ -221,8 +233,8 @@ export const HmkHookBanner: React.FC<{
       style={{
         position: "absolute",
         top: 155,
-        left: 56,
-        right: 56,
+        left: 64,
+        right: 64,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -235,7 +247,7 @@ export const HmkHookBanner: React.FC<{
         background:
           "linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(5, 7, 11, 0.45) 100%)",
         border: "1px solid rgba(255, 255, 255, 0.12)",
-        boxShadow: `0 22px 48px rgba(0, 0, 0, 0.78), 0 0 36px ${resolvedAccent}26`,
+        boxShadow: "0 14px 32px rgba(0, 0, 0, 0.56)",
         zIndex: 35,
       }}
     >
@@ -246,7 +258,7 @@ export const HmkHookBanner: React.FC<{
           lineHeight: 1.25,
           fontWeight: 800,
           color: resolvedText,
-          textShadow: `0 6px 24px rgba(0,0,0,0.95), 0 0 26px ${resolvedAccent}44`,
+          textShadow: "0 4px 16px rgba(0,0,0,0.72)",
         }}
       >
         {accentWord && parts.length > 1 ? (
@@ -255,7 +267,7 @@ export const HmkHookBanner: React.FC<{
             <span
               style={{
                 color: resolvedAccent,
-                textShadow: `0 4px 22px ${resolvedAccent}88, 0 6px 24px rgba(0,0,0,0.95)`,
+                textShadow: "0 4px 16px rgba(0,0,0,0.72)",
               }}
             >
               {accentWord}
@@ -274,7 +286,9 @@ export const HmkHookBanner: React.FC<{
             fontSize: 34,
             fontWeight: 700,
             color: resolvedSub,
-            textShadow: "0 4px 16px rgba(0,0,0,0.95)",
+            opacity: sublineEnter,
+            transform: `translateY(${interpolate(sublineEnter, [0, 1], [12, 0])}px)`,
+            textShadow: "0 2px 12px rgba(0,0,0,0.85)",
           }}
         >
           {subline}
@@ -317,7 +331,7 @@ export const HookPunch: React.FC<{
           fontSize: 82,
           fontWeight: 800,
           color: "#F8FAFC",
-          textShadow: `0 10px 30px rgba(0,0,0,0.95), 0 0 36px ${accentColor}88`,
+          textShadow: "0 6px 20px rgba(0,0,0,0.78)",
         }}
       >
         {text}
@@ -349,7 +363,7 @@ export const DepthLayeredWord: React.FC<{
         color,
         opacity: op,
         letterSpacing: -2,
-        textShadow: `0 0 50px ${color}44`,
+        textShadow: "none",
         pointerEvents: "none",
       }}
     >
@@ -386,7 +400,7 @@ export const GlassShardTag: React.FC<{
         borderRadius: 18,
         background: "rgba(9, 13, 22, 0.64)",
         borderRight: `5px solid ${accentColor}`,
-        boxShadow: `0 16px 38px rgba(0,0,0,0.72), 0 0 28px ${accentColor}22`,
+        boxShadow: "0 10px 24px rgba(0,0,0,0.48)",
         opacity: enter * exit,
         transform: `translateX(${interpolate(enter, [0, 1], [-40, 0])}px)`,
       }}
@@ -441,7 +455,7 @@ export const NegativeSpaceSlam: React.FC<{
           fontSize: 64,
           fontWeight: 800,
           color: accentColor,
-          textShadow: `0 8px 24px rgba(0,0,0,0.98), 0 0 30px ${accentColor}66`,
+          textShadow: "0 4px 16px rgba(0,0,0,0.78)",
         }}
       >
         {text}
