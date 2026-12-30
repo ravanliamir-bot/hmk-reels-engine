@@ -1,0 +1,69 @@
+name: HMK RVC Single Clip (Iapetus -> HMK_v3)
+
+on:
+  workflow_dispatch:
+    inputs:
+      audio_url:
+        description: "Direct HTTPS URL to clean unvocalized Iapetus TTS audio (mp3/wav)"
+        required: true
+      output_name:
+        description: "Base output filename"
+        required: false
+        default: "hmk_kw002_rvc"
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ensure memory & ffmpeg
+        run: |
+          (sudo fallocate -l 8G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile) || true
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg unzip
+          fi
+
+      - name: Cache RVC runtime & weights
+        uses: actions/cache@v4
+        with:
+          path: |
+            rvc_repo
+            rvc_infer_env
+            downloads/rvc_model
+          key: rvc-${{ runner.os }}-HMK_v3-v2-contentvec
+
+      - name: Run RVC HMK_v3 + Studio Mastering
+        env:
+          HMK_MODEL_PATH: ./downloads/rvc_model/HMK_v3.pth
+          HMK_INDEX_FILE: ./downloads/rvc_model/HMK_v3.index
+          OMP_NUM_THREADS: "2"
+          MKL_NUM_THREADS: "2"
+        run: |
+          set -euo pipefail
+          mkdir -p out_rvc downloads/rvc_model_v3
+          ln -sf "$(pwd)/downloads/rvc_model/HMK_v3.pth" downloads/rvc_model_v3/HMK_v3.pth
+          ln -sf "$(pwd)/downloads/rvc_model/HMK_v3.index" downloads/rvc_model_v3/HMK_v3.index
+          ls -lh downloads/rvc_model_v3/
+          curl -fsSL -L "${{ inputs.audio_url }}" -o out_rvc/input_raw.mp3
+          ffmpeg -y -v error -i out_rvc/input_raw.mp3 -ar 44100 -ac 1 out_rvc/input_tts.wav
+          python3 scripts/voiceover_pipeline.py --input-tts out_rvc/input_tts.wav --output-wav out_rvc/converted_rvc.wav
+          ffmpeg -y -v error -i out_rvc/converted_rvc.wav \
+            -af "highpass=f=75,equalizer=f=180:width_type=o:width=1.2:g=2.5,equalizer=f=420:width_type=o:width=1.2:g=-1.5,equalizer=f=3200:width_type=o:width=1.2:g=2.0,lowpass=f=14500,acompressor=threshold=-18dB:ratio=3:attack=8:release=80:makeup=3,loudnorm=I=-13:TP=-1.2:LRA=9" \
+            -ar 48000 -ac 2 -b:a 192k "out_rvc/${{ inputs.output_name }}.mp3"
+          ls -lh "out_rvc/${{ inputs.output_name }}.mp3"
+
+      - name: Upload RVC Output
+        uses: actions/upload-artifact@v4
+        with:
+          name: rvc-single-${{ inputs.output_name }}
+          path: out_rvc/${{ inputs.output_name }}.mp3
+          retention-days: 7
