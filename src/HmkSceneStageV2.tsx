@@ -1,5 +1,11 @@
 import { HMK_MOTION } from "./hmkMotionConfig";
-import { HMK_THEME, hexToRgbString } from "./hmkThemeConfig";
+import {
+  HMK_THEME,
+  HmkCoverPalette,
+  HmkCoverPaletteId,
+  hexToRgbString,
+  resolveHmkEditorialPalette,
+} from "./hmkThemeConfig";
 import React from "react";
 import {
   AbsoluteFill,
@@ -133,6 +139,16 @@ export interface HmkSceneStageV2Props {
   cameraMode?: "locked" | "gentle_drift" | "cuts";
   backgroundLayer?: React.ReactNode; // For Depth-Layered Text behind actor
   showCompassBackdrop?: boolean;
+  /** Optional explicit editorial palette object */
+  palette?: HmkCoverPalette;
+  /** Optional palette ID (obsidian_amber | oxblood_ivory | emerald_coral | ...) */
+  paletteId?: HmkCoverPaletteId;
+  /** Deterministic rotation key for automatic editorial palette selection */
+  episodeKey?: string;
+  /** Show subtle bottom retention progress pulse bar */
+  showProgressBar?: boolean;
+  /** Enable 0.2s pattern-interrupt opening contrast pulse */
+  enablePatternInterrupt?: boolean;
   children?: React.ReactNode;
 }
 
@@ -203,10 +219,19 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
   cameraMode = "gentle_drift",
   backgroundLayer,
   showCompassBackdrop = true,
+  palette,
+  paletteId,
+  episodeKey = "hmk",
+  showProgressBar = true,
+  enablePatternInterrupt = true,
   children,
 }) => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const { durationInFrames, fps } = useVideoConfig();
+  const activePalette = palette ?? resolveHmkEditorialPalette(episodeKey, paletteId);
+  const activeBgColor = activePalette.bgColor;
+  const activeGlowColor = activePalette.glowColor;
+  const activeCardAccent = activePalette.cardAccent;
   const emotion = getEmotion(frame, actorKeyframes);
   const light = LIGHT_MAP[emotion];
 
@@ -268,6 +293,23 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+  // 0.2s Pattern-Interrupt opening flash / contrast pulse (anti-skip hook)
+  const interruptFrames = Math.max(4, Math.round(0.2 * fps));
+  const patternInterruptPulse = enablePatternInterrupt
+    ? interpolate(frame, [0, 2, interruptFrames], [0.92, 0.48, 0], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+        easing: Easing.out(Easing.cubic),
+      })
+    : 0;
+  const openingScalePunch = enablePatternInterrupt
+    ? interpolate(frame, [0, interruptFrames], [1.035, 1.0], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+        easing: Easing.out(Easing.cubic),
+      })
+    : 1.0;
+  const progressPct = Math.min(100, Math.max(0, (frame / Math.max(1, durationInFrames - 1)) * 100));
   const compassRot = frame * 0.06 + hookSigRot;
   const vignetteRadius =
     emotion === "anxious" || emotion === "angry"
@@ -277,10 +319,10 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
       : 44;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: HMK_THEME.bgColor, overflow: "hidden" }}>
+    <AbsoluteFill style={{ backgroundColor: activeBgColor, overflow: "hidden" }}>
       <AbsoluteFill
         style={{
-          transform: `translate(${panX + (HMK_MOTION.cameraMode === 'micro-drift' ? Math.sin(frame / 38) * 12 : 0)}px, ${panY + (HMK_MOTION.cameraMode === 'micro-drift' ? Math.cos(frame / 46) * 8 : 0)}px) scale(${zoom * (HMK_MOTION.cameraMode === 'micro-drift' ? 1.03 : 1)}) rotate(${tilt}deg)`,
+          transform: `translate(${panX + (HMK_MOTION.cameraMode === 'micro-drift' ? Math.sin(frame / 38) * 12 : 0)}px, ${panY + (HMK_MOTION.cameraMode === 'micro-drift' ? Math.cos(frame / 46) * 8 : 0)}px) scale(${zoom * openingScalePunch * (HMK_MOTION.cameraMode === 'micro-drift' ? 1.03 : 1)}) rotate(${tilt}deg)`,
           transformOrigin: "50% 42%",
         }}
       >
@@ -302,7 +344,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
                   : HMK_THEME.glowAnchor === "bottom-right" ? "80% 78%"
                   : HMK_THEME.glowAnchor === "center" ? "50% 42%"
                   : "78% 18%"
-                }, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(0, 0, 0, 0) 68%)`,
+                }, rgba(${hexToRgbString(activeGlowColor)}, ${HMK_THEME.glowStrength / 100}) 0%, rgba(0, 0, 0, 0) 68%)`,
                 pointerEvents: "none",
               }}
             />
@@ -313,7 +355,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
             width={1080}
             height={1920}
             viewBox="0 0 1080 1920"
-            style={{ position: "absolute", inset: 0, opacity: HMK_THEME.compassShow ? HMK_THEME.compassOp / 100 : 0 }}
+            style={{ position: "absolute", inset: 0, opacity: HMK_THEME.compassShow ? Math.max(HMK_THEME.compassOp / 100, hookSigOpacity) : 0 }}
           >
             <g transform={`translate(540, 465) rotate(${compassRot})`}>
               <circle cx="0" cy="0" r="360" fill="none" stroke={HMK_THEME.compassColor} strokeWidth="2" />
@@ -340,7 +382,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
         {/* Ambient Environmental Wash (60%+ dark void preserved) */}
         <AbsoluteFill
           style={{
-            background: `radial-gradient(ellipse at ${HMK_THEME.glowAnchor === "top-left" || HMK_THEME.glowAnchor === "bottom-left" ? "26% 24%" : HMK_THEME.glowAnchor === "bottom-right" ? "74% 68%" : "50% 25%"}, rgba(${hexToRgbString(HMK_THEME.glowColor)}, ${(HMK_THEME.glowStrength / 100) * 0.55}) 0%, ${HMK_THEME.bgColor} 78%)`,
+            background: `radial-gradient(ellipse at ${HMK_THEME.glowAnchor === "top-left" || HMK_THEME.glowAnchor === "bottom-left" ? "26% 24%" : HMK_THEME.glowAnchor === "bottom-right" ? "74% 68%" : "50% 25%"}, rgba(${hexToRgbString(activeGlowColor)}, ${(HMK_THEME.glowStrength / 100) * 0.55}) 0%, ${activeBgColor} 78%)`,
           }}
         />
 
@@ -490,7 +532,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
       </AbsoluteFill>
 
       {/* Subtle Editorial Corner Micro-Brackets */}
-      <AbsoluteFill style={{ pointerEvents: "none", opacity: 0.22 + Math.max(0, pulse) * 0.25 }}>
+      <AbsoluteFill style={{ pointerEvents: "none", opacity: 0.28 + Math.max(0, pulse) * 0.25 + patternInterruptPulse * 0.22 }}>
         {[
           { top: 148, left: 56, bt: 1.5, bl: 1.5 },
           { top: 148, right: 56, bt: 1.5, br: 1.5 },
@@ -507,14 +549,52 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
               right: c.right,
               width: 24,
               height: 24,
-              borderTop: c.bt ? `${c.bt}px solid ${HMK_THEME.cardAccent}` : undefined,
-              borderBottom: c.bb ? `${c.bb}px solid ${HMK_THEME.cardAccent}` : undefined,
-              borderLeft: c.bl ? `${c.bl}px solid ${HMK_THEME.cardAccent}` : undefined,
-              borderRight: c.br ? `${c.br}px solid ${HMK_THEME.cardAccent}` : undefined,
+              borderTop: c.bt ? `${c.bt}px solid ${activeCardAccent}` : undefined,
+              borderBottom: c.bb ? `${c.bb}px solid ${activeCardAccent}` : undefined,
+              borderLeft: c.bl ? `${c.bl}px solid ${activeCardAccent}` : undefined,
+              borderRight: c.br ? `${c.br}px solid ${activeCardAccent}` : undefined,
             }}
           />
         ))}
       </AbsoluteFill>
+
+      {/* 0.2s Pattern-Interrupt Opening Contrast Pulse */}
+      {patternInterruptPulse > 0.01 && (
+        <AbsoluteFill
+          style={{
+            pointerEvents: "none",
+            background: `radial-gradient(circle at 50% 42%, rgba(${hexToRgbString(activeCardAccent)}, ${(patternInterruptPulse * 0.36).toFixed(3)}) 0%, rgba(0, 0, 0, ${(patternInterruptPulse * 0.55).toFixed(3)}) 72%)`,
+            mixBlendMode: "screen",
+          }}
+        />
+      )}
+
+      {/* Subtle Retention Progress Pulse Bar (safe above IG bottom UI) */}
+      {showProgressBar && (
+        <div
+          style={{
+            position: "absolute",
+            left: 56,
+            right: 56,
+            bottom: 138,
+            height: 3,
+            borderRadius: 99,
+            background: "rgba(255, 255, 255, 0.14)",
+            overflow: "hidden",
+            pointerEvents: "none",
+          }}
+        >
+          <div
+            style={{
+              height: "100%",
+              width: `${progressPct.toFixed(2)}%`,
+              borderRadius: 99,
+              background: activeCardAccent,
+              boxShadow: `0 0 12px ${activeCardAccent}`,
+            }}
+          />
+        </div>
+      )}
 
       {/* Breathing Mood Vignette */}
       <AbsoluteFill

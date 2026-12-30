@@ -165,6 +165,44 @@ function hashKey(str: string): number {
   return h;
 }
 
+
+export const HMK_IG_EDITORIAL_PALETTE_IDS: HmkCoverPaletteId[] = [
+  "obsidian_amber",
+  "oxblood_ivory",
+  "emerald_coral",
+];
+
+/**
+ * Resolves one of the high-contrast IG editorial palettes (obsidian_amber, oxblood_ivory, emerald_coral)
+ * deterministically by episode/topic key, or honors an explicit paletteId.
+ */
+export function resolveHmkEditorialPalette(key: string, paletteId?: string): HmkCoverPalette {
+  if (paletteId) {
+    const exact = HMK_COVER_PALETTES.find((p) => p.id === paletteId);
+    if (exact) return exact;
+  }
+  const pool = HMK_COVER_PALETTES.filter((p) =>
+    HMK_IG_EDITORIAL_PALETTE_IDS.includes(p.id)
+  );
+  return pool[hashKey(key || "hmk") % pool.length];
+}
+
+/**
+ * Builds an active HmkThemeConfig by overlaying a resolved HmkCoverPalette onto HMK_THEME.
+ */
+export function resolveHmkTheme(key: string, paletteId?: string): HmkThemeConfig {
+  const palette = resolveHmkEditorialPalette(key, paletteId);
+  return {
+    ...HMK_THEME,
+    bgColor: palette.bgColor,
+    glowColor: palette.glowColor,
+    charFill: palette.charFill,
+    charStroke: palette.charStroke,
+    heartColor: palette.heartColor,
+    cardAccent: palette.cardAccent,
+  };
+}
+
 export function resolveHmkCoverPalette(key: string, paletteId?: string): HmkCoverPalette {
   if (paletteId) {
     const found = HMK_COVER_PALETTES.find((p) => p.id === paletteId);
