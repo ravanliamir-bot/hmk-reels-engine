@@ -950,7 +950,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
           question={HMK_LOCKED_SCRIPT.rescuerQuestion ?? reframeBeat.subtitle}
         />
 
-        {openerMode === "kinetic_typography" && openerActive && (
+        {openerMode === "kinetic_typography" && openerActive && !runtimeInputProps.openerTemplate && (
           <HmkKineticTypographyOpener
             frame={frame}
             fps={fps}
@@ -958,7 +958,7 @@ export const Ep21_SaviorComplex: React.FC<Ep21Props> = ({ alignedData }) => {
             hookSubtitle={beats[0]?.subtitle ?? ""}
           />
         )}
-        {openerMode === "contrast_card" && openerActive && (
+        {openerMode === "contrast_card" && openerActive && !runtimeInputProps.openerTemplate && (
           <HmkContrastCardOpener
             frame={frame}
             fps={fps}
