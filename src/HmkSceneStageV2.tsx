@@ -145,6 +145,8 @@ export interface HmkSceneStageV2Props {
   paletteId?: HmkCoverPaletteId;
   /** Deterministic rotation key for automatic editorial palette selection */
   episodeKey?: string;
+  /** Opener layout template (A–F) driving distinct opening luminance geometry */
+  openerTemplate?: string;
   /** Show subtle bottom retention progress pulse bar */
   showProgressBar?: boolean;
   /** Enable 0.2s pattern-interrupt opening contrast pulse */
@@ -213,6 +215,24 @@ const PARTICLES = Array.from({ length: 22 }, (_, i) => ({
 }));
 const COMPASS_TICKS = Array.from({ length: 24 }, (_, i) => i * 15);
 
+/** Deterministic opener geometry index (0..5) for distinct opening luminance structure */
+function resolveOpenerGeometryIndex(
+  episodeKey: string,
+  paletteId: string,
+  openerTemplate?: string
+): number {
+  const tpl = (openerTemplate ?? "").trim().toUpperCase().slice(0, 1);
+  const tplIdx = ["A", "B", "C", "D", "E", "F"].indexOf(tpl);
+  if (tplIdx >= 0) return tplIdx;
+  const seed = `${episodeKey}|${paletteId}`;
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h) % 6;
+}
+
 export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
   cameraCuts,
   actorKeyframes,
@@ -222,6 +242,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
   palette,
   paletteId,
   episodeKey = "hmk",
+  openerTemplate,
   showProgressBar = true,
   enablePatternInterrupt = true,
   children,
@@ -232,6 +253,9 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
   const activeBgColor = activePalette.bgColor;
   const activeGlowColor = activePalette.glowColor;
   const activeCardAccent = activePalette.cardAccent;
+  const activeAccentRgb = hexToRgbString(activeCardAccent);
+  const activeGlowRgb = hexToRgbString(activeGlowColor);
+  const openerGeoIdx = resolveOpenerGeometryIndex(episodeKey, activePalette.id, openerTemplate);
   const emotion = getEmotion(frame, actorKeyframes);
   const light = LIGHT_MAP[emotion];
 
@@ -311,6 +335,15 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
     : 1.0;
   const progressPct = Math.min(100, Math.max(0, (frame / Math.max(1, durationInFrames - 1)) * 100));
   const compassRot = frame * 0.06 + hookSigRot;
+  // Architectural opener geometry: crisp luminance split during first ~3s (0..92f),
+  // then smoothly settles to a restrained editorial echo (0.28) so mid-video beats stay distinct.
+  const geoPresence = interpolate(frame, [0, 96, 128], [1.0, 0.96, 0.38], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  const compassCenterX = [540, 340, 740, 420, 660, 540][openerGeoIdx];
+  const compassCenterY = [465, 420, 440, 520, 390, 540][openerGeoIdx];
   const vignetteRadius =
     emotion === "anxious" || emotion === "angry"
       ? 38 + Math.sin(frame * 0.55) * 2
@@ -357,7 +390,7 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
             viewBox="0 0 1080 1920"
             style={{ position: "absolute", inset: 0, opacity: HMK_THEME.compassShow ? Math.max(HMK_THEME.compassOp / 100, hookSigOpacity) : 0 }}
           >
-            <g transform={`translate(540, 465) rotate(${compassRot})`}>
+            <g transform={`translate(${compassCenterX}, ${compassCenterY}) rotate(${compassRot})`}>
               <circle cx="0" cy="0" r="360" fill="none" stroke={HMK_THEME.compassColor} strokeWidth="2" />
               <circle cx="0" cy="0" r="490" fill="none" stroke={HMK_THEME.compassColor} strokeWidth="1.2" strokeDasharray="10 18" opacity="0.65" />
               <line x1="-540" y1="0" x2="540" y2="0" stroke="#475569" strokeWidth="0.6" opacity="0.4" />
@@ -405,6 +438,154 @@ export const HmkSceneStageV2: React.FC<HmkSceneStageV2Props> = ({
             pointerEvents: "none",
           }}
         />
+
+        {/* Solid High-Contrast Editorial Opener Geometry (0–3.2s luminance polarity shift, taste-skill restraint) */}
+        {geoPresence > 0.01 && (
+          <AbsoluteFill style={{ pointerEvents: "none", opacity: geoPresence }}>
+            {openerGeoIdx === 0 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    width: 420,
+                    height: "100%",
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                    borderRight: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 420,
+                    right: 0,
+                    height: 188,
+                    backgroundColor: "rgba(11, 13, 18, 0.96)",
+                    borderBottom: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+              </>
+            )}
+            {openerGeoIdx === 1 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    clipPath: "polygon(0 0, 58% 0, 30% 100%, 0 100%)",
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                  }}
+                />
+                <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}>
+                  <line x1="626" y1="0" x2="324" y2="1920" stroke={activeCardAccent} strokeWidth="2.5" opacity="0.92" />
+                </svg>
+              </>
+            )}
+            {openerGeoIdx === 2 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 410,
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                    borderBottom: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 410,
+                    right: 0,
+                    width: 112,
+                    height: "100%",
+                    backgroundColor: "rgba(245, 242, 235, 0.90)",
+                    borderLeft: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+              </>
+            )}
+            {openerGeoIdx === 3 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    right: 0,
+                    width: 440,
+                    height: "100%",
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                    borderLeft: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    bottom: 0,
+                    left: 0,
+                    width: 640,
+                    height: 280,
+                    backgroundColor: "rgba(11, 13, 18, 0.96)",
+                    borderTop: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+              </>
+            )}
+            {openerGeoIdx === 4 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    width: 184,
+                    height: "100%",
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                    borderRight: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    right: 0,
+                    width: 184,
+                    height: "100%",
+                    backgroundColor: "rgba(245, 242, 235, 0.94)",
+                    borderLeft: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+              </>
+            )}
+            {openerGeoIdx === 5 && (
+              <>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 520,
+                    backgroundColor: "rgba(245, 242, 235, 0.92)",
+                    borderBottom: `2px solid ${activeCardAccent}`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    clipPath: "polygon(0 72%, 100% 84%, 100% 100%, 0 100%)",
+                    backgroundColor: "rgba(245, 242, 235, 0.92)",
+                  }}
+                />
+              </>
+            )}
+          </AbsoluteFill>
+        )}
 
         {/* Depth-Layered Typography / Props Behind Actor */}
         {backgroundLayer && <AbsoluteFill>{backgroundLayer}</AbsoluteFill>}
