@@ -24,7 +24,7 @@ import envData from "./ep21_savior_env.json";
 
 export const EP21_FPS = 30;
 const LEAD_FRAMES = 5; // Visual anticipation (~0.17s ahead of audio hit)
-export const EP21_TOTAL_FRAMES = Math.round(HMK_LOCKED_SCRIPT.durationSec * EP21_FPS);
+export const EP21_TOTAL_FRAMES = Math.round((HMK_LOCKED_SCRIPT.durationSec ?? 45) * EP21_FPS);
 
 export interface HmkAlignedBeatTiming {
   beatIndex: number;
