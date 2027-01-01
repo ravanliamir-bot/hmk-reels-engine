@@ -88,5 +88,24 @@
       "t1_5": "0f0f03b28a86170f",
       "t3_0": "0f0f01b286a21b0f"
     }
+  },
+  {
+    "episode_id": "kw-p-10-approval-addiction",
+    "artifact_id": 18372299601,
+    "run_id": 53069737712,
+    "ig_media_id": "18407720482202990",
+    "permalink": "https://www.instagram.com/reel/DhovMcro5MK/",
+    "published_at": "2027-01-01T02:34:00Z",
+    "cover_template": "C",
+    "cover_palette": "obsidian_amber",
+    "hashes": {
+      "t0_0": "070e0e0e0e0e060e",
+      "t1_5": "072e0e0e8e86060e",
+      "t3_0": "072e0e0e8e0e0e0e",
+      "p25": "a7a60e0e868e0e0e",
+      "p50": "87266e1e9e9e0e0e",
+      "p75": "a7a60e169296060e"
+    },
+    "cover_hash": "002019090b000404"
   }
 ]
