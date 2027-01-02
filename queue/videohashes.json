@@ -107,5 +107,24 @@
       "p75": "a7a60e169296060e"
     },
     "cover_hash": "002019090b000404"
+  },
+  {
+    "episode_id": "kw-p-05-instagram-comparison",
+    "artifact_id": 18426487960,
+    "run_id": 53203424710,
+    "ig_media_id": "18356455597253988",
+    "permalink": "https://www.instagram.com/reel/DhrSuHwsuqQ/",
+    "published_at": "2027-01-02T02:22:00Z",
+    "cover_template": "F",
+    "cover_palette": "warm_terracotta",
+    "hashes": {
+      "t0_0": "0f0e0f0f0f0fff33",
+      "t1_5": "0f0e0f0f8f8fff33",
+      "t3_0": "0f0e0f0f8f8fff33",
+      "p25": "878701078e873f33",
+      "p50": "87870f0f8f872f33",
+      "p75": "07070f0f0d8e0f33"
+    },
+    "cover_hash": "c00f170350100644"
   }
 ]
